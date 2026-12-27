@@ -1,6 +1,6 @@
 import { handleAccount } from "./accounts.ts";
 import { addPanel, asGuest, isDev, pickGuess } from "./dev.ts";
-import { handlePage } from "./pages.ts";
+import { handleManifest, handlePage } from "./pages.ts";
 import { connect, createRoom, findRoom } from "./rooms.ts";
 import { getSetup, guess } from "./solo.ts";
 
@@ -11,7 +11,7 @@ export { Room } from "./room.ts";
 /** Datorns adress på wifi när spelet körs lokalt, se wrangler.config.ts */
 declare const LAN_ADDRESS: string;
 
-// Filer i public/ skickas direkt av Cloudflare. Allt annat hamnar här, och även "/" (se cloudflare.config.ts).
+// Filer i public/ skickas direkt av Cloudflare. Allt annat hamnar här, och även "/" och manifestet (se cloudflare.config.ts).
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -33,6 +33,8 @@ export default {
       case "POST /api/dev/guess":
         if (!isDev()) break;
         return pickGuess(request);
+      case "GET /manifest.webmanifest":
+        return handleManifest(env, url);
       case "GET /api/solo":
         return getSetup(url);
       case "POST /api/solo/guess":

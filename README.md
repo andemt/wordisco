@@ -19,7 +19,7 @@ Från mobilen på samma wifi: `http://<datorns adress>:8787`. På Mac får du ad
 
 **Testa ett rum själv:** ett vanligt fönster och ett privat blir två spelare. Två vanliga flikar räknas som samma spelare. QR-koden i rummet leder alltid till datorns adress på wifi, även om du har spelet öppet på `localhost`. Byter du nätverk behöver du starta om `pnpm dev`.
 
-**Testa med många spelare:** med `pnpm dev` finns en testpanel på datorn, bakom roboten högst upp till höger. Där lägger du till låtsasspelare i rummet du är i. De får slumpat namn och utseende, och kan gissa själva eller när du säger till. Panelen finns inte på mobilen eller i det publicerade spelet. Koden finns i `src/dev.ts` och `src/dev-panel.html`.
+**Testa med många spelare:** med `pnpm dev` finns en testpanel på datorn, bakom roboten till höger under sidhuvudet. Där lägger du till låtsasspelare i rummet du är i. De får slumpat namn och utseende, och kan gissa själva eller när du säger till. Panelen finns inte på mobilen eller i det publicerade spelet. Koden finns i `src/dev.ts` och `src/dev-panel.html`.
 
 ## Dokumentation
 

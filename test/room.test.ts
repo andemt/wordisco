@@ -52,10 +52,24 @@ test("en hel match med poäng", () => {
   assert.equal(play(room, anna, guess("KAFFE"), 64_000), "round_over");
   for (let i = 0; i < 6; i++) play(room, bo, guess("KAFFE"), 65_000);
   assert.equal(room.phase, "finished");
-  // Andra gissningen: 50, halva tiden kvar: 3
-  assert.deepEqual(Object.values(room.players).map((p) => p.score), [53, 0]);
+  // Andra gissningen: 500, halva tiden kvar: 50
+  assert.deepEqual(Object.values(room.players).map((p) => p.score), [550, 0]);
   assert.equal(play(room, anna, { type: "lobby" }, 66_000), null);
   assert.equal(room.phase, "lobby");
+});
+
+test("minst gissningar eller snabbast avgör", () => {
+  const scores = (winBy?: unknown) => {
+    const room = setup({ rounds: 1, minutes: 2, winBy });
+    play(room, anna, { type: "start" }, 0);
+    play(room, bo, guess("KAFFE"), 4000);
+    play(room, bo, guess("MUSIK"), 4000);
+    play(room, anna, guess("MUSIK"), 122_500);
+    return Object.values(room.players).map((p) => p.score);
+  };
+  assert.deepEqual(scores(), [600, 598], "en gissning färre slår alltid tiden");
+  assert.deepEqual(scores("speed"), [102, 596]);
+  assert.deepEqual(scores("annat"), [600, 598], "ogiltiga värden hoppas över");
 });
 
 test("ingen ser andras bokstäver eller ordet under rundan", () => {
@@ -218,6 +232,7 @@ test("statistik för dem som har konto", () => {
   assert.equal(room.phase, "finished");
   assert.deepEqual(matchResults(room), [{ account: 4711, won: true }], "Bo har inget konto");
   assert.ok(!JSON.stringify(viewFor(room, bo, 5000)).includes("4711"), "kontot visas inte för andra");
+  assert.deepEqual(viewFor(room, bo, 5000).players.map((p: any) => p.member), [true, false], "bara att man är inloggad");
 
   join(room, bo, "Bo", "sv", 0, {}, 12);
   room.players[bo].score = room.players[anna].score;

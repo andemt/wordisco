@@ -52,6 +52,10 @@ function screen(id) {
   if (id !== "play") for (const name of ["keyboard", "waiting", "timer"]) $(name).hidden = true;
   $("invite").hidden = id !== "lobby" || !code;
   if (id !== "lobby") $("word-lang-drawer").close();   // till exempel när matchen startar
+  if (id !== "standings") {     // avbryt poängräkningen
+    scoring++;
+    counting = false;
+  }
   $("home").hidden = id === "lobby" || id === "name-form";   // där finns en knapp i sidfoten i stället
 }
 
@@ -90,7 +94,7 @@ function startDraft() {
   if (!["settings", "handicap"].includes(step())) history.replaceState({ ...history.state, step: "settings" }, "");
   const { myLang = startLang, ...saved } = savedSettings();
   // Samma förval som createRoom i src/room-state.ts
-  const settings = { langMode: "same", lang: startLang, rounds: 3, minutes: 3, hostPlays: true, handicap: false, helpY: 1, helpG: 0, ...saved };
+  const settings = { langMode: "same", lang: startLang, rounds: 3, minutes: 3, winBy: "guesses", hostPlays: true, handicap: false, helpY: 1, helpG: 0, ...saved };
   const me = { id: 1, lang: myLang, watches: false };
   shown = null;
   screen(null);
@@ -101,6 +105,7 @@ export function exit() {
   if (!code && !create) return;
   create = null;
   visit++;
+  hintSoon(false);
   $("share-dialog").close();
   clearTimeout(retry);
   const old = socket;
@@ -321,7 +326,8 @@ async function draw() {
       }
       if (state.phase === "playing") state.me.watches ? drawWatch(state) : drawTurn(state);
       else if (before?.phase !== state.phase || !sameRound) {
-        drawStandings(state);
+        // Bara när man var med när rundan tog slut, inte när man laddar om sidan
+        drawStandings(state, sameRound && before.phase === "playing");
         $("standings-title").focus({ preventScroll: true });
       } else drawStandings(state);
     }
@@ -364,6 +370,7 @@ function buildLobby() {
     langSetting("lang", t("room.wordLang")),
     setting("rounds", t("room.rounds"), [1, 3, 5].map((n) => [n, String(n)])),
     setting("minutes", t("room.minutes"), [2, 3, 5].map((n) => [n, t("room.min", { n })])),
+    setting("winBy", t("room.winBy"), [["guesses", t("room.fewest")], ["speed", t("room.fastest")]]),
     setting("hostPlays", t("room.host"), [["true", t("room.hostPlays")], ["false", t("room.hostWatches")]]),
   );
   const helpSetting = (name, mark, label) => {
@@ -456,11 +463,11 @@ function drawLobby(before, state) {
 
   // Steg 1: inställningar
   // Rum från före handikappet saknar de värdena
-  const values = { ...settings, handicap: !!settings.handicap, helpY: settings.helpY ?? 1, helpG: settings.helpG ?? 0, myLang: state.me.lang };
+  const values = { ...settings, winBy: settings.winBy ?? "guesses", handicap: !!settings.handicap, helpY: settings.helpY ?? 1, helpG: settings.helpG ?? 0, myLang: state.me.lang };
   document.querySelectorAll("#lobby .setting").forEach((row) => {
     const name = row.dataset.setting;
     if (name === "lang") row.hidden = settings.langMode !== "same";
-    if (name === "myLang") row.hidden = settings.langMode !== "free" || late;
+    if (name === "myLang") row.hidden = settings.langMode !== "free" || late || state.me.watches;   // den som bara tittar gissar inte
     const isHelp = name === "helpY" || name === "helpG";
     if (isHelp) row.hidden = !settings.handicap;
     const pick = row.querySelector(".pick");
@@ -478,7 +485,6 @@ function drawLobby(before, state) {
     });
   });
   const friends = state.players.filter((p) => p.id !== state.me.id);
-  $("joined").textContent = friends.length ? t("room.joined", { names: friends.map((p) => p.name).join(", ") }) : "";
 
   // Steg 2: lobbyn
   // Admin först, sedan jag själv, sedan de andra i den ordning de kom
@@ -488,6 +494,7 @@ function drawLobby(before, state) {
   const choosing = isAdmin && settings.handicap;
   // Listan ritas om vid varje ändring, så fokus på en bebisknapp måste sättas tillbaka
   const focused = document.activeElement?.closest(".help-toggle")?.dataset.id;
+  const scrolled = $("players").scrollTop;
   $("players").replaceChildren(...ordered.map((p) => {
     // `helped` skickas bara till admin, som ser det på knappen, och spelaren själv
     const notes = [settings.handicap && !choosing && p.helped && t("room.helped"), !p.online && t("room.offline")].filter(Boolean);
@@ -500,6 +507,9 @@ function drawLobby(before, state) {
     button.setAttribute("aria-label", `${[p.name, t("room.you"), ...notes, p.id === state.admin && t("room.admin")].filter(Boolean).join(", ")}. ${t("room.rename")}`);
     return el("li", { className: "me" }, button, ...(choosing ? [helpToggle(p)] : []));
   }));
+  $("players").style.setProperty("--count", ordered.length);
+  $("players").scrollTop = scrolled;
+  fadePlayers();
   if (focused) $("players").querySelector(`.help-toggle[data-id="${focused}"]`)?.focus();
   const old = before?.phase === "lobby" ? before.settings : settings;
   const languageChanged = old.langMode !== settings.langMode || (settings.langMode === "same" && old.lang !== settings.lang);
@@ -508,6 +518,7 @@ function drawLobby(before, state) {
     [old.rounds !== settings.rounds, t("room.sumRounds", { n: settings.rounds })],
     [old.minutes !== settings.minutes, t("room.sumMinutes", { n: settings.minutes })],
   ];
+  summary.push([old.winBy !== settings.winBy, values.winBy === "speed" ? t("room.sumFastest") : t("room.sumFewest")]);
   if (!settings.hostPlays) summary.push([old.hostPlays, t("room.sumWatch")]);
   if (settings.handicap) {
     const chips = el("span", { className: "chips" }, ...["y", "g"].flatMap((mark) => Array.from({ length: values[mark === "y" ? "helpY" : "helpG"] }, () => chip(mark))));
@@ -522,7 +533,7 @@ function drawLobby(before, state) {
   const tooFew = here < (settings.hostPlays ? 1 : 2);
   $("edit-settings").hidden = $("start-box").hidden = !isAdmin;
   $("start-match").disabled = tooFew;
-  $("start-hint").hidden = !isAdmin || !tooFew;
+  hintSoon(isAdmin && tooFew && !settingUp && !handicapping);
   $("start-hint").textContent = here ? t("room.needTwo") : t("room.alone");
   $("lobby-wait").hidden = isAdmin;
   $("lobby-wait").classList.toggle("late", late);
@@ -530,6 +541,24 @@ function drawLobby(before, state) {
     : state.round < settings.rounds ? t("room.late", { n: state.round, max: settings.rounds })
     : t("room.lateLast");
 }
+
+let hintTimer;
+/** Bubblan ovanför Starta väntar en sekund, så att den inte blinkar till innan alla hunnit ansluta */
+function hintSoon(wanted) {
+  if (wanted && (hintTimer || !$("start-hint").hidden)) return;
+  clearTimeout(hintTimer);
+  hintTimer = undefined;
+  $("start-hint").hidden = true;
+  if (wanted) hintTimer = setTimeout(() => { hintTimer = undefined; $("start-hint").hidden = false; }, 1000);
+}
+
+/** Spelarlistan tonar ut nertill när det finns fler att scrolla fram */
+function fadePlayers() {
+  const list = $("players");
+  list.classList.toggle("more", list.scrollHeight - list.scrollTop - list.clientHeight > 2);
+}
+$("players").addEventListener("scroll", fadePlayers, { passive: true });
+new ResizeObserver(fadePlayers).observe($("players"));
 
 $("lobby").addEventListener("click", (e) => {
   const button = e.target.closest(".setting button");
@@ -732,44 +761,126 @@ setInterval(tick, 200);
 
 // ---------- Resultat ----------
 
-function drawStandings(state) {
+let scoring = 0;               // räknas upp när en poängräkning börjar eller avbryts
+let counting = false;          // poängen räknas just nu
+
+/** Alla som spelar, med plats. Lika poäng ger samma plats: 1, 1, 3. */
+function ranking(state, scoreOf) {
+  const watcher = state.settings.hostPlays ? null : state.admin;
+  const players = state.players.filter((p) => p.id !== watcher).sort((a, b) => scoreOf(b) - scoreOf(a) || a.id - b.id);
+  return players.map((p) => ({ p, score: scoreOf(p), place: 1 + players.filter((other) => scoreOf(other) > scoreOf(p)).length }));
+}
+const total = (p) => p.score;
+/** Poängen före den här rundan */
+const previous = (p) => p.score - p.points;
+
+/** `count` räknar upp poängen från förra rundan och låter raderna byta plats */
+function drawStandings(state, count = false) {
   screen("standings");
   $("count").hidden = true;
   const finished = state.phase === "finished";
   const isAdmin = state.admin === state.me.id;
-  const watcher = state.settings.hostPlays ? null : state.admin;
-  const ranked = state.players.filter((p) => p.id !== watcher).sort((a, b) => b.score - a.score || a.id - b.id);
-  const best = ranked[0]?.score ?? 0;
-  const winners = best > 0 ? ranked.filter((p) => p.score === best) : [];
 
   $("mode-title").textContent = t("room.title", { code });
-  $("standings-title").textContent = !finished ? t("room.round", { n: state.round, max: state.settings.rounds })
-    : ranked.length <= 1 ? t("room.over")
-    : winners.length !== 1 ? t("room.draw")
-    : winners[0].id === state.me.id ? t("room.youWon") : t("room.wonBy", { name: winners[0].name });
-
   const answers = Object.entries(state.answers);
-  $("standings-words").replaceChildren(...(answers.length === 1
-    ? [t("result.answer", { word: answers[0][1] })]
-    : [answers.map(([lang, word]) => `${langName(lang)}: ”${word}”`).join("\n")]));
+  $("standings-words").replaceChildren(...(state.settings.langMode === "free"
+    ? answers.map(([lang, word]) => el("span", {}, Object.assign(flag(lang), { alt: langName(lang) }), word))
+    : [t("result.answer", { word: answers[0]?.[1] ?? "" })]));
 
-  $("scores").replaceChildren(...ranked.map((p) => {
-    const row = el("li", { className: winners.includes(p) ? "top" : "" },
-      avatar(p),
-      mini(p),
-      el("b", { textContent: p.id === state.me.id ? `${p.name} (${t("room.you")})` : p.name }),
-      el("span", { textContent: `+${p.points}` }),
-      el("strong", { textContent: p.score }));
-    const how = !p.inRound ? t("room.satOut") : p.won ? t("room.solvedIn", { n: p.marks.length }) : t("room.notSolved");
-    row.setAttribute("aria-label", `${p.name}, ${how}, ${t("room.points", { n: p.score })}`);
-    return row;
-  }));
-
-  $("continue").hidden = !isAdmin;
+  $("standings-footer").hidden = !isAdmin;
   $("continue").textContent = finished ? t("room.again") : t("room.next");
   // Samma pil som på "Till lobbyn" i inställningarna
   if (!finished) $("continue").append($("to-lobby").querySelector("svg").cloneNode(true));
   $("standings-wait").hidden = isAdmin;
   $("standings-wait").textContent = state.settings.hostPlays ? t("room.waitNext", { name: adminName(state) }) : t("room.waitHost");
+
+  if (count && !calm.matches && state.players.some((p) => p.points > 0)) void countScores(state);
+  else if (!counting) drawScores(state);   // annars ritas det senaste läget när räkningen är klar
+}
+
+/** Rubriken och listan som de ska se ut till slut */
+function drawScores(state) {
+  const ranked = ranking(state, total);
+  const winners = ranked.filter(({ score, place }) => place === 1 && score > 0);
+  $("standings-title").textContent = state.phase !== "finished" ? t("room.round", { n: state.round, max: state.settings.rounds })
+    : ranked.length <= 1 ? t("room.over")
+    : winners.length !== 1 ? t("room.draw")
+    : winners[0].p.id === state.me.id ? t("room.youWon") : t("room.wonBy", { name: winners[0].p.name });
+  fillScores(state, ranked);
+}
+
+function fillScores(state, ranked) {
+  $("scores").classList.toggle("many", ranked.length > 9);   // plats för två siffror
+  $("scores").replaceChildren(...ranked.map((entry) => scoreRow(state, entry)));
+}
+
+function scoreRow(state, entry) {
+  const { p } = entry;
+  const free = state.settings.langMode === "free";
+  const row = el("li", {},
+    el("i", { className: "place" }),
+    avatar(p),
+    mini(p),
+    el("div", { className: "who" }, el("b", { textContent: p.id === state.me.id ? `${p.name} (${t("room.you")})` : p.name }), ...(free ? [flag(p.lang)] : [])),
+    el("span", { textContent: `+${p.points}` }),
+    el("strong", { textContent: entry.score }));
+  const how = !p.inRound ? t("room.satOut") : p.won ? t("room.solvedIn", { n: p.marks.length }) : t("room.notSolved");
+  const { place } = ranking(state, total).find((other) => other.p === p);
+  row.setAttribute("aria-label", `${place}. ${p.name}${free ? `, ${langName(p.lang)}` : ""}, ${how}, ${t("room.points", { n: p.score })}`);
+  row.dataset.id = p.id;
+  setPlace(row, entry);
+  return row;
+}
+
+/** Siffran och medaljfärgen. Den som har 0 poäng får ingen medalj. */
+function setPlace(row, { place, score }) {
+  row.className = score > 0 ? ["", "top", "silver", "bronze"][place] ?? "" : "";
+  row.querySelector(".place").textContent = place;
+}
+
+/** Listan börjar som efter förra rundan. Sedan räknas poängen upp, och raderna glider till sina nya platser. */
+async function countScores(state) {
+  const run = ++scoring;
+  const stopped = () => run !== scoring;
+  counting = true;
+  // Rubriken får inte avslöja vinnaren i förväg
+  $("standings-title").textContent = t("room.round", { n: state.round, max: state.settings.rounds });
+  const start = ranking(state, previous);
+  fillScores(state, start);
+  const list = $("scores");
+  const rows = new Map([...list.children].map((row) => [Number(row.dataset.id), row]));
+  // I första rundan har ingen någon plats än
+  if (start.every(({ score }) => score === 0)) for (const row of rows.values()) row.querySelector(".place").textContent = "";
+  await wait(900);
+
+  const COUNT = 1100;
+  const from = performance.now();
+  for (let done = 0; done < 1 && !stopped();) {
+    await wait(30);
+    if (stopped()) return;
+    done = Math.min(1, (performance.now() - from) / COUNT);
+    const eased = 1 - (1 - done) ** 3;
+    for (const { p, score } of start) rows.get(p.id).lastChild.textContent = Math.round(score + p.points * eased);
+  }
+  await wait(350);
+  if (stopped()) return;
+
+  const old = new Map([...rows].map(([id, row]) => [id, row.getBoundingClientRect().top]));
+  const end = ranking(state, total);
+  for (const entry of end) {
+    const row = rows.get(entry.p.id);
+    setPlace(row, entry);
+    list.append(row);
+  }
+  for (const [id, row] of rows) {
+    const move = old.get(id) - row.getBoundingClientRect().top;
+    if (!move) continue;
+    row.classList.toggle("rising", move > 0);   // den som går om glider ovanpå de andra
+    row.animate([{ transform: `translateY(${move}px)` }, { transform: "none" }], { duration: 800, easing: "cubic-bezier(.3, 0, .2, 1)" });
+  }
+  await wait(850);
+  if (stopped()) return;
+  counting = false;
+  drawScores(shown);           // det senaste, om något har ändrats under tiden
 }
 $("continue").addEventListener("click", () => send({ type: shown.phase === "finished" ? "lobby" : "start" }));

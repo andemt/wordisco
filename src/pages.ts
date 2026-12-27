@@ -36,6 +36,7 @@ export async function handlePage(request: Request, env: Env, url: URL): Promise<
     .on('meta[property="og:locale"]', set("content", LOCALES[lang]))
     .on('meta[property="og:url"]', set("content", url.origin + (prefix ? withLang(lang, path) : path)))
     .on('meta[property="og:image"]', set("content", `${url.origin}/icons/icon-512.png`))
+    .on('link[rel="manifest"]', set("href", `/manifest.webmanifest?lang=${lang}`))
     .on("head", { element(node) { node.append(links, { html: true }); } })
     .transform(page);
   const response = new Response(html.body, html);
@@ -43,4 +44,17 @@ export async function handlePage(request: Request, env: Env, url: URL): Promise<
   response.headers.set("Cache-Control", "no-cache");
   response.headers.set("Content-Language", lang);
   return response;
+}
+
+/**
+ * Manifestet, som används när spelet läggs på hemskärmen: beskrivning och startsida på språket i ?lang.
+ * `id` i filen är detsamma för alla språk, så att det räknas som samma app.
+ */
+export async function handleManifest(env: Env, url: URL): Promise<Response> {
+  const wanted = url.searchParams.get("lang") ?? "";
+  const lang = (LANGS.includes(wanted) ? wanted : FALLBACK) as Lang;
+  const file = await env.ASSETS.fetch(new Request(new URL("/manifest.webmanifest", url)));
+  if (!file.ok) return file;
+  const manifest = { ...(await file.json<object>()), lang, description: share[lang].description, start_url: withLang(lang, "/") };
+  return Response.json(manifest, { headers: { "Content-Type": "application/manifest+json", "Cache-Control": "no-cache" } });
 }

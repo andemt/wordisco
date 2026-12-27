@@ -1,6 +1,7 @@
 {
   "name": "Wordisco",
   "short_name": "Wordisco",
+  "id": "/",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#34175f",

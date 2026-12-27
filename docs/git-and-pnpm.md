@@ -4,7 +4,7 @@
 
 - `main` är den version som publiceras.
 - Större ändringar görs i en egen gren och slås ihop med `main` när de fungerar lokalt.
-- Committa `pnpm-lock.yaml`. Committa inte `node_modules`, `.wrangler`, `.cloudflare`, `.env*` eller `.dev.vars*` (de finns i `.gitignore`).
+- Committa `pnpm-lock.yaml`. Committa inte `node_modules`, `.wrangler`, `.cloudflare`, `.env*`, `.dev.vars*` eller `Claude outputs` (de finns i `.gitignore`).
 
 ## Automatisk publicering
 

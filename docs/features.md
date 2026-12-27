@@ -43,6 +43,7 @@ Språket står först i alla adresser, som i Sauna Master: `/sv/profile`, `/en/d
 - **Språket man själv har valt går före språket i en länk.** Adressen skrivs om efter det. Länkens språk gäller bara den som inte har valt, och sparas inte.
 - En adress utan språk får det när sidan öppnas: `/daily` blir `/sv/daily`.
 - `/se` leder till `/sv`, och `/gb` och `/us` till `/en`, `/nb` och `/nn` till `/no` och `/mx` till `/es`. Språk vi inte har, till exempel `/fi`, leder till `/en`.
+- Lägger man spelet på hemskärmen får det beskrivning på språket som gäller och startar på det, till exempel `/fr`. Har man valt ett annat språk går det före, som för länkar. Texten är samma som vid delning.
 - Delar man en länk är texten i förhandsvisningen på adressens språk, och på engelska om språk saknas. Texten är densamma för alla sidor och finns under `share` i språkfilerna.
 - Rummets länk och QR-kod har språket som den som delar använder.
 
@@ -106,9 +107,9 @@ Språket står först i alla adresser, som i Sauna Master: `/sv/profile`, `/en/d
 
 - Admin börjar på sidan **Inställningar** och går sedan vidare till **lobbyn**. Kompisarna kommer direkt till lobbyn.
 - Rumskoden och en dela-knapp finns i lobbyn, och i inställningarna när rummet är skapat. Dela-knappen öppnar en dialog med QR-kod och en knapp som kopierar länken.
-- I lobbyn ser alla vilka som är med och vilka inställningar som gäller. Admin kan gå tillbaka och ändra dem.
+- I lobbyn ser alla vilka som är med och vilka inställningar som gäller. Är spelarna många scrollar bara listan, inte hela sidan. Admin kan gå tillbaka och ändra dem.
 - Admin kan starta när minst en kompis är inne.
-- Knapparna i Inställningar, Handikapp och lobbyn ligger alltid kvar längst ner på skärmen. Sidfoten får en skugga uppåt när det finns mer att scrolla fram under den. Det gäller alla sidfötter, även i lådorna.
+- Knapparna i Inställningar, Handikapp, lobbyn och på resultatet ligger alltid kvar längst ner på skärmen. Sidfoten får en skugga uppåt när det finns mer att scrolla fram under den. Det gäller alla sidfötter, även i lådorna.
 - Tillbaka, både pilen och webbläsarens knapp, går ett steg i taget: Byt namn → Lobby → Inställningar → startsidan. Har man varit i Handikapp är den ett eget steg. Under en match finns inga steg. Där man skriver sitt namn ligger knappen i sidfoten: ett hus när man är på väg in i rummet, och en pil när man byter namn i lobbyn.
 - **Att lämna:** innan man lämnar rummet kommer en fråga.
   - En spelare väljer mellan att gå ur och att stanna kvar.
@@ -118,7 +119,7 @@ Språket står först i alla adresser, som i Sauna Master: `/sv/profile`, `/en/d
 
 - Bara admin kan ändra inställningarna, men **alla ser ändringarna direkt**.
 - Servern skickar lobbyns hela läge vid varje ändring. Då visar alla skärmar samma sak, även för den som kommer in sent.
-- Inställningar: språk, antal rundor (1, 3 eller 5) och tid per runda (2, 3 eller 5 minuter). De går bara att ändra i lobbyn. Spelspråket väljs i en låda, eftersom språken är för många för en rad.
+- Inställningar: språk, antal rundor (1, 3 eller 5), tid per runda (2, 3 eller 5 minuter) och vad som avgör (minst gissningar eller snabbast). De går bara att ändra i lobbyn. Spelspråket väljs i en låda, eftersom språken är för många för en rad.
 - Det man väljer sparas i webbläsaren, och nästa rum man skapar börjar med samma inställningar. Spelspråk som man aldrig har valt följer startsidans språk.
 - Tappar admin anslutningen sker det efter 30 sekunder.
 - Den som tappar anslutningen eller laddar om sidan kommer tillbaka till samma bräde.
@@ -142,6 +143,7 @@ För konferenser och klassrum: värden startar spelet från scenen och låter g�
 - Den som är inloggad kan också välja viking, utomjording, hjärta eller den svenska hastighetsskylten med 110. De syns i väljaren både i profilen och i lobbyn, och alla i rummet ser dem. Servern godtar dem bara med konto. Loggas man ut slumpas en av de vanliga figurerna.
 - Man kan ändra sig i lobbyn genom att trycka på sin egen rad, som har en ram runt. Det är samma namn och figur som i [profilen](#profil-och-konto).
 - Figuren syns i lobbyn, vid motståndarnas bräden och i resultatet. Flera kan ha samma.
+- Där har inloggade spelare en taggig kant och en svag glöd i sin egen färg, i stället för en slät cirkel. Andra får bara veta att man är inloggad, inte vilket konto man har.
 - En ny figur läggs till i `public/avatars.js`, i `src/room-state.ts` och i språkfilerna. Är den bara för inloggade ska den också stå i `ACCOUNT_AVATARS` i båda filerna, i stället för i `AVATARS` på servern.
 
 ### Matchen
@@ -149,9 +151,11 @@ För konferenser och klassrum: värden startar spelet från scenen och låter g�
 - 3 rundor om admin inte väljer något annat.
 - Nedräkning 3-2-1, sedan börjar tiden för alla samtidigt.
 - Klockan blir gul när 20 sekunder är kvar. De sista 10 blir den rosa och ringer: den skakar till varje sekund och ringar sprids runt den. Den som redan är klar får ingen sådan varning, men en värd som tittar ser den.
-- **Poäng:** 60 för rätt på första gissningen, 50 på andra och så vidare ner till 10 på sjätte. Högst 5 poäng till för snabbhet. Inget klarat ord ger 0.
+- **Poäng**, där admin väljer vad som avgör. Inget klarat ord ger 0.
+  - **Minst gissningar** (förvalt): 600 för rätt på första gissningen, 500 på andra och så vidare ner till 100 på sjätte. Tiden ger högst 99 till, så den skiljer bara dem som behövde lika många.
+  - **Snabbast:** bara tiden räknas, från 600 när rundan börjar ner till 100 när den är slut.
 - Rundan är slut när alla är klara eller tiden är ute. Den som varit borta i 30 sekunder väntar vi inte på.
-- Ordet och poängen visas först när rundan är slut. Admin startar nästa.
+- Ordet och poängen visas först när rundan är slut. Resultatlistan börjar som efter förra rundan, räknar upp poängen och låter spelarna glida till sina nya platser. Admin startar nästa.
 - Den som kommer in mitt i en runda hamnar i lobbyn. Där står att spelet pågår, och hen är med från nästa runda. Är det sista rundan är hen med i nästa spel.
 - Inget ord upprepas i samma rum.
 
@@ -160,7 +164,7 @@ För konferenser och klassrum: värden startar spelet från scenen och låter g�
 Admin väljer ett av två lägen:
 
 - **Samma språk:** alla spelar på samma språk och får samma ord.
-- **Valfritt språk:** var och en väljer sitt språk. Alla med samma språk får samma ord.
+- **Valfritt språk:** var och en väljer sitt språk. Alla med samma språk får samma ord. Resultatet visar varje språks ord, och en flagga efter varje spelares namn.
 - Språket i ett rum gäller bara orden och tangentbordet. Texterna följer alltid det man har valt på startsidan, och det valet ändras aldrig av rummet.
 
 ### Bokstäver per språk

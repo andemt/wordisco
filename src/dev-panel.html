@@ -29,9 +29,9 @@ root.innerHTML = `
   button:hover { background: #6440a0; }
   button:disabled { opacity: .4; cursor: default; }
   button[aria-pressed="true"] { background: #6fd6ff; color: #1f0b3d; }
-  #toggle { position: fixed; z-index: 11; top: 10px; right: 10px; width: 40px; height: 40px; padding: 8px; }
+  #toggle { position: fixed; z-index: 11; top: var(--below-header, 84px); right: 10px; width: 40px; height: 40px; padding: 8px; }
   svg { display: block; width: 100%; height: 100%; }
-  #panel { position: fixed; z-index: 10; inset: 0 0 0 auto; width: min(310px, 100vw); padding: 16px 14px; display: flex; flex-direction: column; gap: 12px;
+  #panel { position: fixed; z-index: 10; inset: 0 0 0 auto; width: min(310px, 100vw); padding: calc(var(--below-header, 84px) + 3px) 14px 16px; display: flex; flex-direction: column; gap: 12px;
     background: #150729; color: #fff1e0; border-left: 2px solid #4c2a80; font-size: 15px; line-height: 1.35; }
   h2 { margin: 0; font-size: 19px; line-height: 34px; }
   p { margin: 0; color: #d6c6ec; }
@@ -46,8 +46,6 @@ root.innerHTML = `
   li small { color: #b9a5d6; font-size: 13px; }
   li button { min-height: 32px; padding: 0 8px; font-size: 13px; }
   .avatar { display: block; width: 30px; height: 30px; border-radius: 50%; overflow: hidden; }
-  /* I ett smalt fönster ligger klockan och profilen i hörnet */
-  @media (max-width: 640px) { #toggle { top: 64px; } #panel { padding-top: 58px; } }
 </style>
 <button type="button" id="toggle" title="Testpanel" aria-label="Testpanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13v2M15 13v2M2 13v3M22 13v3"/></svg></button>
 <aside id="panel" hidden>
@@ -72,7 +70,7 @@ if (!(speed in SPEEDS)) speed = "normal";
 
 // ---------- Spelarna ----------
 
-const save = () => write(sessionStorage, "wordisco-dev:bots", { room, bots: bots.map(({ token, look, smart, away }) => ({ token, look, smart, away })) });
+const save = () => write(sessionStorage, "wordisco-dev:bots", { room, bots: bots.map(({ token, look, smart, pace, away }) => ({ token, look, smart, pace, away })) });
 
 function newBot() {
   const used = new Set(bots.map((bot) => bot.look.name));
@@ -81,7 +79,9 @@ function newBot() {
     // Inte randomUUID, som saknas på wifi-adressen eftersom den inte har https
     token: Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => n.toString(16).padStart(8, "0")).join(""),
     look: { name: free.length ? any(free) : `Spelare ${bots.length + 1}`, avatar: any(AVATARS), color: any(COLORS), lang: any(LANGS) },
-    smart: 0.4 + Math.random() * 0.6,   // hur ofta gissningen är genomtänkt, så att de blir olika bra
+    // Olika bra och olika snabba, så att poängen sprids ut som med riktiga spelare
+    smart: 0.3 + Math.random() * 0.7,   // hur ofta gissningen är genomtänkt. De allra sämsta skulle få 0 poäng och hamna lika.
+    pace: 0.4 + Math.random() ** 2 * 4,
     away: false,
   };
 }
@@ -166,7 +166,7 @@ const canGuess = (bot) => !bot.away && bot.socket?.readyState === WebSocket.OPEN
 function schedule(bot) {
   if (!SPEEDS[speed] || bot.timer || bot.busy || !canGuess(bot)) return;
   const [from, to] = SPEEDS[speed];
-  const wait = Math.max(0, bot.state.startsAt - Date.now()) + (from + Math.random() * (to - from)) * 1000;
+  const wait = Math.max(0, bot.state.startsAt - Date.now()) + (from + Math.random() * (to - from)) * (bot.pace ?? 1) * 1000;
   bot.timer = setTimeout(() => { bot.timer = null; guess(bot); }, wait);
 }
 
@@ -260,6 +260,16 @@ $("speeds").addEventListener("click", (e) => {
   }
   draw();
 });
+// Roboten ligger strax under sidhuvudet, som är olika högt på startsidan och i spelet. Staplarna i underkanten räknas inte in i offsetHeight.
+const bands = [...document.querySelectorAll(".band")];
+const bandSizes = new ResizeObserver(() => {
+  const band = bands.find((el) => el.offsetHeight);
+  if (!band) return;
+  const bars = parseFloat(getComputedStyle(band, "::after").height) || 0;
+  root.host.style.setProperty("--below-header", `${band.offsetHeight + bars + 8}px`);
+});
+for (const band of bands) bandSizes.observe(band);
+
 // Panelen tar aldrig fokus, så att Enter fortfarande gissar i spelet
 root.addEventListener("mousedown", (e) => e.preventDefault());
 

@@ -7,8 +7,8 @@ export default defineConfig({
     compatibilityDate: "2026-12-01",
     entrypoint: "src/index.ts",
     workersDev: true,
-    // Startsidan går genom Workern, som skriver in delningstexterna. Se src/pages.ts.
-    assets: { runWorkerFirst: ["/"] },
+    // Startsidan och manifestet går genom Workern, som skriver in texter på rätt språk. Se src/pages.ts.
+    assets: { runWorkerFirst: ["/", "/manifest.webmanifest"] },
     env: {
       ASSETS: bindings.assets(),
       // Ett Durable Object per rum, med egen lagring. Klassen finns i src/room.ts.

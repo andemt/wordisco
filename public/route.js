@@ -24,6 +24,7 @@ export function route() {
 export function syncAddress() {
   const address = withLang(textLang(), route().path);
   if (location.pathname + location.search + location.hash !== address) history.replaceState(history.state, "", address);
+  document.querySelector('meta[property="og:url"]')?.setAttribute("content", location.origin + address);
 }
 
 /** Öppnar en vy som ett nytt steg i historiken */

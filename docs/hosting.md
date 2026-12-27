@@ -22,7 +22,7 @@ Kontrollerade 26 december 2026. Aktuella siffror finns hos Cloudflare: [Workers]
 | Durable Objects, aktiv tid | 13 000 GB-sekunder per dag |
 | Durable Objects, skrivna rader | 100 000 per dag |
 
-- Varje gång någon öppnar eller laddar om sidan räknas det som ett anrop, eftersom Workern skriver in delningstexterna.
+- Varje gång någon öppnar eller laddar om sidan räknas det som ett anrop, eftersom Workern skriver in delningstexterna. Även manifestet går genom Workern.
 - 20 inkommande WebSocket-meddelanden räknas som ett anrop. Utgående är gratis.
 - Rum som vilar (hibernation) kostar ingen aktiv tid.
 - Över gränsen kan anrop misslyckas tills kvoten nollställs vid midnatt UTC. Det blir avbrott, inte en räkning.

@@ -111,13 +111,22 @@ export const AVATARS = Object.keys(figures).filter((name) => !ACCOUNT_AVATARS.in
 export const avatarsFor = (loggedIn) => (loggedIn ? [...AVATARS, ...ACCOUNT_AVATARS] : AVATARS);
 export const COLORS = Object.keys(colors);
 
-/** En figur på sin färg. Storleken sätts i CSS med --size. */
-export function avatar({ avatar: figure, color }) {
+/** Taggig kant runt figuren: varannan punkt långt ut, varannan nära. Når utanför rutan, se .avatar.member. */
+const SPIKES = 16;
+const star = Array.from({ length: SPIKES * 2 }, (_, i) => {
+  const [angle, radius] = [(i * Math.PI) / SPIKES, i % 2 ? 39 : 46];
+  return `${(32 + radius * Math.sin(angle)).toFixed(1)},${(32 - radius * Math.cos(angle)).toFixed(1)}`;
+}).join(" ");
+
+/** En figur på sin färg. Storleken sätts i CSS med --size. `member` = spelaren är inloggad, och får taggar och glöd. */
+export function avatar({ avatar: figure, color, member = false }) {
   const node = document.createElement("span");
-  node.className = "avatar";
-  node.style.background = colors[color] ?? colors.sky;
+  node.className = member ? "avatar member" : "avatar";
+  const back = colors[color] ?? colors.sky;
+  if (member) node.style.setProperty("--glow", back);
+  else node.style.background = back;
   node.setAttribute("aria-hidden", "true");
-  node.innerHTML = `<svg viewBox="-7 -7 78 78"><g stroke="${INK}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">${figures[figure] ?? figures.ghost}</g></svg>`;
+  node.innerHTML = `<svg viewBox="-7 -7 78 78">${member ? `<polygon points="${star}" fill="${back}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>` : ""}<g stroke="${INK}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">${figures[figure] ?? figures.ghost}</g></svg>`;
   return node;
 }
 

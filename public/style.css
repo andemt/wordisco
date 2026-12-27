@@ -306,7 +306,7 @@ main { flex: 1; display: flex; flex-direction: column; align-items: center; just
   6%, 22% { transform: scale(1.12) rotate(-7deg); }
   14%, 30% { transform: scale(1.12) rotate(7deg); }
 }
-@keyframes ripple { from { opacity: .9; } 80%, to { opacity: 0; transform: scale(1.9, 2.6); } }
+@keyframes ripple { from { opacity: .9; } 80%, to { opacity: 0; transform: var(--ripple, scale(1.9, 2.6)); } }
 #connection { margin: 6px auto; padding: 4px 14px; border-radius: 6px; background: var(--amber); color: var(--ink); font-weight: 700; }
 .in-room { --rest: 377px; }
 .in-room #legend { display: none; }
@@ -318,6 +318,9 @@ main { flex: 1; display: flex; flex-direction: column; align-items: center; just
 .look-form input { display: block; width: 100%; min-height: 52px; margin-top: 6px; }
 .avatar { flex: none; display: block; width: var(--size, 36px); height: var(--size, 36px); border-radius: 50%; overflow: hidden; }
 .avatar svg { display: block; width: 100%; height: 100%; }
+/* Inloggade spelare i ett rum. Taggarna når lite utanför rutan, så att figuren är lika stor som andras. */
+.avatar.member { border-radius: 0; overflow: visible; filter: drop-shadow(0 0 calc(var(--size, 36px) * .13) var(--glow)); }
+.avatar.member svg { overflow: visible; }
 .figures { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; justify-items: center; }
 .figures .avatar { width: 100%; height: auto; aspect-ratio: 1; }
 .colors { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; justify-items: center; }
@@ -464,7 +467,14 @@ p.hint { margin: -3px 0 12px; font-size: 15px; line-height: 1.3; color: #d6c6ec;
 #setup-step, #handicap-step { gap: 24px; padding-top: 8px; }
 #my-lang:has(> [hidden]) { display: none; } /* annars blir det ett tomt mellanrum ovanför rubriken */
 #players-title { margin-bottom: -8px; font: 700 19px/1.3 "Familjen Grotesk", system-ui, sans-serif; }
-#players { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+/* Är spelarna många får listan egen scroll, så att resten av lobbyn står still. Den tar höjden som blir över men är aldrig
+   högre än sitt innehåll. Minst tre rader syns. Får inte ens de plats scrollar hela sidan. --count sätts i room.js.
+   Luften runt om gör att fokusringen inte klipps. */
+#players {
+  list-style: none; margin: -4px; padding: 4px; display: grid; grid-auto-rows: max-content; align-content: start; gap: 5px;
+  flex: 1 1 0px; overflow-anchor: none; min-height: calc(min(var(--count, 1), 3) * 49px + 7px); max-height: max-content; overflow: hidden auto;
+}
+#players.more { -webkit-mask: linear-gradient(#000 calc(100% - 36px), transparent); mask: linear-gradient(#000 calc(100% - 36px), transparent); } /* det finns fler längre ner */
 #players li { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 14px; border-radius: 6px; background: var(--floor); }
 #players b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #players small { font-size: 15px; color: #d6c6ec; }
@@ -498,11 +508,11 @@ p.hint { margin: -3px 0 12px; font-size: 15px; line-height: 1.3; color: #d6c6ec;
 @keyframes changed { 0%, 40% { background: var(--green); color: var(--ink); } }
 #lobby-wait.late { padding: 14px; border-radius: 6px; background: var(--amber); color: var(--ink); font-weight: 700; }
 #edit-settings svg, #handicap-settings svg, #edit-handicap svg { stroke-width: 2; }
-#lobby-wait, #standings-wait, #joined, #waiting { margin: 0; text-align: center; }
-#lobby-wait, #standings-wait, #joined { color: #d6c6ec; }
+#lobby-wait, #standings-wait, #waiting { margin: 0; text-align: center; }
+#lobby-wait, #standings-wait { color: #d6c6ec; }
 #waiting { min-height: 90px; padding: 20px; font-size: 19px; font-weight: 700; }
 
-#rivals { display: flex; gap: 14px; max-width: 100%; overflow-x: auto; padding: 0 4px; }
+#rivals { display: flex; gap: 14px; max-width: 100%; overflow-x: auto; padding: 0 6px 6px; margin-bottom: -6px; } /* plats för glöden runt inloggades figurer */
 .rival { margin: 0; display: grid; justify-items: center; gap: 3px; font-size: 13px; line-height: 1.2; }
 .rival figcaption { --size: 20px; display: flex; align-items: center; gap: 4px; max-width: 84px; }
 .rival figcaption span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -518,6 +528,12 @@ main { position: relative; }
 .watching { max-width: none; padding-left: 16px; padding-right: 16px; }
 .watching #legend { display: flex; }
 .watching #timer { font-size: 24px; }
+/* På en stor skärm sitter klockan en bit in, så att ringarna inte klipps av fönstrets kant de sista 10 sekunderna */
+@media (min-width: 700px) {
+  .watching header { z-index: 1; grid-template-columns: 150px 1fr 150px; } /* över brädena, så att ringarna syns */
+  .watching #timer { justify-self: end; margin-right: 44px; --ripple: scale(1.8, 2); }
+  .watching #timer.alarm { scale: 1.3; }
+}
 #watch-status { margin: 0; font-size: 22px; font-weight: 700; }
 #watch { flex: 1; width: 100%; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 12px; }
 .card { margin: 0; display: grid; justify-items: center; align-content: start; gap: 8px; padding: 10px 12px; border-radius: 10px; background: #26104a; }
@@ -529,18 +545,36 @@ main { position: relative; }
 .card .mini .y { border-radius: 50%; }
 .card.solved .mini i:not(.g, .y, .x) { background: #0002; }
 .card.solved .mini .g { background: #00804b; }
-@media (min-width: 900px) {
-  .watching #standings { zoom: 1.35; }
-}
 
-#standings { justify-content: center; }
-#standings h2 { text-align: center; font: 400 36px/1.15 Shrikhand, serif; overflow-wrap: anywhere; }
+/* Innehållet står mitt emellan toppen och sidfoten. Den som inte är admin har ingen sidfot. */
+#standings { max-width: 520px; padding-bottom: 0; } /* bredare än lobbyn, så att namnen får plats */
+#standings #standings-wait { margin-bottom: auto; }
+#standings h2 { margin-top: auto; text-align: center; font: 400 36px/1.15 Shrikhand, serif; overflow-wrap: anywhere; }
 #standings h2:focus { outline: none; }
-#standings-words { white-space: pre-line; margin: -8px 0 0; text-align: center; font-size: 19px; }
+#standings-words { margin: -8px 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; text-align: center; font-size: 19px; }
+/* Ett ord per språk, när språket är valfritt */
+#standings-words span { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 12px; border-radius: 6px; background: var(--top); font-weight: 700; }
+#standings-words img { flex: none; }
 #scores { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-#scores li { display: grid; grid-template-columns: auto 44px 1fr auto auto; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 6px; background: var(--floor); }
-#scores .top { background: var(--amber); color: var(--ink); }
-#scores .top .mini i:not(.g, .y, .x) { background: #0002; } #scores .top .mini .y { background: #fff; } #scores .top .mini .g { background: #00804b; }
+#scores li { display: grid; grid-template-columns: var(--place, 18px) auto 44px 1fr auto auto; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 6px; background: var(--floor); }
+/* Namnet, och flaggan för språket när det är valfritt */
+#scores .who { display: flex; align-items: center; gap: 8px; min-width: 0; }
+#scores .who img { flex: none; }
+#scores b { min-width: 0; }
+#scores li { transition: background-color 400ms, color 400ms; }
+#scores .rising { position: relative; z-index: 1; } /* den som går om någon glider ovanpå */
+#scores .place { font: 400 24px/1 Shrikhand, serif; text-align: center; }
+#scores.many { --place: 28px; }
+#scores.many .place { font-size: 21px; }
+/* Guld, silver och brons. De små brädena får färger som syns mot dem. */
+#scores :is(.top, .silver, .bronze) { color: var(--ink); }
+#scores .top { background: var(--amber); }
+#scores .silver { background: #cfd3e3; }
+#scores .bronze { background: #d08a5b; }
+#scores :is(.top, .silver, .bronze) .mini i:not(.g, .y, .x) { background: #0002; }
+#scores :is(.top, .silver, .bronze) .mini .g { background: #00804b; }
+#scores :is(.top, .bronze) .mini .y { background: #fff; }
+#scores .silver .mini .y { background: #e88c00; }
 #scores b { overflow: hidden; text-overflow: ellipsis; }
 #scores strong { min-width: 40px; text-align: right; font-size: 24px; font-variant-numeric: tabular-nums; }
 
@@ -552,10 +586,10 @@ main { position: relative; }
 }
 #toast.show { opacity: 1; }
 
-/* Före matchen ligger knapparna kvar längst ner. Får inte innehållet plats scrollar det bakom. */
+/* Före matchen och på resultatet ligger knapparna kvar längst ner. Får inte innehållet plats scrollar det bakom. */
 #lobby { padding-bottom: 0; }
 #setup-step, #handicap-step, #lobby-step { flex: 1; display: flex; flex-direction: column; }
-:is(#lobby, #name-form) .step-buttons {
+:is(#lobby, #name-form, #standings) .step-buttons {
   --edge-bottom: max(10px, env(safe-area-inset-bottom));
   order: 1; /* efter texten som annars står under knapparna */
   position: sticky; bottom: 0; z-index: 1;
@@ -564,24 +598,24 @@ main { position: relative; }
 }
 /* Knappar på det orange bandet: .primary är mörk med orange text och inre ram, .secondary lite mörkare orange än bandet
    med mörk inre ram. En avstängd .primary har samma orange men blek text och ingen ram. */
-:is(#lobby, #name-form) .step-buttons .primary { --color: var(--ink); --edge: var(--amber); color: var(--amber); }
+:is(#lobby, #name-form, #standings) .step-buttons .primary { --color: var(--ink); --edge: var(--amber); color: var(--amber); }
 @media (hover: hover) and (pointer: fine) {
-  :is(#lobby, #name-form) .step-buttons .primary:not(:disabled):hover { background-color: color-mix(in srgb, var(--color) 85%, white); }
+  :is(#lobby, #name-form, #standings) .step-buttons .primary:not(:disabled):hover { background-color: color-mix(in srgb, var(--color) 85%, white); }
 }
 /* Flaggans mörka linjer syns inte på den mörka knappen */
 #start-match:not(:disabled) .flag [stroke] { stroke: var(--amber); }
-:is(#lobby, #name-form) .step-buttons :is(.secondary, .primary:disabled) { --color: #e88c00; border-color: var(--color); color: var(--ink); }
-:is(#lobby, #name-form) .step-buttons .secondary { box-shadow: inset 0 0 0 2px var(--ink); }
-:is(#lobby, #name-form) .step-buttons .primary:disabled { box-shadow: none; color: color-mix(in srgb, var(--ink) 60%, transparent); }
+:is(#lobby, #name-form, #standings) .step-buttons :is(.secondary, .primary:disabled) { --color: #e88c00; border-color: var(--color); color: var(--ink); }
+:is(#lobby, #name-form, #standings) .step-buttons .secondary { box-shadow: inset 0 0 0 2px var(--ink); }
+:is(#lobby, #name-form, #standings) .step-buttons .primary:disabled { box-shadow: none; color: color-mix(in srgb, var(--ink) 60%, transparent); }
 /* Bubblan ligger ovanför Starta */
 #start-box { position: relative; flex: 1; min-width: 0; }
 #start-hint { position: absolute; bottom: calc(100% + 22px); left: 50%; translate: -50% 0; width: max-content; max-width: 100%; }
 /* Bubblan ska inte täcka inställningarna när man scrollat ner */
 #lobby-step:has(#start-box:not([hidden]) #start-hint:not([hidden])) #summary { margin-bottom: 84px; }
 /* Samma orange band med staplar som lådornas rubrik, fast upp och ner */
-:is(#lobby, #name-form) .step-buttons::before, :is(#lobby, #name-form) .step-buttons::after { content: ""; position: absolute; z-index: -1; left: calc(50% - 50vw); width: 100vw; background: var(--amber); pointer-events: none; }
-:is(#lobby, #name-form) .step-buttons::before { top: var(--bar); bottom: 0; }
-:is(#lobby, #name-form) .step-buttons::after {
+:is(#lobby, #name-form, #standings) .step-buttons::before, :is(#lobby, #name-form, #standings) .step-buttons::after { content: ""; position: absolute; z-index: -1; left: calc(50% - 50vw); width: 100vw; background: var(--amber); pointer-events: none; }
+:is(#lobby, #name-form, #standings) .step-buttons::before { top: var(--bar); bottom: 0; }
+:is(#lobby, #name-form, #standings) .step-buttons::after {
   top: 1px; height: var(--bar); transform: scaleY(-1); /* 1 px överlapp, så att ingen springa syns */
   -webkit-mask: var(--bars) repeat-x 50% 0 / 1280px var(--bar); mask: var(--bars) repeat-x 50% 0 / 1280px var(--bar);
 }

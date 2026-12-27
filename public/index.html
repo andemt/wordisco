@@ -116,7 +116,6 @@
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4.5 12h15M13 5.5l6.5 6.5-6.5 6.5"/></svg>
           </button>
         </div>
-        <p id="joined"></p>
       </div>
 
       <!-- Öppnas från inställningarna -->
@@ -152,7 +151,7 @@
           </button>
           <div id="start-box">
             <!-- Bubbla som pekar på knappen när det är för få spelare -->
-            <p id="start-hint" class="bubble" role="status"></p>
+            <p id="start-hint" class="bubble" role="status" hidden></p>
             <button type="button" id="start-match" class="primary" aria-describedby="start-hint">
               <span data-i18n="room.start"></span>
               <svg class="flag" viewBox="0 0 36 36" width="29" height="29" aria-hidden="true">
@@ -175,8 +174,10 @@
       <h2 id="standings-title" tabindex="-1"></h2>
       <p id="standings-words"></p>
       <ol id="scores"></ol>
-      <button type="button" id="continue" class="primary"></button>
       <p id="standings-wait"></p>
+      <div id="standings-footer" class="step-buttons">
+        <button type="button" id="continue" class="primary"></button>
+      </div>
     </section>
 
     <main>

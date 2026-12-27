@@ -37,6 +37,8 @@ export interface Settings {
   lang: Lang;
   rounds: number;
   minutes: number;
+  /** Det som avgör: minst antal gissningar eller snabbast. Saknas i rum från före inställningen, och då är det gissningar. */
+  winBy?: "guesses" | "speed";
   length: number;
   /** false = värden (admin) tittar på alla bräden men spelar inte själv */
   hostPlays: boolean;
@@ -120,7 +122,7 @@ const langOf = (room: Room, player: Player) => (room.settings.langMode === "same
 
 /** `saved` är inställningarna från förra gången, från webbläsaren. Det som inte är giltigt hoppas över. */
 export function createRoom(code: string, lang: Lang, seed: number, now: number, saved?: unknown): Room {
-  const settings: Settings = { langMode: "same", lang, rounds: 3, minutes: 3, length: LENGTH, hostPlays: true, handicap: false, helpY: 1, helpG: 0 };
+  const settings: Settings = { langMode: "same", lang, rounds: 3, minutes: 3, winBy: "guesses", length: LENGTH, hostPlays: true, handicap: false, helpY: 1, helpG: 0 };
   return {
     code,
     settings: { ...settings, ...pickSettings(settings, saved as Partial<Settings> | undefined) },
@@ -243,6 +245,7 @@ function pickSettings(old: Settings, raw: Partial<Settings> | undefined): Partia
   if (ROUNDS.includes(raw?.rounds as number)) picked.rounds = raw!.rounds;
   if (typeof raw?.hostPlays === "boolean") picked.hostPlays = raw.hostPlays;
   if (MINUTES.includes(raw?.minutes as number)) picked.minutes = raw!.minutes;
+  if (raw?.winBy === "guesses" || raw?.winBy === "speed") picked.winBy = raw.winBy;
   if (typeof raw?.handicap === "boolean") picked.handicap = raw.handicap;
   const { helpY = old.helpY ?? 1, helpG = old.helpG ?? 0 } = raw ?? {};
   const help = helpY + helpG;
@@ -306,10 +309,14 @@ function guess(room: Room, player: Player, message: { word: string; round: numbe
   return null;
 }
 
-/** 10 poäng per gissning man har kvar (inklusive den man löste på), plus högst 5 för snabbhet */
+/**
+ * Minst gissningar: 100 poäng per gissning man har kvar (inklusive den man löste på). Tiden ger högst 99,
+ * så den skiljer bara dem som behövde lika många. Snabbast: bara tiden räknas, från 600 ner till 100.
+ */
 function pointsFor(room: Room, player: Player, now: number) {
-  const left = (player.endsAt - now) / (player.endsAt - room.startsAt);
-  return 10 * (player.maxGuesses + 1 - player.guesses.length) + Math.round(5 * Math.min(1, Math.max(0, left)));
+  const left = Math.min(1, Math.max(0, (player.endsAt - now) / (player.endsAt - room.startsAt)));
+  if (room.settings.winBy === "speed") return 100 + Math.round(500 * left);
+  return 100 * (player.maxGuesses + 1 - player.guesses.length) + Math.round(99 * left);
 }
 
 /** Det som händer av sig självt: tiden tar slut, alla är klara, admin har försvunnit */
@@ -405,6 +412,8 @@ export function viewFor(room: Room, token: string, now: number) {
       name: p.name,
       avatar: p.avatar,
       color: p.color,
+      // Bara om man är inloggad, aldrig vilket konto
+      member: !!p.account,
       lang: langOf(room, p),
       online: p.offlineAt === null,
       inRound: p.inRound,

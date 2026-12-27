@@ -5,7 +5,7 @@ import { avatar, avatarsFor, COLORS, swatch, validLook } from "/avatars.js";
 import { charBoxes, fieldKeyboard } from "/fields.js";
 import { langName, t } from "/i18n.js";
 import { go, replace, stepBack } from "/route.js";
-import { LANGS } from "/site.js";
+import { isName, LANGS, nameChars } from "/site.js";
 import { $, api, el, flag, store } from "/ui.js";
 
 /** { username, stats } när man är inloggad. Själva inloggningen ligger i en kaka som koden inte kommer åt. */
@@ -16,7 +16,8 @@ store.set("look", look);
 let accountForm = "login";     // eller "signup"
 let sending = false;
 
-export const myName = () => store.get("name") ?? "";
+/** Ett namn från före regeln om tecken kan innehålla annat, som emojier */
+export const myName = () => nameChars(store.get("name") ?? "").trim();
 export const myLook = () => look;
 /** Användarnamnet är hemligt för andra, så det får inte vara det namn man visar */
 export const isUsername = (name) => !!account && name.toLowerCase().replace(/\s/g, "") === account.username;
@@ -187,7 +188,9 @@ function showProfile() {
   picker.reset();
   drawAccount();
   startTip();
-  $("profile-title").focus();
+  // Har man redan ett namn väntar tangentbordet på pekskärm, för det knuffar ner figurerna. Samma regel som i Disco, se room.js.
+  if (!$("profile-name").value || matchMedia("(pointer: fine)").matches) profileKeys.focus($("profile-name"));
+  else $("profile-title").focus();
   drawer.scrollTop = 0;
 }
 
@@ -273,7 +276,7 @@ function stepError() {
   const username = $("handle").value;
   if (step === 0) return /^[a-z0-9]{3,16}$/.test(username) ? null : "bad_username";
   const name = $("shown-as").value.toLowerCase().replace(/\s/g, "");
-  return !name ? "bad_name" : name === username ? "same_name" : null;
+  return !isName(name) ? "bad_name" : name === username ? "same_name" : null;
 }
 
 function showAccountError(code) {
@@ -361,7 +364,8 @@ $("profile-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (sending) return;
   const name = $("profile-name").value.trim();
-  const error = account && !name ? "bad_name" : isUsername(name) ? "same_name" : null;
+  // Utan konto får namnet vara tomt
+  const error = (account || name) && !isName(name) ? "bad_name" : isUsername(name) ? "same_name" : null;
   if (error) return void ($("profile-error").textContent = errorText(error));
   sending = true;
   const refused = await saveProfile(name, picker.look);

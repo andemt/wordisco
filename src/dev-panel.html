@@ -2,7 +2,7 @@
 <script type="module">
 // Testpanelen, se src/dev.ts. Varje låtsasspelare har en egen anslutning till rummet, precis som en riktig
 // spelare, så att lobbyn och spelet ritas av samma kod som vanligt. Texterna är bara för oss, därför inte i i18n.
-import { avatar, AVATARS, COLORS } from "/avatars.js";
+import { avatar, avatarsFor, COLORS } from "/avatars.js";
 import { codeFrom, LANGS } from "/site.js";
 
 const NAMES = ["Bo", "Åsa", "Maja", "Kalle", "Ingrid", "Göran", "Lovisa", "Mormor", "Pappa", "Zlatko", "Nour", "Ali", "Fatima", "Yuki",
@@ -30,14 +30,16 @@ root.innerHTML = `
   button:disabled { opacity: .4; cursor: default; }
   button[aria-pressed="true"] { background: #6fd6ff; color: #1f0b3d; }
   #toggle { position: fixed; z-index: 11; top: var(--below-header, 84px); right: 10px; width: 40px; height: 40px; padding: 8px; }
+  #toggle[aria-pressed="true"] { top: 10px; } /* i panelens hörn när den är öppen */
   svg { display: block; width: 100%; height: 100%; }
-  #panel { position: fixed; z-index: 10; inset: 0 0 0 auto; width: min(310px, 100vw); padding: calc(var(--below-header, 84px) + 3px) 14px 16px; display: flex; flex-direction: column; gap: 12px;
+  #panel { position: fixed; z-index: 10; inset: 0 0 0 auto; width: min(310px, 100vw); padding: 13px 14px 16px; display: flex; flex-direction: column; gap: 12px;
     background: #150729; color: #fff1e0; border-left: 2px solid #4c2a80; font-size: 15px; line-height: 1.35; }
   h2 { margin: 0; font-size: 19px; line-height: 34px; }
   p { margin: 0; color: #d6c6ec; }
   #note { color: #ffb627; }
   .line { display: flex; gap: 6px; }
   .line button { flex: 1; }
+  #shorten button { padding: 0 4px; white-space: nowrap; }
   #bots { list-style: none; margin: 0 -14px; padding: 0 14px; overflow-y: auto; flex: 1; }
   li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto auto auto; align-items: center; gap: 6px; padding: 5px 0; }
   li.away { opacity: .55; }
@@ -46,6 +48,8 @@ root.innerHTML = `
   li small { color: #b9a5d6; font-size: 13px; }
   li button { min-height: 32px; padding: 0 8px; font-size: 13px; }
   .avatar { display: block; width: 30px; height: 30px; border-radius: 50%; overflow: hidden; }
+  .avatar.member { border-radius: 0; overflow: visible; filter: drop-shadow(0 0 4px var(--glow)); }
+  .avatar.member svg { overflow: visible; }
 </style>
 <button type="button" id="toggle" title="Testpanel" aria-label="Testpanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13v2M15 13v2M2 13v3M22 13v3"/></svg></button>
 <aside id="panel" hidden>
@@ -57,6 +61,7 @@ root.innerHTML = `
   <div class="line" id="speeds">
     <button type="button" data-speed="off">Av</button><button type="button" data-speed="normal">Normalt</button><button type="button" data-speed="fast">Snabbt</button>
   </div>
+  <div class="line" id="shorten"><button type="button" data-seconds="15">15 sekunder kvar</button><button type="button" data-seconds="5">5 sekunder kvar</button></div>
   <div class="line"><button type="button" id="guess-all">Alla gissar nu</button><button type="button" id="clear">Ta bort alla</button></div>
   <p id="total"></p>
   <ul id="bots"></ul>
@@ -70,15 +75,17 @@ if (!(speed in SPEEDS)) speed = "normal";
 
 // ---------- Spelarna ----------
 
-const save = () => write(sessionStorage, "wordisco-dev:bots", { room, bots: bots.map(({ token, look, smart, pace, away }) => ({ token, look, smart, pace, away })) });
+const save = () => write(sessionStorage, "wordisco-dev:bots", { room, bots: bots.map(({ token, look, member, smart, pace, away }) => ({ token, look, member, smart, pace, away })) });
 
 function newBot() {
   const used = new Set(bots.map((bot) => bot.look.name));
   const free = NAMES.filter((name) => !used.has(name));
+  const member = Math.random() < 0.4;   // låtsas vara inloggad, och får då välja bland alla figurer
   return {
     // Inte randomUUID, som saknas på wifi-adressen eftersom den inte har https
     token: Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => n.toString(16).padStart(8, "0")).join(""),
-    look: { name: free.length ? any(free) : `Spelare ${bots.length + 1}`, avatar: any(AVATARS), color: any(COLORS), lang: any(LANGS) },
+    look: { name: free.length ? any(free) : `Spelare ${bots.length + 1}`, avatar: any(avatarsFor(member)), color: any(COLORS), lang: any(LANGS) },
+    member,
     // Olika bra och olika snabba, så att poängen sprids ut som med riktiga spelare
     smart: 0.3 + Math.random() * 0.7,   // hur ofta gissningen är genomtänkt. De allra sämsta skulle få 0 poäng och hamna lika.
     pace: 0.4 + Math.random() ** 2 * 4,
@@ -93,7 +100,7 @@ function addBot(bot) {
     <button type="button" data-do="guess">Gissa</button>
     <button type="button" data-do="away" title="Tappa anslutningen, eller kom tillbaka">⏻</button>
     <button type="button" data-do="leave" title="Lämna rummet">✕</button>`;
-  bot.row.prepend(avatar(bot.look));
+  bot.row.prepend(avatar({ ...bot.look, member: bot.member }));
   bot.row.querySelector("b").textContent = bot.look.name;
   bot.row.addEventListener("click", (e) => {
     const action = e.target.closest("button")?.dataset.do;
@@ -107,8 +114,8 @@ function addBot(bot) {
 }
 
 function connect(bot) {
-  // ?bot gör att servern bortser från ditt konto
-  const ws = new WebSocket(`${location.origin.replace("http", "ws")}/api/rooms/${room}/live?bot`);
+  // ?bot gör att servern bortser från ditt konto. Med ?bot=member räknas spelaren som inloggad.
+  const ws = new WebSocket(`${location.origin.replace("http", "ws")}/api/rooms/${room}/live?bot${bot.member ? "=member" : ""}`);
   bot.socket = ws;
   ws.onopen = () => ws.send(JSON.stringify({ type: "join", token: bot.token, ...bot.look }));
   ws.onmessage = (e) => {
@@ -162,8 +169,12 @@ function toggleAway(bot) {
 const me = (bot) => bot.state?.players.find((p) => p.id === bot.state.me.id);
 const canGuess = (bot) => !bot.away && bot.socket?.readyState === WebSocket.OPEN && bot.state?.phase === "playing" && me(bot).inRound && !me(bot).done;
 
+/** startsAt för rundan där "5 sekunder kvar" är valt. Då gissar ingen själv, så att det inte blir oavgjort. */
+let endingRound = null;
+
 /** Bestämmer när spelaren gissar nästa gång */
 function schedule(bot) {
+  if (bot.state?.startsAt === endingRound) return;
   if (!SPEEDS[speed] || bot.timer || bot.busy || !canGuess(bot)) return;
   const [from, to] = SPEEDS[speed];
   const wait = Math.max(0, bot.state.startsAt - Date.now()) + (from + Math.random() * (to - from)) * (bot.pace ?? 1) * 1000;
@@ -200,6 +211,22 @@ function note(text) {
   noteTimer = setTimeout(() => { $("note").hidden = true; }, 6000);
 }
 
+/** Låter en låtsasspelare klara ordet strax före slutet, om ingen annan redan leder ensam */
+function endWithWinner() {
+  const playing = bots.find((bot) => !bot.away && bot.state?.phase === "playing");
+  if (!playing) return;
+  const { startsAt } = playing.state;
+  endingRound = startsAt;
+  for (const bot of bots) {
+    clearTimeout(bot.timer);
+    bot.timer = null;
+  }
+  setTimeout(() => {
+    const tokens = bots.filter((bot) => !bot.away && bot.state?.phase === "playing" && bot.state.startsAt === startsAt).map((bot) => bot.token);
+    if (tokens.length) void fetch("/api/dev/win", { method: "POST", body: JSON.stringify({ room, tokens }) });
+  }, Math.max(0, startsAt - Date.now()) + 3500);
+}
+
 function status(bot) {
   if (bot.away) return "Tappat anslutningen";
   const player = me(bot);
@@ -218,7 +245,7 @@ function draw() {
   requestAnimationFrame(() => {
     drawing = false;
     $("outside").hidden = !!room;
-    for (const id of ["add", "add5"]) $(id).disabled = !room;
+    for (const button of [$("add"), $("add5"), ...$("shorten").children]) button.disabled = !room;
     $("clear").disabled = !bots.length;
     $("guess-all").disabled = !bots.some(canGuess);
     $("total").textContent = bots.length ? `${bots.length} låtsasspelare` : "";
@@ -244,10 +271,21 @@ function show(open) {
   write(localStorage, "wordisco-dev:open", open);
 }
 $("toggle").addEventListener("click", () => show($("panel").hidden));
+// Ett klick utanför stänger panelen, men når ändå spelet. Klick i panelen har root.host som target.
+document.addEventListener("pointerdown", (e) => {
+  if (!$("panel").hidden && e.target !== root.host) show(false);
+}, true);
 $("add").addEventListener("click", () => add(1));
 $("add5").addEventListener("click", () => add(5));
 $("clear").addEventListener("click", () => [...bots].forEach(leave));
 $("guess-all").addEventListener("click", () => bots.forEach(guess));
+$("shorten").addEventListener("click", (e) => {
+  const seconds = Number(e.target.closest("button")?.dataset.seconds);
+  if (!seconds) return;
+  // Även utan låtsasspelare. Knappen gör ingenting om ingen runda pågår.
+  void fetch("/api/dev/shorten", { method: "POST", body: JSON.stringify({ room, seconds }) });
+  if (seconds === 5) endWithWinner();
+});
 $("speeds").addEventListener("click", (e) => {
   const chosen = e.target.closest("button")?.dataset.speed;
   if (!chosen) return;

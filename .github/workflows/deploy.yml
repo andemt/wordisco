@@ -35,6 +35,18 @@ jobs:
       - name: Installera paket
         run: pnpm install --frozen-lockfile
 
+      # Misslyckas ett test publiceras ingenting.
+      - name: Testa
+        run: pnpm test
+
+      # Kör nya filer i migrations/. Misslyckas de publiceras ingenting.
+      - name: Migrera databasen
+        run: pnpm db:remote
+        env:
+          CF_SEND_TELEMETRY: "false"
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
       - name: Publicera
         run: pnpm exec cf deploy
         env:

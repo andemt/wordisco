@@ -1,3 +1,4 @@
+import { isName, nameChars } from "../public/site.js";
 import { judge } from "./judge.ts";
 import { isLang, languages, normalize, type Lang } from "./languages.ts";
 import { shuffledIndex } from "./random.ts";
@@ -140,8 +141,11 @@ export function createRoom(code: string, lang: Lang, seed: number, now: number, 
 }
 
 /** Ett namn som andra får se, eller "" om det inte går att använda */
-export const cleanName = (name: unknown) =>
-  typeof name === "string" ? Array.from(name.replace(/\s+/g, " ").trim()).slice(0, 14).join("").trim() : "";
+export function cleanName(raw: unknown): string {
+  if (typeof raw !== "string") return "";
+  const name = nameChars(raw).replace(/ +/g, " ").trim().slice(0, 14).trim();
+  return isName(name) ? name : "";
+}
 
 /** Går med, kommer tillbaka eller byter namn och utseende. Ger en felkod om det inte går. */
 export function join(room: Room, token: string, name: unknown, lang: unknown, now: number, look: { avatar?: unknown; color?: unknown } = {}, account: number | null = null): string | null {
@@ -159,7 +163,9 @@ export function join(room: Room, token: string, name: unknown, lang: unknown, no
     known.account = account;
     return null;
   }
-  if (Object.keys(room.players).length >= (room.settings.hostPlays === false ? MAX_AUDIENCE : MAX_PLAYERS)) return "room_full";
+  // En värd som tittar tar ingen plats
+  const playing = list(room).filter((p) => !watches(room, p)).length;
+  if (playing >= (room.settings.hostPlays === false ? MAX_AUDIENCE : MAX_PLAYERS)) return "room_full";
   const player: Player = {
     id: room.nextId++,
     account,
@@ -194,6 +200,8 @@ export function act(room: Room, token: string, message: Message, now: number, wo
     case "settings": {
       if (!isAdmin) return "not_admin";
       if (room.phase !== "lobby") return "bad_request";
+      // Är publiken full får värden inte plats som spelare
+      if (message.settings?.hostPlays && Object.keys(room.players).length > MAX_AUDIENCE) return "bad_request";
       room.settings = { ...room.settings, ...pickSettings(room.settings, message.settings) };
       return null;
     }
@@ -319,6 +327,34 @@ function pointsFor(room: Room, player: Player, now: number) {
   return 100 * (player.maxGuesses + 1 - player.guesses.length) + Math.round(99 * left);
 }
 
+/**
+ * Bara för testpanelen, se dev.ts: ser till att någon klarar ordet och att en ensam spelare leder.
+ * `tokens` är låtsasspelarna. Riktiga spelares poäng ändras aldrig.
+ */
+export function letOneWin(room: Room, tokens: string[], now: number) {
+  if (room.phase !== "playing" || now < room.startsAt) return;
+  const active = list(room).filter((p) => p.inRound);
+  const total = (p: Player) => p.score + p.points;
+  const best = (players: Player[]) => players.reduce<Player | undefined>((a, b) => (a && total(a) >= total(b) ? a : b), undefined);
+  const tied = () => active.filter((p) => total(p) === total(best(active)!)).length > 1;
+
+  const solved = active.some((p) => p.won);
+  if (solved && !tied()) return;
+  const bots = tokens.map((token) => room.players[token]).filter((p) => p?.inRound);
+  const winner = best(bots.filter((p) => p.won)) ?? best(bots);
+  if (!winner) return;
+  if (!winner.won) {
+    const answer = room.words[langOf(room, winner)]!.word;
+    // Den som redan har gissat slut får sin sista gissning utbytt
+    const kept = Math.min(winner.guesses.length, winner.maxGuesses - 1);
+    winner.guesses = [...winner.guesses.slice(0, kept), answer];
+    winner.marks = [...winner.marks.slice(0, kept), judge(answer, answer).join("")];
+    winner.done = winner.won = true;
+    winner.points = pointsFor(room, winner, now);
+  }
+  if (tied()) winner.points += total(best(active)!) - total(winner) + 1;
+}
+
 /** Det som händer av sig självt: tiden tar slut, alla är klara, admin har försvunnit */
 export function advance(room: Room, now: number) {
   const players = list(room);
@@ -345,6 +381,9 @@ export function advance(room: Room, now: number) {
   }
 }
 
+/** Testpanelens inloggade låtsasspelare. Inget riktigt konto, så det räknas aldrig i statistiken. */
+export const BOT_ACCOUNT = -1;
+
 export interface MatchResult { account: number; won: boolean }
 
 /**
@@ -358,7 +397,7 @@ export function matchResults(room: Room): MatchResult[] {
   const winners = players.filter((p) => best > 0 && p.score === best);
   const results = new Map<number, MatchResult>();
   for (const p of players) {
-    if (!p.account) continue;
+    if (!p.account || p.account === BOT_ACCOUNT) continue;
     // Samma konto kan vara med från två enheter, men räknas en gång
     const won = (winners.length === 1 && winners[0] === p) || !!results.get(p.account)?.won;
     results.set(p.account, { account: p.account, won });
@@ -386,8 +425,10 @@ export function viewFor(room: Room, token: string, now: number) {
   const me = room.players[token];
   const over = room.phase === "roundEnd" || room.phase === "finished";
   const lang = langOf(room, me);
-  // Med en stor publik skickas allas bräden bara till värden under rundan, för att spara trafik
-  const crowd = room.phase === "playing" && room.settings.hostPlays === false && me.inRound;
+  // Är spelarna många skickas allas bräden bara till en värd som tittar, för att spara trafik.
+  // Så är det även om värden bytte till att spela när rummet redan hade fler än vanligt.
+  const many = room.settings.hostPlays === false || Object.keys(room.players).length > MAX_PLAYERS;
+  const crowd = room.phase === "playing" && many && me.inRound;
   return {
     type: "state" as const,
     now,

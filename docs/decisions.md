@@ -80,23 +80,28 @@ En lista läses in första gången den behövs och ligger sedan kvar i serverns 
 
 **Nackdel vi accepterar:** den som vill fuska kan göra det, till exempel genom att spela i ett privat fönster först. Det spelar mindre roll när man spelar ensam. I multiplayer måste servern spara gissningarna.
 
-## Konton i Cloudflares egen SQLite
+## Konton i D1
 
-**Beslut:** konton, inloggningar och statistik ligger i en SQLite-databas i ett Durable Object, `Accounts` i `src/accounts.ts`. Alla konton ligger i samma objekt. Reglerna finns i `src/account-store.ts` och testas med Nodes egen SQLite.
+**Beslut:** konton, inloggningar och statistik ligger i Cloudflares databas D1, på samma sätt som i Sauna Master. Koden finns i `src/account-store.ts` och tabellerna i `migrations/`. Rummen ligger kvar i Durable Objects.
 
-**Varför:** det är samma teknik som rummen redan använder. Databasen skapas av sig själv både lokalt och vid publicering, utan nya steg, tjänster eller rättigheter.
+**Varför:** vi ska bygga en adminsida för att låsa upp konton och nollställa pinkoder, och Sauna Masters adminsida är skriven för D1. Det går också att titta i och rätta databasen med SQL, och en migrering som misslyckas stoppar publiceringen.
 
-**Bortvalt:** Cloudflare D1, som behöver skapas och uppdateras i egna steg, och Supabase, som är en tjänst till.
+**Bortvalt:** SQLite i ett Durable Object, som vi hade först. Det kräver ingen uppsättning, men databasen går bara att nå genom vår egen kod. Även Supabase, som är en tjänst till.
+
+**Nackdelar vi accepterar**
+
+- Databasen måste skapas en gång för hand, se [hosting.md](hosting.md#första-gången).
+- Varje fråga är ett eget anrop, och andra kan hinna emellan. Därför räknar databasen själv upp fel pinkoder och statistik, i en enda fråga.
 
 **Säkerhet**
 
-- Pinkoden sparas som ett saltat avtryck (PBKDF2). Fyra siffror är ändå bara 10 000 möjligheter, så den som kommer åt själva databasen kan räkna ut dem. Skyddet mot gissningar är låsningen efter fem fel, som blir längre för varje gång.
+- Pinkoden sparas som ett saltat avtryck (PBKDF2, 20 000 varv som i Sauna Master, så att det ryms i gratisplanens 10 ms processortid). Fyra siffror är ändå bara 10 000 möjligheter, så den som kommer åt själva databasen kan räkna ut dem. Skyddet mot gissningar är låsningen efter fem fel, som blir längre för varje gång.
 - Inloggningen är en slumpad nyckel i en kaka som sidans kod inte kan läsa. Databasen har bara ett avtryck av den.
 - Vi sparar ingen e-post. Därför går en glömd pinkod inte att återställa.
 - Vem som helst kan låsa inloggningen till ett konto, som längst ett dygn i taget, genom att gissa fel, om hen kan användarnamnet. Därför visas användarnamnet aldrig för andra.
 - Det finns ingen gräns för hur många konton en person kan skapa.
 
-**Ompröva när** ett enda objekt blir för långsamt eller vi vill köra större sökningar, till exempel topplistor. Då är D1 närmast, eftersom det också är SQLite.
+**Ompröva när** kontona behöver något som D1 inte klarar.
 
 ## Rummets regler är skilda från anslutningarna
 

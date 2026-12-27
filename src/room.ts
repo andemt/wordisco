@@ -49,6 +49,21 @@ export class Room extends DurableObject<Env> {
     return !!this.room;
   }
 
+  /** Kortar rundan så att `seconds` är kvar. Bara för testpanelen, se dev.ts. */
+  shorten(seconds: number) {
+    if (this.room?.phase !== "playing") return;
+    const endsAt = Math.max(Date.now(), this.room.startsAt) + seconds * 1000;
+    for (const player of Object.values(this.room.players)) player.endsAt = Math.min(player.endsAt, endsAt);
+    this.commit();
+  }
+
+  /** Låter en låtsasspelare vinna om ingen annan gör det. Bara för testpanelen, se dev.ts. */
+  letOneWin(tokens: string[]) {
+    if (!this.room) return;
+    rules.letOneWin(this.room, tokens, Date.now());
+    this.commit();
+  }
+
   async fetch(request: Request): Promise<Response> {
     const [client, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server);

@@ -1,10 +1,10 @@
-// Språk och adresser. Läses av både webbläsaren och servern (src/pages.ts), så inget här får kräva en webbläsare.
+// Språk, adresser och regler som är gemensamma. Läses av både webbläsaren och servern (src/pages.ts), så inget här får kräva en webbläsare.
 //
 // Språket står först i alla adresser: /sv, /en/profile, /sv/K7PX. Se docs/features.md.
 
 export const LANGS = ["sv", "en", "no", "fr", "es"];
 /** Alla vyer utom rummen, som har sin kod som adress. En ny vy läggs till här och i app.js. */
-export const VIEWS = ["/", "/daily", "/random", "/create", "/join", "/language", "/profile", "/login", "/signup"];
+export const VIEWS = ["/", "/daily", "/random", "/create", "/join", "/language", "/about", "/profile", "/login", "/signup"];
 /** Landskoder som folk ofta skriver i stället för språkkoden */
 const ALIASES = { se: "sv", gb: "en", us: "en", nb: "no", nn: "no", mx: "es" };
 /** Språket när adressen saknar språk, eller har ett vi inte har */
@@ -13,6 +13,14 @@ export const LOCALES = { sv: "sv_SE", en: "en_GB", no: "nb_NO", fr: "fr_FR", es:
 
 /** Rumskoden i en adress eller ett textfält, annars null. Samma tecken som i src/rooms.ts. */
 export const codeFrom = (text) => text.trim().toUpperCase().match(/^[A-HJKMNP-Z2-9]{4}$/)?.[0] ?? null;
+
+/**
+ * Tar bort tecken som inte får finnas i ett namn som andra ser. Kvar blir bokstäver (även å, é, ñ och
+ * liknande), siffror, mellanslag och ! ? & ( ) - .
+ */
+export const nameChars = (text) => text.normalize("NFC").replace(/\s/g, " ").replace(/[^A-Za-zÀ-ÖØ-öø-ž0-9 !?&().-]/g, "");
+/** Minst två bokstäver, så att namnet går att läsa. Ü och andra bokstäver från nameChars räknas. */
+export const isName = (name) => (name.match(/[A-Za-zÀ-ÖØ-öø-ž]/g) ?? []).length >= 2;
 
 /**
  * "/en/daily" -> { prefix: "en", lang: "en", path: "/daily" }, "/de" -> { prefix: "de", lang: null, path: "/" }.

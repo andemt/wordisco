@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ACCOUNT_AVATARS as drawnForAccounts, AVATARS as drawn, COLORS as painted } from "../public/avatars.js";
-import { ACCOUNT_AVATARS, act, advance, AVATARS, COLORS, createRoom, join, matchResults, mayClose, nextWake, viewFor, type Message, type Room, type Words } from "../src/room-state.ts";
+import { ACCOUNT_AVATARS, act, advance, AVATARS, BOT_ACCOUNT, COLORS, createRoom, join, letOneWin, matchResults, mayClose, nextWake, viewFor, type Message, type Room, type Words } from "../src/room-state.ts";
 
 const words: Words = {
   pick: (lang, _length, _seed, count) =>
@@ -152,14 +152,16 @@ test("bara admin får stänga rummet", () => {
 test("en värd som tittar", () => {
   const room = setup({ hostPlays: false, rounds: 1, minutes: 2 });
   assert.equal(play(room, bo, { type: "settings", settings: { hostPlays: true } }, 0), "not_admin");
-  for (let i = 0; i < 48; i++) assert.equal(join(room, `g${i}`, `G${i}`, "sv", 0), null);
-  assert.equal(join(room, "en för mycket", "X", "sv", 0), "room_full");
+  // 50 får spela, utöver värden. Bo är redan med.
+  for (let i = 0; i < 49; i++) assert.equal(join(room, `g${i}`, `Gg${i}`, "sv", 0), null);
+  assert.equal(join(room, "en för mycket", "Xx", "sv", 0), "room_full");
+  assert.equal(play(room, anna, { type: "settings", settings: { hostPlays: true } }, 0), "bad_request", "värden får inte plats");
   play(room, anna, { type: "start" }, 0);
   assert.equal(play(room, anna, guess("MUSIK"), 4000), "round_over", "värden spelar inte");
   play(room, bo, guess("KAFFE"), 4000);
 
   const host = viewFor(room, anna, 4000);
-  assert.deepEqual([host.me.watches, host.players.length, host.players[1].marks.length], [true, 50, 1]);
+  assert.deepEqual([host.me.watches, host.players.length, host.players[1].marks.length], [true, 51, 1]);
   assert.ok(!JSON.stringify(host).includes("KAFFE") && !JSON.stringify(host).toUpperCase().includes("MUSIK"));
   assert.ok(host.me.endsAt > 4000, "värden ser klockan");
   assert.equal(viewFor(room, bo, 4000).players.length, 2, "spelare får bara sig själv och värden");
@@ -170,7 +172,7 @@ test("en värd som tittar", () => {
   room.players[anna].offlineAt = null;
   advance(room, 123_000);
   assert.equal(room.phase, "finished");
-  assert.equal(viewFor(room, bo, 123_000).players.length, 50);
+  assert.equal(viewFor(room, bo, 123_000).players.length, 51);
 });
 
 test("tar någon över efter en tittande värd spelar den vidare", () => {
@@ -214,12 +216,25 @@ test("figur och färg", () => {
   assert.equal(room.players[bo].avatar, "viking");
 });
 
+test("värden byter till att spela i ett stort rum", () => {
+  const room = setup({ hostPlays: false });
+  for (let i = 0; i < 20; i++) join(room, `g${i}`, `Gg${i}`, "sv", 0);
+  assert.equal(play(room, anna, { type: "settings", settings: { hostPlays: true } }, 0), null);
+  assert.equal(join(room, "ny", "Xx", "sv", 0), "room_full");
+  play(room, anna, { type: "start" }, 0);
+  assert.ok(viewFor(room, bo, 4000).players.length <= 2, "alla ser bara sitt eget bräde, och värdens");
+});
+
 test("namn och antal spelare", () => {
   const room = setup();
   assert.equal(join(room, "x", "   ", "sv", 0), "bad_name");
+  assert.equal(join(room, "x", "🕺 🕺", "sv", 0), "bad_name");
+  assert.equal(join(room, "x", "B 12", "sv", 0), "bad_name", "minst två bokstäver");
+  assert.equal(join(room, bo, "<B> 🕺 o!", "sv", 0), null);
+  assert.equal(room.players[bo].name, "B o!");
   assert.equal(room.players[anna].name, "Anna");
-  for (let i = 0; i < 8; i++) assert.equal(join(room, `p${i}`, "P", "sv", 0), null);
-  assert.equal(join(room, "x", "X", "sv", 0), "room_full");
+  for (let i = 0; i < 8; i++) assert.equal(join(room, `p${i}`, "Pp", "sv", 0), null);
+  assert.equal(join(room, "x", "Xx", "sv", 0), "room_full");
   assert.equal(join(room, bo, "Bosse", "sv", 0), null);
 });
 
@@ -278,4 +293,52 @@ test("handikapp: gula bokstäver visas en gång var, och av betyder ingen hjälp
   act(off, anna, { type: "settings", settings: { handicap: false } }, 0, mamma);
   act(off, anna, { type: "start" }, 0, mamma);
   assert.equal(viewFor(off, bo, 0).me.hint, null);
+});
+
+test("testpanelen: en låtsasspelare vinner, aldrig oavgjort", () => {
+  const start = () => {
+    const room = setup({ rounds: 1, minutes: 2 });
+    join(room, "cleo", "Cleo", "sv", 0);
+    play(room, anna, { type: "start" }, 0);
+    return room;
+  };
+  const tokens = [bo, "cleo"];
+  const scores = (room: Room) => {
+    advance(room, 200_000);
+    assert.equal(room.phase, "finished");
+    return Object.values(room.players).map((p) => p.score);
+  };
+
+  let room = start();
+  letOneWin(room, tokens, 100_000);
+  assert.equal(room.players[bo].won, true, "ingen hade klarat det");
+  assert.equal(scores(room).filter((score) => score > 0).length, 1);
+
+  room = start();
+  for (const token of tokens) for (let i = 0; i < 6; i++) play(room, token, guess("KAFFE"), 5000);
+  letOneWin(room, tokens, 100_000);
+  assert.deepEqual([room.players[bo].won, room.players[bo].marks.length], [true, 6], "även när alla har gissat slut");
+
+  room = start();
+  for (const token of tokens) play(room, token, guess("MUSIK"), 5000);
+  letOneWin(room, tokens, 100_000);
+  const [, first, second] = scores(room);
+  assert.equal(first, second + 1, "lika många poäng skiljs åt");
+
+  room = start();
+  play(room, anna, guess("MUSIK"), 5000);
+  letOneWin(room, tokens, 100_000);
+  assert.deepEqual(scores(room).slice(1), [0, 0], "en riktig spelare som leder får vinna");
+});
+
+test("testpanelen: en inloggad låtsasspelare får kontofigurer men ingen statistik", () => {
+  const room = setup({ rounds: 1 });
+  join(room, anna, "Anna", "sv", 0, {}, 4711);
+  join(room, bo, "Bo", "sv", 0, { avatar: ACCOUNT_AVATARS[0] }, BOT_ACCOUNT);
+  assert.equal(room.players[bo].avatar, ACCOUNT_AVATARS[0]);
+  assert.deepEqual(viewFor(room, anna, 0).players.map((p: any) => p.member), [true, true]);
+  play(room, anna, { type: "start" }, 0);
+  play(room, bo, guess("MUSIK"), 4000);
+  for (let i = 0; i < 6; i++) play(room, anna, guess("KAFFE"), 5000);
+  assert.deepEqual(matchResults(room), [{ account: 4711, won: false }]);
 });

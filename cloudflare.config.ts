@@ -13,12 +13,11 @@ export default defineConfig({
       ASSETS: bindings.assets(),
       // Ett Durable Object per rum, med egen lagring. Klassen finns i src/room.ts.
       ROOMS: bindings.durableObject({ worker: "wordisco", exportName: "Room" }),
-      // Databasen med konton: ett enda objekt för alla. Klassen finns i src/accounts.ts.
-      ACCOUNTS: bindings.durableObject({ worker: "wordisco", exportName: "Accounts" }),
+      // D1-databasen med konton. ID:t är ingen hemlighet. Tabellerna finns i migrations/.
+      DB: bindings.d1({ name: "wordisco", id: "827980f4-0b78-4bb9-990d-de23c991cee7" }),
     },
     exports: {
       Room: exports.durableObject({ storage: "sqlite" }),
-      Accounts: exports.durableObject({ storage: "sqlite" }),
     },
   },
 });

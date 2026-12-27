@@ -5,7 +5,7 @@ import { avatar } from "/avatars.js";
 import { fieldKeyboard } from "/fields.js";
 import { langName, t } from "/i18n.js";
 import { isUsername, lookPicker, myLook, myName, saveProfile } from "/profile.js";
-import { codeFrom, LANGS, withLang } from "/site.js";
+import { codeFrom, isName, LANGS, withLang } from "/site.js";
 import { $, api, calm, colorKeys, copy, drawBoard, drawKeyboard, drawRow, el, flag, party, revealRow, setActiveRow, shakeRow, store, toast, typeLetter, wait } from "/ui.js";
 import { renderSVG } from "/vendor/uqr.js";
 
@@ -55,6 +55,7 @@ function screen(id) {
   if (id !== "standings") {     // avbryt poängräkningen
     scoring++;
     counting = false;
+    $("podium").close();
   }
   $("home").hidden = id === "lobby" || id === "name-form";   // där finns en knapp i sidfoten i stället
 }
@@ -266,8 +267,11 @@ $("name").addEventListener("input", () => { $("name-error").textContent = ""; })
 $("name-form").addEventListener("submit", (e) => {
   e.preventDefault();
   const name = $("name").value.trim();
-  if (!name) return;
-  if (isUsername(name)) return void ($("name-error").textContent = t("account.error.same_name"));
+  const error = !isName(name) ? "bad_name" : isUsername(name) ? "same_name" : null;
+  if (error) {
+    $("name-error").textContent = t(`account.error.${error}`);
+    return nameKeys.focus($("name"));
+  }
   saveProfile(name, picker.look);
   if (create) return startDraft();
   shown = null;                // rita om allt, även om inget annat ändrats
@@ -358,6 +362,15 @@ function buildLobby() {
     row.dataset.setting = name;
     return row;
   };
+  // Ett frågetecken efter rubriken. `info` är valen med en förklaring var.
+  const explained = (row, info) => {
+    const button = el("button", { type: "button", className: "info", textContent: "?" });
+    button.setAttribute("aria-label", t("room.infoMore", { name: row.firstChild.textContent }));
+    button.setAttribute("aria-expanded", "false");
+    button.addEventListener("click", () => (button.getAttribute("aria-expanded") === "true" ? hideInfo() : showInfo(row, button, info)));
+    row.firstChild.append(button);
+    return row;
+  };
   // Språken är för många för en rad. Knappen visar det valda och öppnar en låda.
   const langSetting = (name, label) => {
     const row = setting(name, label, [[""]]);
@@ -366,12 +379,15 @@ function buildLobby() {
     return row;
   };
   $("settings").replaceChildren(
-    setting("langMode", t("room.langMode"), [["same", t("room.same")], ["free", t("room.free")]]),
+    explained(setting("langMode", t("room.langMode"), [["same", t("room.same")], ["free", t("room.free")]]),
+      [[t("room.same"), t("room.infoSame")], [t("room.free"), t("room.infoFree")]]),
     langSetting("lang", t("room.wordLang")),
     setting("rounds", t("room.rounds"), [1, 3, 5].map((n) => [n, String(n)])),
     setting("minutes", t("room.minutes"), [2, 3, 5].map((n) => [n, t("room.min", { n })])),
-    setting("winBy", t("room.winBy"), [["guesses", t("room.fewest")], ["speed", t("room.fastest")]]),
-    setting("hostPlays", t("room.host"), [["true", t("room.hostPlays")], ["false", t("room.hostWatches")]]),
+    explained(setting("winBy", t("room.winBy"), [["guesses", t("room.fewest")], ["speed", t("room.fastest")]]),
+      [[t("room.fewest"), t("room.infoFewest")], [t("room.fastest"), t("room.infoFastest")]]),
+    explained(setting("hostPlays", t("room.host"), [["true", t("room.hostPlays")], ["false", t("room.hostWatches")]]),
+      [[t("room.hostPlays"), t("room.infoPlays", { max: MAX_PLAYERS })], [t("room.hostWatches"), t("room.infoWatches", { max: MAX_AUDIENCE })]]),
   );
   const helpSetting = (name, mark, label) => {
     const row = setting(name, label, [0, 1, 2, 3].map((n) => [n, String(n)]));
@@ -403,6 +419,26 @@ function openWordLang(name) {
   $("word-langs").querySelector('[aria-pressed="true"]')?.focus();
 }
 /** Ändrar en inställning, och minns den till nästa rum. Bara det man själv har valt sparas. */
+/** Bubblan med förklaringen. Bara en är öppen åt gången. */
+function showInfo(row, button, info) {
+  hideInfo();
+  const close = el("button", { type: "button", className: "bubble-close", onclick: () => { hideInfo(); button.focus(); } });
+  close.setAttribute("aria-label", t("room.close"));
+  close.append($("share-close").querySelector("svg").cloneNode(true));
+  // Första raden får bubblan under sig. De andra får den över, så att den inte hamnar bakom sidfoten.
+  const box = el("div", { className: `bubble info-box ${row.previousElementSibling ? "" : "up"}` },
+    ...info.map(([name, text]) => el("p", {}, el("b", { textContent: name }), ` – ${text}`)), close);
+  box.style.setProperty("--arrow", `${button.offsetLeft + button.offsetWidth / 2}px`);
+  row.append(box);
+  button.setAttribute("aria-expanded", "true");
+}
+function hideInfo() {
+  document.querySelector(".info-box")?.remove();
+  document.querySelector('.info[aria-expanded="true"]')?.setAttribute("aria-expanded", "false");
+}
+document.addEventListener("click", (e) => { if (!e.target.closest(".info, .info-box")) hideInfo(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") hideInfo(); });
+
 function setSetting(name, value) {
   if (create) {
     receive(name === "myLang" ? { ...view, me: { ...view.me, lang: value } } : { ...view, settings: { ...view.settings, [name]: value } });
@@ -424,6 +460,9 @@ async function drawQr() {
 
 /** Så många gula och gröna får det bli tillsammans, samma som i src/room-state.ts */
 const HELP_MAX = 4;
+/** Så många får spela när värden tittar, samma som i src/room-state.ts */
+const MAX_AUDIENCE = 50;
+const MAX_PLAYERS = 10;
 /** Samma former som på brädet: gul cirkel och grön fyrkant */
 const chip = (mark) => el("i", { className: `chip ${mark}` });
 
@@ -455,6 +494,7 @@ function drawLobby(before, state) {
   const handicapping = isAdmin && step() === "handicap";
   if (!before || $("name-form").hidden) screen("lobby");
   $("setup-step").hidden = !settingUp;
+  if (!settingUp) hideInfo();
   $("handicap-step").hidden = !handicapping;
   $("help-where").hidden = !settings.handicap;
   $("lobby-step").hidden = settingUp || handicapping;
@@ -477,8 +517,10 @@ function drawLobby(before, state) {
       pick.setAttribute("aria-label", `${row.firstChild.textContent}: ${langName(lang)}`);
       return;
     }
-    row.querySelectorAll("button").forEach((button) => {
+    row.querySelectorAll(".choices button").forEach((button) => {
       button.setAttribute("aria-pressed", button.dataset.value === String(values[name]));
+      // Är publiken full får värden inte plats som spelare
+      if (name === "hostPlays" && button.dataset.value === "true") button.disabled = !settings.hostPlays && state.players.length > MAX_AUDIENCE;
       if (!isHelp) return;
       const total = Number(button.dataset.value) + values[name === "helpY" ? "helpG" : "helpY"];
       button.disabled = total < 1 || total > HELP_MAX;
@@ -507,7 +549,14 @@ function drawLobby(before, state) {
     button.setAttribute("aria-label", `${[p.name, t("room.you"), ...notes, p.id === state.admin && t("room.admin")].filter(Boolean).join(", ")}. ${t("room.rename")}`);
     return el("li", { className: "me" }, button, ...(choosing ? [helpToggle(p)] : []));
   }));
-  $("players").style.setProperty("--count", ordered.length);
+  // Det krävs två för att spela. Värden som tittar är inte med i listan, så den kan vara helt tom.
+  if (ordered.length < 2) {
+    const text = el("span", { textContent: ordered.length ? t("room.oneMore") : t("room.nobody") });
+    // Listan ritas om vid varje ändring. Klockan avgör var texten är, så att den inte börjar om då.
+    text.style.animationDelay = `-${performance.now() % 7000}ms`;
+    $("players").append(el("li", { className: "nobody" }, text));
+  }
+  $("players").style.setProperty("--count", $("players").children.length);
   $("players").scrollTop = scrolled;
   fadePlayers();
   if (focused) $("players").querySelector(`.help-toggle[data-id="${focused}"]`)?.focus();
@@ -561,7 +610,7 @@ $("players").addEventListener("scroll", fadePlayers, { passive: true });
 new ResizeObserver(fadePlayers).observe($("players"));
 
 $("lobby").addEventListener("click", (e) => {
-  const button = e.target.closest(".setting button");
+  const button = e.target.closest(".choices button");
   if (!button) return;
   const name = button.closest(".setting").dataset.setting;
   if (button.classList.contains("pick")) return openWordLang(name);
@@ -788,13 +837,13 @@ function drawStandings(state, count = false) {
     : [t("result.answer", { word: answers[0]?.[1] ?? "" })]));
 
   $("standings-footer").hidden = !isAdmin;
-  $("continue").textContent = finished ? t("room.again") : t("room.next");
+  $("continue").textContent = finished ? t("room.again") : state.round === state.settings.rounds - 1 ? t("room.last") : t("room.next");
   // Samma pil som på "Till lobbyn" i inställningarna
   if (!finished) $("continue").append($("to-lobby").querySelector("svg").cloneNode(true));
   $("standings-wait").hidden = isAdmin;
   $("standings-wait").textContent = state.settings.hostPlays ? t("room.waitNext", { name: adminName(state) }) : t("room.waitHost");
 
-  if (count && !calm.matches && state.players.some((p) => p.points > 0)) void countScores(state);
+  if (count) void present(state);
   else if (!counting) drawScores(state);   // annars ritas det senaste läget när räkningen är klar
 }
 
@@ -838,11 +887,88 @@ function setPlace(row, { place, score }) {
   row.querySelector(".place").textContent = place;
 }
 
-/** Listan börjar som efter förra rundan. Sedan räknas poängen upp, och raderna glider till sina nya platser. */
-async function countScores(state) {
+/** Direkt efter en runda: räkna poängen, och efter matchen visas prispallen en stund senare */
+async function present(state) {
   const run = ++scoring;
   const stopped = () => run !== scoring;
-  counting = true;
+  if (!calm.matches && state.players.some((p) => p.points > 0)) {
+    counting = true;
+    await countScores(state, stopped);
+    if (stopped()) return;
+    counting = false;
+  }
+  drawScores(shown);           // det senaste, om något har ändrats under tiden
+  if (state.phase !== "finished") return;
+  await wait(2000);
+  if (!stopped()) showPodium(shown);
+}
+
+/** De tre bästa, med ettan i mitten. Visas inte om man är ensam eller om ingen fick poäng. */
+function showPodium(state) {
+  const ranked = ranking(state, total);
+  const best = ranked.filter(({ score }) => score > 0).slice(0, 3);
+  if (ranked.length < 2 || !best.length) return;
+  // En i taget, sämst först, och en längre paus före ettan. Rubriken kommer samtidigt som ettan.
+  const waits = [[400], [2000, 400], [3200, 1600, 400]][best.length - 1];
+  $("podium").style.setProperty("--winner", `${waits[0]}ms`);
+  $("podium-title").replaceChildren(el("span", { textContent: $("standings-title").textContent }));
+  const steps = best.map(({ p, score, place }, i) => {
+    const step = el("div", { className: `step ${["top", "silver", "bronze"][place - 1]}` },
+      avatar(p),
+      el("b", { textContent: p.name }),
+      el("span", { textContent: t("room.points", { n: score }) }),
+      el("div", { className: "block", textContent: place }));
+    if (place === 1) step.prepend(crown().firstElementChild);
+    step.style.setProperty("--wait", `${waits[i]}ms`);
+    return step;
+  });
+  const [first, second, third] = steps;
+  // Är de bara två håller en tom plats ettan kvar i mitten
+  $("podium-steps").replaceChildren(...(second ? [second, first, third ?? el("div", { className: "step" })] : [first]));
+  if (!calm.matches) throwConfetti(waits[0]);
+  $("podium").showModal();
+}
+
+const CONFETTI = ["--amber", "--green", "--pink", "--sky", "--light"];
+/** Mest i början, precis när ettan dyker upp efter `wait` ms */
+function throwConfetti(wait) {
+  $("confetti").replaceChildren(...Array.from({ length: 220 }, (_, i) => {
+    const piece = el("i");
+    const { style } = piece;
+    style.left = `${Math.random() * 100}%`;
+    style.background = `var(${CONFETTI[i % CONFETTI.length]})`;
+    style.animationDuration = `${2.4 + Math.random() * 2}s`;
+    style.animationDelay = `${wait + Math.random() ** 2 * 3000}ms`;
+    style.setProperty("--drift", `${Math.random() * 160 - 80}px`);
+    style.setProperty("--spin", `${Math.random() * 1400 - 700}deg`);
+    return piece;
+  }));
+}
+$("podium-close").addEventListener("click", () => $("podium").close());
+/** En smäll med konfetti från punkten man tryckte på: utåt och uppåt, sedan faller den */
+function burst(x, y) {
+  if (calm.matches || $("confetti").children.length > 700) return;   // så att det inte hackar
+  for (let i = 0; i < 40; i++) {
+    const piece = el("i", { className: "burst" });
+    piece.style.background = `var(${CONFETTI[i % CONFETTI.length]})`;
+    $("confetti").append(piece);
+    const angle = Math.random() * 2 * Math.PI;
+    const reach = 50 + Math.random() * 130;
+    const [dx, dy] = [Math.cos(angle) * reach, Math.sin(angle) * reach - 60];
+    const spin = Math.random() * 1000 - 500;
+    piece.animate([
+      { transform: `translate(${x}px, ${y}px) scale(.4)`, easing: "cubic-bezier(.1, .7, .3, 1)" },
+      { transform: `translate(${x + dx}px, ${y + dy}px) rotate(${spin / 2}deg)`, opacity: 1, offset: .35, easing: "cubic-bezier(.5, 0, .9, .6)" },
+      { transform: `translate(${x + dx * 1.4}px, ${y + dy + 380}px) rotate(${spin}deg)`, opacity: 0 },
+    ], { duration: 1300 + Math.random() * 700, fill: "both" }).onfinish = () => piece.remove();
+  }
+}
+// Ett tryck utanför stänger inte, för hela skärmen ger konfetti
+$("podium").addEventListener("pointerdown", (e) => { if (!e.target.closest("button")) burst(e.clientX, e.clientY); });
+$("podium").addEventListener("close", () => $("confetti").replaceChildren());
+
+/** Listan börjar som efter förra rundan. Sedan räknas poängen upp, och raderna glider till sina nya platser. */
+async function countScores(state, stopped) {
   // Rubriken får inte avslöja vinnaren i förväg
   $("standings-title").textContent = t("room.round", { n: state.round, max: state.settings.rounds });
   const start = ranking(state, previous);
@@ -879,8 +1005,5 @@ async function countScores(state) {
     row.animate([{ transform: `translateY(${move}px)` }, { transform: "none" }], { duration: 800, easing: "cubic-bezier(.3, 0, .2, 1)" });
   }
   await wait(850);
-  if (stopped()) return;
-  counting = false;
-  drawScores(shown);           // det senaste, om något har ändrats under tiden
 }
 $("continue").addEventListener("click", () => send({ type: shown.phase === "finished" ? "lobby" : "start" }));

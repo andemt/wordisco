@@ -30,8 +30,8 @@ export async function findRoom(env: Env, code: string): Promise<Response> {
   return Response.json({ exists: await rooms.getByName(code).exists() });
 }
 
-/** GET /api/rooms/K7PX/live – öppnar liveanslutningen till rummet */
-export async function connect(request: Request, env: Env, code: string): Promise<Response> {
+/** GET /api/rooms/K7PX/live – öppnar liveanslutningen till rummet. `botAccount` är bara för testpanelen. */
+export async function connect(request: Request, env: Env, code: string, botAccount: number | null = null): Promise<Response> {
   if (!CODE.test(code)) return new Response("Not found", { status: 404 });
   if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
     return new Response("Expected a WebSocket", { status: 426 });
@@ -42,7 +42,7 @@ export async function connect(request: Request, env: Env, code: string): Promise
   const token = sessionOf(request);
   const account = token && (await accounts(env).accountId(token).catch(() => null));
   const headers = new Headers(request.headers);
-  headers.set("X-Account", String(account ?? ""));
+  headers.set("X-Account", String(account || botAccount || ""));
   headers.delete("Cookie");
   return env.ROOMS.getByName(code).fetch(new Request(request, { headers }));
 }

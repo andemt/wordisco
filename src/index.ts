@@ -1,11 +1,11 @@
 import { handleAccount } from "./accounts.ts";
-import { addPanel, asGuest, isDev, pickGuess } from "./dev.ts";
+import { addPanel, asGuest, isDev, letBotWin, pickGuess, shortenRound } from "./dev.ts";
 import { handleManifest, handlePage } from "./pages.ts";
 import { connect, createRoom, findRoom } from "./rooms.ts";
+import { BOT_ACCOUNT } from "./room-state.ts";
 import { getSetup, guess } from "./solo.ts";
 
-// Cloudflare hittar klasserna här, se cloudflare.config.ts
-export { Accounts } from "./accounts.ts";
+// Cloudflare hittar klassen här, se cloudflare.config.ts
 export { Room } from "./room.ts";
 
 /** Datorns adress på wifi när spelet körs lokalt, se wrangler.config.ts */
@@ -17,7 +17,9 @@ export default {
     const url = new URL(request.url);
     const room = url.pathname.match(/^\/api\/rooms\/([^/]+)\/live$/);
     if (room && request.method === "GET") {
-      return connect(isDev() && url.searchParams.has("bot") ? asGuest(request) : request, env, room[1]);
+      const bot = isDev() ? url.searchParams.get("bot") : null;
+      if (bot === null) return connect(request, env, room[1]);
+      return connect(asGuest(request), env, room[1], bot === "member" ? BOT_ACCOUNT : null);
     }
     const lookup = url.pathname.match(/^\/api\/rooms\/([^/]+)$/);
     if (lookup && request.method === "GET") return findRoom(env, lookup[1]);
@@ -33,6 +35,12 @@ export default {
       case "POST /api/dev/guess":
         if (!isDev()) break;
         return pickGuess(request);
+      case "POST /api/dev/shorten":
+        if (!isDev()) break;
+        return shortenRound(request, env);
+      case "POST /api/dev/win":
+        if (!isDev()) break;
+        return letBotWin(request, env);
       case "GET /manifest.webmanifest":
         return handleManifest(env, url);
       case "GET /api/solo":

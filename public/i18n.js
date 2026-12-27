@@ -34,6 +34,9 @@ export const textLang = () => current;
 /** Språkets namn på språket självt */
 export const langName = (lang) => dicts[lang].meta.name;
 
+/** Spelets korta beskrivning, samma som vid delning */
+export const description = () => dicts[current].share.description;
+
 /** Bokstäverna på tangentbordet där man skriver sitt namn */
 export const fieldRows = () => dicts[current].meta.keyboard;
 

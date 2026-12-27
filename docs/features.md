@@ -24,6 +24,7 @@ Versionsindelningen är ett förslag.
 - Längst till höger finns profilknappen, som visar min figur. Se [Profil och konto](#profil-och-konto).
 - **Disco** är spel med andra: knapparna **Skapa** och **Gå med** ligger bredvid varandra. Gå med öppnar en låda där man skriver rumskoden, på samma sätt som språkväljaren. På pekskärm skrivs koden med spelets eget tangentbord, alltid engelskt och med siffror. I, L och O är avstängda eftersom de aldrig finns i en kod. Knappen **Gå in** ligger i en sidfot som är kvar längst ner, med ett hus till vänster som stänger lådan. Finns inte rummet står det i lådan, så att man kan rätta koden direkt.
 - **Solo** är spel för en: **Dagens ord** och **Slumpa nytt**.
+- Längst ner ligger en sidfot som är kvar när man scrollar, med knappen **Om** till höger. Den öppnar en låda med spelets korta beskrivning, samma text som vid delning.
 
 ## Adresser
 
@@ -35,7 +36,7 @@ Språket står först i alla adresser, som i Sauna Master: `/sv/profile`, `/en/d
 | `/sv/daily`, `/sv/random` | Dagens ord, Slumpa nytt |
 | `/sv/K7PX` | Rummet med den koden |
 | `/sv/create` | Namn och inställningar innan ett rum skapas |
-| `/sv/join`, `/sv/language` | Lådorna Gå med och Språk |
+| `/sv/join`, `/sv/language`, `/sv/about` | Lådorna Gå med, Språk och Om |
 | `/sv/profile`, `/sv/login`, `/sv/signup` | Lådan med profilen, Logga in och Skapa konto |
 
 - Laddar man om sidan är man kvar, även i en låda. Den är då framme direkt, utan att glida upp. Det man hunnit skriva i fälten försvinner.
@@ -56,7 +57,7 @@ Språket står först i alla adresser, som i Sauna Master: `/sv/profile`, `/en/d
 - Alla har en profil med namn, figur och färg. Första gången slumpas figuren. Utan konto sparas profilen i webbläsaren.
 - Ett konto har:
   - **användarnamn:** 3–16 tecken, a–z och siffror. Används bara för att logga in och visas aldrig för andra.
-  - **namn som andra ser:** högst 14 tecken. Det får inte vara samma som användarnamnet.
+  - **namn som andra ser:** högst 14 tecken. Bokstäver (även å, é och ñ), siffror, mellanslag och `! ? & ( ) - .` går att använda, och minst två av tecknen ska vara bokstäver. Spelets eget tangentbord har bara bokstäver, siffror och mellanslag. Andra tecken, som emojier, försvinner direkt när man skriver, och servern tar också bort dem. Samma regel gäller utan konto och i rummen, se `nameChars` i `public/site.js`. Namnet får inte vara samma som användarnamnet.
   - **pinkod:** 4 siffror. De enklaste, som 1234 och 0000, går inte att välja. Den skrivs i fyra rutor, och markören hoppar vidare till nästa. Siffran syns i knappt en sekund och blir sedan en stjärna.
   - figur, färg och statistik.
 - Ändrar man namn eller figur i ett rum ändras det också på kontot.
@@ -69,6 +70,7 @@ Språket står först i alla adresser, som i Sauna Master: `/sv/profile`, `/en/d
 - Man är inloggad i ett år. Logga ut är knappen med en dörr, till vänster om Spara i profilens sidfot. När man loggar ut nollställs profilen i webbläsaren, så att nästa person kan börja om. En inforuta under profilknappen säger att man är utloggad och försvinner efter 4 sekunder.
 - På mobil är Skapa konto tre steg: användarnamn, publikt namn och pinkod. Rubriken visar vilket steg man är på, till exempel 1/3. Tillbaka, både pilen och webbläsarens knapp, går ett steg i taget, och det man har skrivit är kvar. Är användarnamnet upptaget märks det först när man skapar kontot, och då kommer man tillbaka till det steget. Laddar man om sidan börjar man om. På dator syns alla fält samtidigt.
 - På pekskärm, och i fönster smalare än 600 px, skriver man med spelets eget tangentbord, på samma sätt som rumskoden. Ett vanligt tangentbord fungerar också. Koden finns i `public/fields.js`.
+- I profilen och där man skriver sitt namn i Disco står man direkt i namnfältet, med tangentbordet öppet, om man saknar namn. Har man redan ett namn öppnas tangentbordet först när man trycker i fältet, så att figurerna syns. På mobil står frågan inne i det tomma fältet.
 - **Förslag:** byta pinkod, radera konto och återställa en glömd pinkod. Inget av det går i dag.
 
 ### Statistik
@@ -134,7 +136,8 @@ För konferenser och klassrum: värden startar spelet från scenen och låter g�
 - En värd som tittar ser allas bräden på en gång, bara färgerna. Den som kommit längst visas först, och den som klarat ordet får grön bakgrund. Vyn anpassar sig efter skärmen.
 - Värden syns varken i spelarlistan i lobbyn eller i resultatlistan.
 - Det behövs minst två spelare utöver värden för att starta.
-- Upp till 50 är med i rummet, mot annars 10. Då ser spelarna bara sitt eget bräde under rundan.
+- Upp till 50 får spela, mot annars 10. Värden räknas inte in. Då ser spelarna bara sitt eget bräde under rundan.
+- Är 50 med går det inte att byta till att värden spelar. Är de färre går det, även om de är fler än 10. Då kommer ingen ny in, och alla ser fortfarande bara sitt eget bräde.
 - Tappar värden anslutningen dröjer det 3 minuter innan någon annan tar över. Den som tar över spelar vidare.
 
 ### Figur och färg
@@ -156,6 +159,7 @@ För konferenser och klassrum: värden startar spelet från scenen och låter g�
   - **Snabbast:** bara tiden räknas, från 600 när rundan börjar ner till 100 när den är slut.
 - Rundan är slut när alla är klara eller tiden är ute. Den som varit borta i 30 sekunder väntar vi inte på.
 - Ordet och poängen visas först när rundan är slut. Resultatlistan börjar som efter förra rundan, räknar upp poängen och låter spelarna glida till sina nya platser. Admin startar nästa.
+- Efter sista rundan visas en prispall med de tre bästa, två sekunder efter att poängen räknats klart. Trycker man någonstans på skärmen kommer mer konfetti. Knappen stänger den, så att man ser resultatlistan igen.
 - Den som kommer in mitt i en runda hamnar i lobbyn. Där står att spelet pågår, och hen är med från nästa runda. Är det sista rundan är hen med i nästa spel.
 - Inget ord upprepas i samma rum.
 

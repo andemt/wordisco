@@ -36,6 +36,11 @@ För alla som arbetar i projektet, både människor och AI-assistenter. Läs [do
 - Hjälp, antal gissningar och tid sparas per spelare.
 - Ordkontroll går genom en enda funktion (`isValidWord` i `src/words.ts`), så att vi kan byta från filer till databas utan att röra resten.
 
+### Databasen
+
+- Ändra tabeller bara med en ny fil i `migrations/`. Ändra aldrig en fil som har pushats. Se [migrations/README.md](migrations/README.md).
+- Räkna aldrig ut ett nytt värde i koden av ett som nyss lästes. Låt databasen göra det i samma fråga, eftersom andra anrop kan hinna emellan.
+
 ### Håll oss inom gratisnivån
 
 - Använd Cloudflares WebSocket Hibernation API, så att rummen kan vila mellan gissningarna.

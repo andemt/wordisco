@@ -39,7 +39,9 @@ public/          Det som skickas till webbläsaren
 public/i18n/     Spelets texter, en fil per språk
 src/             Servern (Cloudflare Worker)
 src/words/       Ordlistor och deras licenser
+migrations/      Databasens tabeller och ändringar i dem
 test/            Tester
+tools/           Skript för utveckling och publicering
 docs/            Dokumentation
 
 cloudflare.config.ts   Inställningar för Cloudflare

@@ -1,7 +1,7 @@
 // Startsidan och spel för en: dagens ord och slumpat ord. Spel i rum finns i room.js. All rättning sker på servern; här finns aldrig lösningen förrän spelet är slut.
 
 import { charBoxes, fieldKeyboard } from "/fields.js";
-import { langName, loadTexts, setTextLang, t } from "/i18n.js";
+import { description, langName, loadTexts, setTextLang, t } from "/i18n.js";
 import { drawButton, openDrawer as openProfile, refresh, saveSolo, soloStats } from "/profile.js";
 import * as room from "/room.js";
 import { go, goHome, onRoute, replace, route, syncAddress } from "/route.js";
@@ -41,6 +41,7 @@ const newRandom = (previous) => ({
 // Lådorna på startsidan har egna adresser, så att de finns kvar när man laddar om
 const DRAWERS = {
   "/language": { id: "drawer", open: openLanguages },
+  "/about": { id: "about-drawer", open: openAbout },
   "/join": { id: "join-drawer", open: openJoin },
   "/profile": { id: "profile-drawer", open: openProfile },
   "/login": { id: "profile-drawer", open: openProfile },
@@ -257,6 +258,11 @@ function openLanguages() {
   $("drawer").querySelector('[aria-pressed="true"]').focus();
 }
 
+function openAbout() {
+  $("about-text").textContent = description();
+  if (!$("about-drawer").open) $("about-drawer").showModal();
+}
+
 function openJoin() {
   $("code").value = $("code-error").textContent = "";
   // Står i de tomma rutorna på mobil, i stället för labeln
@@ -266,6 +272,8 @@ function openJoin() {
 }
 
 $("lang").addEventListener("click", () => go("/language"));
+$("about").addEventListener("click", () => go("/about"));
+$("about-close").addEventListener("click", () => $("about-drawer").close());
 $("drawer").addEventListener("click", (e) => {
   const choice = e.target.closest("[data-lang]");
   if (choice) chooseLang(choice.dataset.lang);

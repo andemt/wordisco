@@ -14,7 +14,9 @@ Filen `.github/workflows/deploy.yml` körs vid push till `main`, och kan startas
 2. Installerar pnpm, i versionen som står i `package.json`
 3. Installerar Node 24
 4. Kör `pnpm install --frozen-lockfile`
-5. Kör `pnpm exec cf deploy`
+5. Kör `pnpm test`. Misslyckas ett test publiceras ingenting.
+6. Kör `pnpm db:remote`, som gör nya ändringar i databasen. Se [migrations/README.md](../migrations/README.md).
+7. Kör `pnpm exec cf deploy`
 
 Den behöver två hemligheter i GitHub, se [hosting.md](hosting.md). Misslyckas en körning: öppna den under **Actions**, läs felet och välj att köra om.
 
@@ -25,9 +27,11 @@ Den behöver två hemligheter i GitHub, se [hosting.md](hosting.md). Misslyckas 
 | `pnpm install` | Installerar allt |
 | `pnpm dev` | Startar spelet lokalt, även för mobilen på samma wifi |
 | `pnpm test` | Kör testerna |
+| `pnpm db:local` | Kör nya migreringar i den lokala databasen. `pnpm dev` gör det också. |
+| `pnpm db:remote` | Kör nya migreringar på Cloudflare. GitHub gör det vid varje publicering. |
 | `pnpm add <paket>` | Lägger till ett paket |
 | `pnpm build` | Bygger utan att publicera |
-| `pnpm run deploy` | Publicerar för hand |
+| `pnpm run deploy` | Migrerar databasen och publicerar för hand |
 
 **Skriv `pnpm run deploy`, inte `pnpm deploy`.** Det senare är ett inbyggt kommando som gör något annat.
 

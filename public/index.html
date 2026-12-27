@@ -59,6 +59,12 @@
         <b data-i18n="mode.random"></b><span id="status-random"></span>
       </button>
     </nav>
+    <footer id="start-footer" class="step-buttons">
+      <button type="button" id="about" class="secondary" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="9.3"/><path d="M12 11.2v5.6M12 7.3v.01"/></svg>
+        <span data-i18n="start.about"></span>
+      </button>
+    </footer>
   </section>
 
   <div id="game" hidden>
@@ -76,10 +82,14 @@
     </header>
     <p id="connection" role="status" hidden data-i18n="room.reconnecting"></p>
 
-    <form id="name-form" class="look-form" hidden>
-      <div id="name-field">
-        <label for="name" data-i18n="room.yourName"></label>
-        <input id="name" maxlength="14" autocomplete="nickname" enterkeyhint="go" required>
+    <form id="name-form" class="look-form" novalidate hidden>
+      <div>
+        <div class="inside">
+          <input id="name" maxlength="14" autocomplete="nickname" enterkeyhint="go" placeholder=" " aria-required="true">
+          <div>
+            <label for="name" data-i18n="room.yourName"></label>
+          </div>
+        </div>
         <p id="name-error" class="form-error" role="alert"></p>
       </div>
       <div id="name-keyboard" class="field-keyboard" hidden></div>
@@ -218,6 +228,12 @@
     <button type="button" data-lang="es" lang="es"><img src="/flags/es.svg" alt="" width="33" height="25">Español</button>
   </dialog>
 
+  <dialog id="about-drawer" class="panel drawer" aria-labelledby="about-title">
+    <h2 id="about-title" data-i18n="start.about"></h2>
+    <p id="about-text"></p>
+    <button type="button" id="about-close" class="primary" data-i18n="room.close"></button>
+  </dialog>
+
   <dialog id="join-drawer" class="panel drawer" aria-labelledby="join-title">
     <h2 id="join-title" data-i18n="room.join"></h2>
     <form id="code-form">
@@ -352,6 +368,14 @@
       </button>
       <button type="button" id="copy-link" class="primary" autofocus></button>
     </div>
+  </dialog>
+
+  <!-- Prispallen efter matchen, se showPodium i room.js -->
+  <dialog id="podium" class="panel" aria-labelledby="podium-title">
+    <h2 id="podium-title"></h2>
+    <div id="podium-steps"></div>
+    <button type="button" id="podium-close" class="primary" data-i18n="room.seeResults" autofocus></button>
+    <div id="confetti" aria-hidden="true"></div>
   </dialog>
 
   <div id="toast" role="status" aria-live="polite"></div>

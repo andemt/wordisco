@@ -2,6 +2,7 @@
 // syns det inte. Ett vanligt tangentbord fungerar alltid.
 
 import { fieldRows, t } from "/i18n.js";
+import { nameChars } from "/site.js";
 import { el, keyButton } from "/ui.js";
 
 // Bredden är med för att Safaris läge för responsiv design inte låtsas ha pekskärm. Samma gräns som i style.css.
@@ -19,7 +20,7 @@ const KINDS = {
   code: { rows: () => ["23456789", "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"], native: "text", clean: (text) => text.toUpperCase().replace(/[^A-HJKMNP-Z2-9]/g, "") },
   username: { rows: () => ["1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm"], native: "text", clean: (text) => text.toLowerCase().replace(/[^a-z0-9]/g, "") },
   pin: { rows: () => ["123", "456", "789", "0"], native: "numeric", clean: (text) => text.replace(/\D/g, "") },
-  name: { rows: () => ["1234567890", ...fieldRows()], native: "text", shift: true },
+  name: { rows: () => ["1234567890", ...fieldRows()], native: "text", shift: true, clean: nameChars },
 };
 
 /**
@@ -94,7 +95,7 @@ export function fieldKeyboard(box, fields, allowed = () => true) {
   function autoShift() {
     if (!field || !kindOf(field).shift) return;
     const before = field.value.slice(0, field.selectionStart);
-    setShift(!before || /[\s-]$/.test(before));
+    setShift(!before || /[\s(-]$/.test(before));
   }
   function setShift(on) {
     shift = on;
@@ -121,12 +122,19 @@ export function fieldKeyboard(box, fields, allowed = () => true) {
   for (const input of inputs) {
     input.addEventListener("focus", () => show(input));
     input.addEventListener("click", autoShift);        // markören kan ha flyttats
-    input.addEventListener("input", () => {
+    input.addEventListener("input", (e) => {
+      // Mitt i ett é finns bara accenten, som inte är tillåten själv. Vänta tills bokstaven är klar.
+      if (e.isComposing) return;
       const { clean } = kindOf(input);
-      const cleaned = clean?.(input.value) ?? input.value;
-      if (cleaned !== input.value) input.value = cleaned;
+      const cleaned = clean(input.value);
+      if (cleaned !== input.value) {
+        const caret = clean(input.value.slice(0, input.selectionStart)).length;
+        input.value = cleaned;
+        input.setSelectionRange(caret, caret);
+      }
       if (input === field) autoShift();
     });
+    input.addEventListener("compositionend", () => input.dispatchEvent(new Event("input", { bubbles: true })));
   }
   box.addEventListener("mousedown", (e) => e.preventDefault());   // behåll markören i fältet
   box.addEventListener("click", (e) => {

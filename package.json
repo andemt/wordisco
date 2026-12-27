@@ -3,10 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "cf dev",
+    "dev": "node tools/migrate.ts --local && cf dev",
+    "db:local": "node tools/migrate.ts --local",
+    "db:remote": "node tools/migrate.ts",
     "test": "node --test",
     "build": "cf build",
-    "deploy": "cf deploy"
+    "deploy": "node tools/migrate.ts && cf deploy"
   },
   "devDependencies": {
     "cf": "^1.4.0",

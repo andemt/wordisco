@@ -1,15 +1,12 @@
 import assert from "node:assert/strict";
-import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
-import { AccountStore, type Sql } from "../src/account-store.ts";
+import { AccountStore } from "../src/account-store.ts";
+import { migrations, openDatabase } from "./database.ts";
 
 function setup() {
-  const db = new DatabaseSync(":memory:");
-  const sql: Sql = { exec: (query, ...values) => {
-    const rows = db.prepare(query).all(...values) as Record<string, any>[];
-    return { toArray: () => rows };
-  } };
-  return { db, store: new AccountStore(sql) };
+  const { db, d1 } = openDatabase();
+  for (const { sql } of migrations) db.exec(sql);
+  return { db, store: new AccountStore(d1) };
 }
 const anna = { username: "Anna7", pin: "4829", name: " Discoanna ", avatar: "dog", color: "green" };
 const MINUTE = 60_000;
@@ -81,18 +78,30 @@ test("statistik", async () => {
     "disco": { played: 9, won: 9, streak: 9, last: 9 },
   };
   const { token }: any = await store.signUp({ ...anna, stats }, 0);
-  const id = (await store.accountId(token, 0))!;
   assert.deepEqual((await store.get(token, 0))!.stats, { "daily:sv": { played: 4, won: 3, streak: 2 } }, "orimliga värden följer inte med");
 
-  assert.deepEqual(store.record(id, "daily", "sv", true, "10"), { played: 5, won: 4, streak: 3 });
-  assert.deepEqual(store.record(id, "daily", "sv", true, "10"), { played: 5, won: 4, streak: 3 }, "samma dag räknas en gång");
-  assert.deepEqual(store.record(id, "daily", "sv", true, "12"), { played: 6, won: 5, streak: 1 }, "en missad dag bryter raden");
-  store.record(id, "random", "en", true, "1:0");
-  store.record(id, "random", "en", true, "1:0");
-  store.record(id, "random", "en", true, "77:5");
-  store.record(id, "disco", "", true, "K7PX:1");
-  store.record(id, "disco", "", false, "K7PX:2");
+  const daily = (game: string, won = true) => store.recordSolo(token, "daily", "sv", won, game, 0);
+  assert.deepEqual(await daily("10"), { played: 5, won: 4, streak: 3 });
+  assert.deepEqual(await Promise.all([daily("10"), daily("9")]), Array(2).fill({ played: 5, won: 4, streak: 3 }), "samma dag räknas en gång");
+  assert.deepEqual(await daily("12"), { played: 6, won: 5, streak: 1 }, "en missad dag bryter raden");
+  assert.deepEqual(await daily("13", false), { played: 7, won: 5, streak: 0 });
+  assert.equal(await store.recordSolo("fel", "daily", "sv", true, "14", 0), null);
+  for (const game of ["1:0", "1:0", "77:5"]) await store.recordSolo(token, "random", "en", true, game, 0);
+
+  const bo: any = await store.signUp({ ...anna, username: "bo77", name: "Discobo" }, 0);
+  const [annasId, bosId] = await Promise.all([token, bo.token].map((t) => store.accountId(t, 0)));
+  await store.recordDisco([{ account: annasId!, won: true }, { account: bosId!, won: false }], "K7PX:1");
+  await store.recordDisco([{ account: annasId!, won: false }], "K7PX:2");
   const all = (await store.get(token, 0))!.stats;
   assert.deepEqual(all["random:en"], { played: 2, won: 2, streak: 2 });
   assert.deepEqual(all.disco, { played: 2, won: 1, streak: 0 });
+  assert.deepEqual((await store.get(bo.token, 0))!.stats, { disco: { played: 1, won: 0, streak: 0 } });
+});
+
+test("låsningen blir aldrig längre än ett dygn", async () => {
+  const { db, store } = setup();
+  await store.signUp(anna, 0);
+  db.exec("UPDATE accounts SET fails = 499");
+  assert.equal(((await store.logIn({ username: "anna7", pin: "1122" }, 0)) as any).error, "locked");
+  assert.equal(db.prepare("SELECT locked_until FROM accounts").get()!.locked_until, 24 * 60 * MINUTE);
 });

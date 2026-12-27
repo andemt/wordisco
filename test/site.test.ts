@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { codeFrom, isPage, langFrom, LANGS, LOCALES, splitPath, VIEWS, withLang } from "../public/site.js";
+import { codeFrom, isName, isPage, langFrom, LANGS, LOCALES, nameChars, splitPath, VIEWS, withLang } from "../public/site.js";
 
 const split = (pathname: string) => Object.values(splitPath(pathname));
 
@@ -41,4 +41,18 @@ test("ingen vy kan förväxlas med ett språk eller en rumskod", () => {
 
 test("alla språk har en og:locale", () => {
   assert.deepEqual(Object.keys(LOCALES).sort(), [...LANGS].sort());
+});
+
+test("tecken i namn", () => {
+  const ok = "Åsa & Bo (2)!?-.";
+  assert.equal(nameChars(ok), ok);
+  assert.equal(nameChars("Éloïse Ñuñez Søren Œ"), "Éloïse Ñuñez Søren Œ");
+  assert.equal(nameChars("a\u030A"), "å", "ihopsatta bokstäver");
+  assert.equal(nameChars("A🕺<b>_@#/\"'*×÷€日Я\u202E\u200B"), "Ab");
+  assert.equal(nameChars("A\u00A0B\tC"), "A B C");
+});
+
+test("ett namn har minst två bokstäver", () => {
+  for (const name of ["Bo", "ÖÅ", "Üü", "A 1 b", "é-ñ"]) assert.ok(isName(name), name);
+  for (const name of ["", "B", "A123", "12345", "!? &", "Ö!"]) assert.ok(!isName(name), name);
 });

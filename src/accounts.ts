@@ -1,39 +1,9 @@
-import { DurableObject } from "cloudflare:workers";
-import { AccountStore, SESSION_DAYS, type Mode, type Stats } from "./account-store.ts";
-import type { MatchResult } from "./room-state.ts";
+import { AccountStore, SESSION_DAYS } from "./account-store.ts";
 
 type Fields = Record<string, unknown>;
 
-/** Databasen med alla konton. Ett enda objekt med egen SQLite. Reglerna finns i account-store.ts. */
-export class Accounts extends DurableObject<Env> {
-  private store: AccountStore;
-
-  constructor(ctx: DurableObjectState, env: Env) {
-    super(ctx, env);
-    this.store = new AccountStore(ctx.storage.sql);
-  }
-
-  signUp(body: Fields) { return this.store.signUp(body, Date.now()); }
-  logIn(body: Fields) { return this.store.logIn(body, Date.now()); }
-  logOut(token: string) { return this.store.logOut(token); }
-  get(token: string) { return this.store.get(token, Date.now()); }
-  update(token: string, body: Fields) { return this.store.update(token, body, Date.now()); }
-  accountId(token: string) { return this.store.accountId(token, Date.now()); }
-
-  /** Ett färdigt spel för en. Ger null om inloggningen inte gäller. */
-  async recordSolo(token: string, mode: Mode, lang: string, won: boolean, game: string): Promise<Stats | null> {
-    const id = await this.store.accountId(token, Date.now());
-    return id === null ? null : this.store.record(id, mode, lang, won, game);
-  }
-
-  /** En färdig match i ett rum */
-  recordDisco(results: MatchResult[], game: string) {
-    for (const { account, won } of results) this.store.record(account, "disco", "", won, game);
-  }
-}
-
-export const accounts = (env: Env) =>
-  (env.ACCOUNTS as unknown as DurableObjectNamespace<Accounts>).getByName("all");
+/** Kontona i D1-databasen. Reglerna finns i account-store.ts. */
+export const accounts = (env: Env) => new AccountStore(env.DB);
 
 // ---------- Inloggningen i webbläsaren ----------
 

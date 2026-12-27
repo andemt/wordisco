@@ -15,6 +15,11 @@ declare const LAN_ADDRESS: string;
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    // www.wordisco.com -> wordisco.com, så att det som sparas i webbläsaren alltid hör till samma adress
+    if (url.hostname.startsWith("www.")) {
+      url.hostname = url.hostname.slice(4);
+      return Response.redirect(url.href, 301);
+    }
     const room = url.pathname.match(/^\/api\/rooms\/([^/]+)\/live$/);
     if (room && request.method === "GET") {
       const bot = isDev() ? url.searchParams.get("bot") : null;

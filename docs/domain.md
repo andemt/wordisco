@@ -5,11 +5,14 @@
 ## Status
 
 - [ ] Sök på "Wordisco" och "Wordisc" i EUIPO:s varumärkesregister
-- [ ] Köp `wordisco.com`
+- [x] Köp `wordisco.com` (köpt i Cloudflare 27 december 2026)
 - [ ] Eventuellt `wordisco.app` och `worddisco.com`, som skickas vidare till huvuddomänen
-- [ ] Koppla domänen till Cloudflare
+- [x] Lägg till domänen i `cloudflare.config.ts`
+- [ ] Publicera och kontrollera att <https://wordisco.com> fungerar
+- [x] Skicka `www.wordisco.com` vidare till `wordisco.com` (i `src/index.ts`)
+- [ ] Stäng av workers.dev-adressen (`workersDev: false`)
 
-Den 26 december 2026 verkade `wordisco.com` och `wordisco.app` lediga, eftersom registren inte gav någon post. Det är inte säkert förrän köpet gått igenom. `worddisco.com` är inte kontrollerad.
+Den 26 december 2026 verkade `wordisco.app` ledig, eftersom registret inte gav någon post. Det är inte säkert förrän ett köp gått igenom. `worddisco.com` är inte kontrollerad.
 
 ## Kända risker
 
@@ -17,19 +20,21 @@ Den 26 december 2026 verkade `wordisco.com` och `wordisco.app` lediga, eftersom 
 - **Liknande namn:** ordappen Wordisc finns i App Store. Det är ett annat slags spel, men bara en bokstav skiljer.
 - Undvik ordet "Wordle" och namn på "-dle" i marknadsföringen. New York Times äger varumärket.
 
-## Adress tills vidare
+## Adresser
 
-`wordisco.<ditt-konto>.workers.dev`, som ingår gratis.
+Huvudadressen är `wordisco.com`, utan www. `wordisco.<ditt-konto>.workers.dev` ingår gratis och är kvar som reserv. Det som sparas i webbläsaren, som namn och inloggning, är skilt mellan adresserna.
 
-## Koppla domänen
+## Så kopplas en domän
 
 1. Lägg till domänen i Cloudflare-kontot och vänta tills den är aktiv där. Är den köpt någon annanstans byter du namnservrar hos den återförsäljaren.
 2. Se till att API-token även gäller för domänens zon.
 3. Lägg till under `worker` i `cloudflare.config.ts`:
 
    ```ts
-   domains: ["wordisco.com"],
+   domains: local ? [] : ["wordisco.com", "www.wordisco.com"],
    ```
+
+   Domänerna ska inte vara med i `pnpm dev`. Då tror den lokala servern att den är wordisco.com.
 
 4. Publicera. Cloudflare skapar DNS-posten och certifikatet.
 

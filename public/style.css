@@ -603,12 +603,15 @@ main { position: relative; }
 .card.solved .mini i:not(.g, .y, .x) { background: #0002; }
 .card.solved .mini .g { background: #00804b; }
 
-/* Innehållet står mitt emellan toppen och sidfoten. Den som inte är admin har ingen sidfot. */
+/* Innehållet står mitt emellan toppen och sidfoten. Mellan rundorna har bara admin en sidfot. */
 #standings { padding-bottom: 0; }
 #standings #standings-wait { margin-bottom: auto; }
 #standings h2 { margin-top: auto; text-align: center; font: 400 36px/1.15 Shrikhand, serif; overflow-wrap: anywhere; }
 #standings h2:focus { outline: none; }
 #standings-words { margin: -8px 0 0; text-align: center; font-size: 19px; }
+#standings-words em { font-style: normal; }
+.answer { display: inline-flex; gap: 4px; margin: 3px 0 3px 6px; vertical-align: middle; }
+.answer i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 6px; background: var(--green); color: var(--ink); font-style: normal; font-weight: 700; line-height: 1; }
 /* Ett ord per språk, när språket är valfritt. De ligger som ord i en text, så att balance kan göra raderna ungefär lika långa. */
 #standings-words:has(span) { margin: -11px -3px -3px; font-size: 0; text-wrap: balance; }
 #standings-words span { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; margin: 3px; padding: 4px 12px; border-radius: 6px; background: var(--top); font-size: 19px; font-weight: 700; vertical-align: top; }
@@ -677,6 +680,9 @@ main { position: relative; }
 
 @media (max-width: 599px) {
   #start-bar { margin-top: -4px; }
+  /* Texten "Ordet var" syns inte, men läses upp */
+  #standings-words em { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .answer { margin: 3px; }
   /* Texten "Rumskod" syns inte, men läses upp. Koden och dela-knappen står tillsammans i mitten. */
   #invite { grid-template-columns: auto auto; justify-content: center; column-gap: 20px; }
   #invite > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

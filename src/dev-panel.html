@@ -7,7 +7,7 @@ import { codeFrom, LANGS } from "/site.js";
 
 const NAMES = ["Bo", "Åsa", "Maja", "Kalle", "Ingrid", "Göran", "Lovisa", "Mormor", "Pappa", "Zlatko", "Nour", "Ali", "Fatima", "Yuki",
   "Björn", "Greta", "Sixten", "Tuva", "Elvira", "Ove", "Anna-Karin", "Maximiliana", "Christoffer", "Disco-Dennis", "Lilla My", "DJ Kurt",
-  "Ordbajsaren", "Farbror Frej", "Wilma W", "Ö", "Discodrottning", "xX_Noob_Xx", "Stina 🕺", "Bettan", "Hasse", "Saga", "Otto", "Iris",
+  "Ordbajsaren", "Farbror Frej", "Wilma W", "Bo-Ö", "Discodrottning", "xX_Noob_Xx", "Stina 🕺", "Bettan", "Hasse", "Saga", "Otto", "Iris",
   "Tage", "Märta", "Ebba", "Viggo", "Siv", "Rune", "Doris", "Kjell", "Pia", "Leffe", "Tove", "Nisse"];
 /** Sekunder mellan gissningarna, från och till */
 const SPEEDS = { off: null, normal: [5, 20], fast: [0.7, 3] };
@@ -123,6 +123,11 @@ function connect(bot) {
     const message = JSON.parse(e.data);
     if (message.type === "error" && message.code === "room_full") {
       note("Rummet är fullt. Det får plats 10, eller 50 om värden bara tittar.");
+      return forget(bot);
+    }
+    // Annars blir den kvar i listan och räknas, fast den aldrig kom in
+    if (message.type === "error" && !bot.state) {
+      note(`${bot.look.name} kom inte in i rummet (${message.code}).`);
       return forget(bot);
     }
     if (message.type === "state") bot.state = message;

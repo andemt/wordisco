@@ -823,6 +823,16 @@ const total = (p) => p.score;
 /** Poängen före den här rundan */
 const previous = (p) => p.score - p.points;
 
+/** Ordet som gröna rutor, som på brädet. Betyder rutorna flera ord ("pêche, péché") får varje ord sina egna. */
+function answerTiles(lang, words) {
+  return words.split(", ").flatMap((word) => {
+    const box = el("b", { className: "answer" }, ...[...word.toLocaleUpperCase(lang)].map((letter) => el("i", { textContent: letter })));
+    box.setAttribute("role", "img");
+    box.setAttribute("aria-label", word);
+    return [box, " "];
+  });
+}
+
 /** `count` räknar upp poängen från förra rundan och låter raderna byta plats */
 function drawStandings(state, count = false) {
   screen("standings");
@@ -834,9 +844,13 @@ function drawStandings(state, count = false) {
   const answers = Object.entries(state.answers);
   $("standings-words").replaceChildren(...(state.settings.langMode === "free"
     ? answers.map(([lang, word]) => el("span", {}, Object.assign(flag(lang), { alt: langName(lang) }), word))
-    : [t("result.answer", { word: answers[0]?.[1] ?? "" })]));
+    : answers.length ? [el("em", { textContent: t("room.wordWas") }), " ", ...answerTiles(...answers[0])] : []));
 
-  $("standings-footer").hidden = !isAdmin;
+  // Efter matchen går man hem med huset i sidfoten. Mellan rundorna finns pilen i toppen, och bara admin har en sidfot.
+  $("home").hidden = finished;
+  $("standings-home").hidden = !finished;
+  $("continue").hidden = !isAdmin;
+  $("standings-footer").hidden = !isAdmin && !finished;
   $("continue").textContent = finished ? t("room.again") : state.round === state.settings.rounds - 1 ? t("room.last") : t("room.next");
   // Samma pil som på "Till lobbyn" i inställningarna
   if (!finished) $("continue").append($("to-lobby").querySelector("svg").cloneNode(true));

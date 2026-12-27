@@ -8,7 +8,8 @@ Läs vid behov:
 
 - Funktioner, och vad som är beslutat eller bara förslag: `docs/features.md`
 - Beslut och varför: `docs/decisions.md`
-- Cloudflare och gratisgränser: `docs/hosting.md`
+- Cloudflare, adresser, databasen och gratisgränser: `docs/hosting.md`
+- Ändra databasens tabeller: `migrations/README.md`
 - Domän: `docs/domain.md`
 - Git, GitHub Actions och pnpm: `docs/git-and-pnpm.md`
 

@@ -8,7 +8,7 @@
 - [x] Köp `wordisco.com` (köpt i Cloudflare 27 december 2026)
 - [ ] Eventuellt `wordisco.app` och `worddisco.com`, som skickas vidare till huvuddomänen
 - [x] Lägg till domänen i `cloudflare.config.ts`
-- [ ] Publicera och kontrollera att <https://wordisco.com> fungerar
+- [x] Publicera och kontrollera att <https://wordisco.com> svarar (27 december 2026)
 - [x] Skicka `www.wordisco.com` vidare till `wordisco.com` (i `src/index.ts`)
 - [ ] Stäng av workers.dev-adressen (`workersDev: false`)
 
@@ -22,7 +22,7 @@ Den 26 december 2026 verkade `wordisco.app` ledig, eftersom registret inte gav n
 
 ## Adresser
 
-Huvudadressen är `wordisco.com`, utan www. `wordisco.<ditt-konto>.workers.dev` ingår gratis och är kvar som reserv. Det som sparas i webbläsaren, som namn och inloggning, är skilt mellan adresserna.
+Huvudadressen är `wordisco.com`, utan www. <https://wordisco.andemt.workers.dev> ingår gratis och är kvar som reserv. Det som sparas i webbläsaren, som namn och inloggning, är skilt mellan adresserna.
 
 ## Så kopplas en domän
 

@@ -160,6 +160,7 @@ För konferenser och klassrum: värden startar spelet från scenen och låter g�
 - Rundan är slut när alla är klara eller tiden är ute. Den som varit borta i 30 sekunder väntar vi inte på.
 - Ordet och poängen visas först när rundan är slut. Resultatlistan börjar som efter förra rundan, räknar upp poängen och låter spelarna glida till sina nya platser. Admin startar nästa.
 - Efter sista rundan visas en prispall med de tre bästa, två sekunder efter att poängen räknats klart. Trycker man någonstans på skärmen kommer mer konfetti. Knappen stänger den, så att man ser resultatlistan igen.
+- När matchen är slut finns ett hus till vänster i sidfoten i stället för pilen i toppen. Mellan rundorna är pilen kvar.
 - Den som kommer in mitt i en runda hamnar i lobbyn. Där står att spelet pågår, och hen är med från nästa runda. Är det sista rundan är hen med i nästa spel.
 - Inget ord upprepas i samma rum.
 

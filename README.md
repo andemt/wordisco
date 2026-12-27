@@ -4,6 +4,8 @@ Ett ordspel i samma anda som Wordle och Ordel, där man tävlar live mot sina ko
 
 **Status:** dagens ord och slumpade ord ensam, och rum där man tävlar live mot kompisar. Den som vill kan skaffa konto med profil och statistik. På svenska, engelska, norska, franska och spanska.
 
+**Spela:** <https://wordisco.com>
+
 ## Kom igång
 
 Du behöver Node 24 och pnpm.
@@ -27,8 +29,9 @@ Från mobilen på samma wifi: `http://<datorns adress>:8787`. På Mac får du ad
 |---|---|
 | [INSTRUCTIONS.md](INSTRUCTIONS.md) | Så arbetar vi i projektet, och regler koden ska följa |
 | [docs/features.md](docs/features.md) | Funktioner: multiplayer, språk, 3–5 bokstäver, handikapp |
-| [docs/decisions.md](docs/decisions.md) | Beslut och varför, bland annat textfiler i stället för databas |
-| [docs/hosting.md](docs/hosting.md) | Cloudflare, gratisgränser och publicering |
+| [docs/decisions.md](docs/decisions.md) | Beslut och varför, bland annat ordlistor i textfiler och konton i D1 |
+| [docs/hosting.md](docs/hosting.md) | Adresser, databasen, gratisgränser och publicering |
+| [migrations/README.md](migrations/README.md) | Så ändrar man databasens tabeller |
 | [docs/domain.md](docs/domain.md) | Namnet och domänen |
 | [docs/git-and-pnpm.md](docs/git-and-pnpm.md) | Git-flöde, GitHub Actions och pnpm |
 

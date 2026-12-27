@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#26104a">
+  <!-- src/pages.ts byter språk, texter och adresser i de här taggarna. Texterna finns under "share" i språkfilerna. -->
+  <meta name="description" content="">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Wordisco">
+  <meta property="og:title" content="Wordisco">
+  <meta property="og:description" content="">
+  <meta property="og:url" content="/">
+  <meta property="og:locale" content="sv_SE">
+  <meta property="og:image" content="/icons/icon-512.png">
+  <meta name="twitter:card" content="summary">
+  <title>Wordisco</title>
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="preload" href="/fonts/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <section id="start" hidden>
+    <div id="start-top" class="band">
+      <h1>Wordisco</h1>
+      <div id="start-bar">
+        <button type="button" id="lang" aria-haspopup="dialog">
+          <img alt="" width="27" height="20"><span></span>
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button type="button" id="profile" aria-haspopup="dialog"></button>
+        <p id="profile-note" class="bubble up" role="status" hidden></p>
+      </div>
+    </div>
+    <nav id="modes">
+      <h2 data-i18n="start.disco"></h2>
+      <p data-i18n="start.friends"></p>
+      <div class="pair">
+        <button type="button" class="mode" id="create-room">
+          <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><circle cx="9" cy="8" r="3.7"/><path d="M2.3 20c0-3.7 3-6 6.7-6s6.7 2.3 6.7 6M19 6v7M15.5 9.5h7"/></svg>
+          <b data-i18n="room.create"></b>
+        </button>
+        <button type="button" class="mode" id="join-room" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M13 3.5h4.5a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H13M3 12h11.5M10 7.5l4.5 4.5-4.5 4.5"/></svg>
+          <b data-i18n="room.join"></b>
+        </button>
+      </div>
+      <h2 data-i18n="start.solo"></h2>
+      <p data-i18n="start.alone"></p>
+      <button type="button" class="mode" data-mode="daily">
+        <svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 2.5V6M16 2.5V6M8.5 15.2l2.4 2.3 4.6-4.5"/></svg>
+        <b data-i18n="mode.daily"></b><span id="status-daily"></span>
+      </button>
+      <button type="button" class="mode" data-mode="random">
+        <svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="M8.3 8.3h.01M15.7 8.3h.01M12 12h.01M8.3 15.7h.01M15.7 15.7h.01"/></svg>
+        <b data-i18n="mode.random"></b><span id="status-random"></span>
+      </button>
+    </nav>
+  </section>
+
+  <div id="game" hidden>
+    <header class="band">
+      <button type="button" id="home" data-i18n-aria="game.home"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="heading"><span class="logo" aria-hidden="true">W</span><span aria-hidden="true">/</span><h2 id="mode-title"></h2></div>
+      <p id="timer" hidden></p>
+      <div id="invite" hidden>
+        <span data-i18n="room.code"></span>
+        <p id="room-code"></p>
+        <button type="button" id="share-room" class="secondary icon" aria-haspopup="dialog" data-i18n-aria="room.share">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 14.5V3.5M7.8 7.3L12 3.2l4.2 4.1M7 11H5.5v9.5h13V11H17"/></svg>
+        </button>
+      </div>
+    </header>
+    <p id="connection" role="status" hidden data-i18n="room.reconnecting"></p>
+
+    <form id="name-form" class="look-form" hidden>
+      <div id="name-field">
+        <label for="name" data-i18n="room.yourName"></label>
+        <input id="name" maxlength="14" autocomplete="nickname" enterkeyhint="go" required>
+        <p id="name-error" class="form-error" role="alert"></p>
+      </div>
+      <div id="name-keyboard" class="field-keyboard" hidden></div>
+      <div class="figures" role="group" data-i18n-aria="room.figure"></div>
+      <div class="colors" role="group" data-i18n-aria="room.color"></div>
+      <div class="step-buttons">
+        <!-- Huset när man är på väg in i rummet, pilen när man byter namn i lobbyn -->
+        <button type="button" id="name-home" class="secondary icon" data-i18n-aria="game.home">
+          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M3.5 11.2L12 3.8l8.5 7.4M5.8 9.5v10.7h4.4v-5.7h3.6v5.7h4.4V9.5"/></svg>
+        </button>
+        <button type="button" id="name-back" class="secondary icon" data-i18n-aria="account.back">
+          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M19.5 12h-15M11 5.5L4.5 12l6.5 6.5"/></svg>
+        </button>
+        <button class="primary to-lobby" id="name-done">
+          <span></span>
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4.5 12h15M13 5.5l6.5 6.5-6.5 6.5"/></svg>
+        </button>
+      </div>
+    </form>
+
+    <section id="lobby" hidden>
+      <!-- Admins första steg -->
+      <div id="setup-step">
+        <div id="settings"></div>
+        <div class="step-buttons">
+          <button type="button" class="secondary icon go-home" data-i18n-aria="game.home">
+            <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M3.5 11.2L12 3.8l8.5 7.4M5.8 9.5v10.7h4.4v-5.7h3.6v5.7h4.4V9.5"/></svg>
+          </button>
+          <button type="button" id="edit-handicap" class="secondary icon" data-i18n-aria="room.handicap">
+            <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 5.2a7.6 7.6 0 1 0 .01 0M12 5.2c-2.2-.6-1.9-3.4.3-3.2 1.5.2 1.6 1.9.4 2.1M4.6 11.2c-3.2-.4-3.2 4 .1 3.7M19.4 11.2c3.2-.4 3.2 4-.1 3.7M9.2 11.4v.1M14.8 11.4v.1M9.6 15.2c1.3 1.7 3.5 1.7 4.8 0"/></svg>
+          </button>
+          <button type="button" id="to-lobby" class="primary to-lobby">
+            <span data-i18n="room.toLobby"></span>
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4.5 12h15M13 5.5l6.5 6.5-6.5 6.5"/></svg>
+          </button>
+        </div>
+        <p id="joined"></p>
+      </div>
+
+      <!-- Öppnas från inställningarna -->
+      <div id="handicap-step">
+        <div id="handicap"></div>
+        <p id="help-where"></p>
+        <div class="step-buttons">
+          <button type="button" class="secondary icon go-home" data-i18n-aria="game.home">
+            <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M3.5 11.2L12 3.8l8.5 7.4M5.8 9.5v10.7h4.4v-5.7h3.6v5.7h4.4V9.5"/></svg>
+          </button>
+          <button type="button" id="handicap-settings" class="secondary icon" data-i18n-aria="room.edit">
+            <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M10.3 3.2h3.4l.5 2.5 1.7 1 2.4-.9 1.7 3-1.9 1.7v2l1.9 1.7-1.7 3-2.4-.9-1.7 1-.5 2.5h-3.4l-.5-2.5-1.7-1-2.4.9-1.7-3 1.9-1.7v-2L4 8.8l1.7-3 2.4.9 1.7-1z"/><circle cx="12" cy="11.5" r="2.9"/></svg>
+          </button>
+          <button type="button" class="primary to-lobby">
+            <span data-i18n="room.toLobby"></span>
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4.5 12h15M13 5.5l6.5 6.5-6.5 6.5"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Här väntar alla på start -->
+      <div id="lobby-step">
+        <div id="my-lang"></div>
+        <h2 id="players-title" data-i18n="room.players"></h2>
+        <ul id="players" aria-labelledby="players-title"></ul>
+        <ul id="summary"></ul>
+        <div class="step-buttons">
+          <button type="button" class="secondary icon go-home" data-i18n-aria="game.home">
+            <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M3.5 11.2L12 3.8l8.5 7.4M5.8 9.5v10.7h4.4v-5.7h3.6v5.7h4.4V9.5"/></svg>
+          </button>
+          <button type="button" id="edit-settings" class="secondary icon" data-i18n-aria="room.edit">
+            <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M10.3 3.2h3.4l.5 2.5 1.7 1 2.4-.9 1.7 3-1.9 1.7v2l1.9 1.7-1.7 3-2.4-.9-1.7 1-.5 2.5h-3.4l-.5-2.5-1.7-1-2.4.9-1.7-3 1.9-1.7v-2L4 8.8l1.7-3 2.4.9 1.7-1z"/><circle cx="12" cy="11.5" r="2.9"/></svg>
+          </button>
+          <div id="start-box">
+            <!-- Bubbla som pekar på knappen när det är för få spelare -->
+            <p id="start-hint" class="bubble" role="status"></p>
+            <button type="button" id="start-match" class="primary" aria-describedby="start-hint">
+              <span data-i18n="room.start"></span>
+              <svg class="flag" viewBox="0 0 36 36" width="29" height="29" aria-hidden="true">
+                <g transform="rotate(8 18 18)">
+                  <path d="M8 5.5L9.5 4.7L11 3.9L12.5 3.5L14 3.3L15.5 3.5L17 3.9L18.5 4.7L20 5.5L21.5 6.3L23 7.1L24.5 7.5L26 7.7L27.5 7.5L29 7.1L30.5 6.3L32 5.5L32 21.5L30.5 22.3L29 23.1L27.5 23.5L26 23.7L24.5 23.5L23 23.1L21.5 22.3L20 21.5L18.5 20.7L17 19.9L15.5 19.5L14 19.3L12.5 19.5L11 19.9L9.5 20.7L8 21.5z" fill="#fff1e0"/>
+                  <path d="M8 5.5L9.5 4.7L11 3.9L12.5 3.5L14 3.3L14 8.6L12.5 8.8L11 9.3L9.5 10L8 10.8zM20 5.5L21.5 6.3L23 7.1L24.5 7.5L26 7.7L26 13L24.5 12.9L23 12.4L21.5 11.7L20 10.8zM14 8.6L15.5 8.8L17 9.3L18.5 10L20 10.8L20 16.2L18.5 15.3L17 14.6L15.5 14.1L14 14zM26 13L27.5 12.9L29 12.4L30.5 11.7L32 10.8L32 16.2L30.5 17L29 17.7L27.5 18.2L26 18.4zM8 16.2L9.5 15.3L11 14.6L12.5 14.1L14 14L14 19.3L12.5 19.5L11 19.9L9.5 20.7L8 21.5zM20 16.2L21.5 17L23 17.7L24.5 18.2L26 18.4L26 23.7L24.5 23.5L23 23.1L21.5 22.3L20 21.5z" fill="#1f0b3d"/>
+                  <path d="M8 5.5L9.5 4.7L11 3.9L12.5 3.5L14 3.3L15.5 3.5L17 3.9L18.5 4.7L20 5.5L21.5 6.3L23 7.1L24.5 7.5L26 7.7L27.5 7.5L29 7.1L30.5 6.3L32 5.5L32 21.5L30.5 22.3L29 23.1L27.5 23.5L26 23.7L24.5 23.5L23 23.1L21.5 22.3L20 21.5L18.5 20.7L17 19.9L15.5 19.5L14 19.3L12.5 19.5L11 19.9L9.5 20.7L8 21.5z" fill="none" stroke="#1f0b3d" stroke-width="2" stroke-linejoin="round"/>
+                  <path d="M7 5v28" stroke="#1f0b3d" stroke-width="3.4" stroke-linecap="round"/>
+                  <circle cx="7" cy="4" r="2.6" fill="#ffb627" stroke="#1f0b3d" stroke-width="1.6"/>
+                </g>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <p id="lobby-wait" role="status"></p>
+      </div>
+    </section>
+
+    <section id="standings" hidden>
+      <h2 id="standings-title" tabindex="-1"></h2>
+      <p id="standings-words"></p>
+      <ol id="scores"></ol>
+      <button type="button" id="continue" class="primary"></button>
+      <p id="standings-wait"></p>
+    </section>
+
+    <main>
+      <div id="rivals" hidden></div>
+      <p id="watch-status" role="status" hidden></p>
+      <div id="watch" hidden></div>
+      <p id="count" aria-live="assertive" hidden></p>
+      <div id="board" role="group" data-i18n-aria="game.board"></div>
+      <p id="legend">
+        <span><i class="chip g"></i><b data-i18n="legend.g"></b></span>
+        <span><i class="chip y"></i><b data-i18n="legend.y"></b></span>
+        <span><i class="chip x"></i><b data-i18n="legend.x"></b></span>
+      </p>
+    </main>
+
+    <div id="keyboard"></div>
+    <p id="waiting" role="status" hidden></p>
+
+    <section id="result" hidden>
+      <h2 id="result-title" tabindex="-1"></h2>
+      <p id="result-answer"></p>
+      <dl id="stats"></dl>
+      <div class="actions">
+        <button type="button" id="next" class="primary" data-i18n="result.nextWord"></button>
+        <button type="button" id="share" class="secondary" data-i18n="result.share"></button>
+        <button type="button" id="done" class="secondary" data-i18n="game.home"></button>
+      </div>
+      <p id="countdown"></p>
+    </section>
+  </div>
+
+  <dialog id="drawer" class="panel drawer langs" aria-labelledby="drawer-title">
+    <h2 id="drawer-title" data-i18n="start.language"></h2>
+    <button type="button" data-lang="sv" lang="sv"><img src="/flags/sv.svg" alt="" width="33" height="25">Svenska</button>
+    <button type="button" data-lang="en" lang="en"><img src="/flags/en.svg" alt="" width="33" height="25">English</button>
+    <button type="button" data-lang="no" lang="no"><img src="/flags/no.svg" alt="" width="33" height="25">Norsk</button>
+    <button type="button" data-lang="fr" lang="fr"><img src="/flags/fr.svg" alt="" width="33" height="25">Français</button>
+    <button type="button" data-lang="es" lang="es"><img src="/flags/es.svg" alt="" width="33" height="25">Español</button>
+  </dialog>
+
+  <dialog id="join-drawer" class="panel drawer" aria-labelledby="join-title">
+    <h2 id="join-title" data-i18n="room.join"></h2>
+    <form id="code-form">
+      <label for="code" data-i18n="room.code"></label>
+      <div class="code-row">
+        <!-- Ett osynligt fält ovanpå fyra rutor, som för pinkoden -->
+        <div class="char-boxes">
+          <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder=" ">
+          <span aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        </div>
+      </div>
+      <p id="code-error" class="form-error" role="alert"></p>
+      <div id="code-keyboard" class="field-keyboard" hidden></div>
+    </form>
+    <div class="step-buttons drawer-footer">
+      <button type="button" id="join-home" class="secondary icon" data-i18n-aria="game.home">
+        <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M3.5 11.2L12 3.8l8.5 7.4M5.8 9.5v10.7h4.4v-5.7h3.6v5.7h4.4V9.5"/></svg>
+      </button>
+      <button class="primary" form="code-form" data-i18n="room.enter"></button>
+    </div>
+  </dialog>
+
+  <dialog id="profile-drawer" class="panel drawer" aria-labelledby="profile-title">
+    <h2 id="profile-title" tabindex="-1" autofocus></h2>
+    <div id="profile-view">
+      <form id="profile-form" class="look-form">
+        <div>
+          <div class="inside">
+            <input id="profile-name" maxlength="14" autocomplete="nickname" enterkeyhint="go" placeholder=" ">
+            <div>
+              <label for="profile-name" id="profile-name-label"></label>
+            </div>
+          </div>
+          <p id="profile-error" class="form-error" role="alert"></p>
+        </div>
+        <div id="profile-keyboard" class="field-keyboard" hidden></div>
+        <div class="figures" role="group" data-i18n-aria="room.figure"></div>
+        <div class="colors" role="group" data-i18n-aria="room.color"></div>
+      </form>
+      <section id="profile-account">
+        <h3 data-i18n="account.stats"></h3>
+        <table id="account-stats"></table>
+      </section>
+      <div class="drawer-footer">
+        <div id="profile-buttons">
+          <div class="step-buttons">
+            <button type="button" id="log-out" class="secondary icon" data-i18n-aria="account.logOut" hidden>
+              <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M11 3.5H6.5a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3H11M10 12h11.5M17 7.5l4.5 4.5-4.5 4.5"/></svg>
+            </button>
+            <button type="button" id="to-signup" class="secondary icon" data-i18n-aria="account.create" aria-describedby="profile-why">
+              <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="9" cy="8" r="3.7"/><path d="M2.3 20c0-3.7 3-6 6.7-6s6.7 2.3 6.7 6M19 6v7M15.5 9.5h7"/></svg>
+            </button>
+            <button type="button" id="to-login" class="secondary icon" data-i18n-aria="account.logIn">
+              <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M13 3.5h4.5a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H13M3 12h11.5M10 7.5l4.5 4.5-4.5 4.5"/></svg>
+            </button>
+            <button class="primary" form="profile-form" data-i18n="room.save"></button>
+          </div>
+          <!-- Under knapparna på dator, ovanför på mobil -->
+          <div id="profile-guest" class="bubble" hidden>
+            <span id="profile-why" data-i18n="profile.why"></span>
+            <button type="button" class="bubble-close" data-i18n-aria="room.close">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <form id="account-form" class="look-form" novalidate hidden>
+      <div id="handle-field">
+        <div class="inside">
+          <input id="handle" maxlength="16" autocapitalize="none" spellcheck="false" aria-describedby="handle-hint" placeholder=" ">
+          <div>
+            <label for="handle" data-i18n="account.username"></label>
+            <p id="handle-hint" class="hint" data-i18n="account.usernameHint"></p>
+          </div>
+        </div>
+      </div>
+      <div id="shown-as-field">
+        <div class="inside">
+          <input id="shown-as" maxlength="14" aria-describedby="shown-as-hint" placeholder=" ">
+          <div>
+            <label for="shown-as" data-i18n="account.publicName"></label>
+            <p id="shown-as-hint" class="hint" data-i18n="account.publicNameHint"></p>
+          </div>
+        </div>
+      </div>
+      <div id="pin-field">
+        <label for="pin" data-i18n="account.pin"></label>
+        <p id="pin-hint" class="hint" data-i18n="account.pinHint"></p>
+        <!-- Ett osynligt fält ovanpå fyra rutor, så att inklistring, lösenordshanterare och skärmläsare fungerar -->
+        <div class="code-row">
+          <div class="char-boxes">
+            <input id="pin" maxlength="4" aria-describedby="pin-hint" placeholder=" ">
+            <span aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          </div>
+        </div>
+        <!-- Flyttas till fältet som felet gäller, se profile.js -->
+        <p id="account-error" class="form-error" role="alert"></p>
+      </div>
+      <div id="account-keyboard" class="field-keyboard" hidden></div>
+      <div id="account-buttons" class="step-buttons drawer-footer">
+        <button type="button" id="account-back" class="secondary icon" data-i18n-aria="account.back">
+          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M19.5 12h-15M11 5.5L4.5 12l6.5 6.5"/></svg>
+        </button>
+        <button class="primary" id="account-submit"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Spelspråket i ett rum. Skild från språkväljaren ovan, som byter språk på hela sidan. Fylls i room.js. -->
+  <dialog id="word-lang-drawer" class="panel drawer langs" aria-labelledby="word-lang-title">
+    <h2 id="word-lang-title"></h2>
+    <div id="word-langs"></div>
+  </dialog>
+
+  <dialog id="leave-drawer" class="panel drawer" aria-labelledby="leave-title">
+    <h2 id="leave-title"></h2>
+    <p id="leave-text"></p>
+    <button type="button" id="leave-close" class="primary" data-i18n="room.closeForAll"></button>
+    <button type="button" id="leave-go" class="primary"></button>
+    <button type="button" id="leave-stay" class="secondary" data-i18n="room.stay"></button>
+  </dialog>
+
+  <dialog id="share-dialog" class="panel" aria-labelledby="share-title">
+    <h2 id="share-title" data-i18n="room.share"></h2>
+    <div id="qr" role="img" data-i18n-aria="room.qr"></div>
+    <p id="share-code"></p>
+    <div class="step-buttons">
+      <button type="button" id="share-close" class="secondary icon" data-i18n-aria="room.close">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <button type="button" id="copy-link" class="primary" autofocus></button>
+    </div>
+  </dialog>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

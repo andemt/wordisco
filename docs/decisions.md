@@ -1,0 +1,155 @@
+# Beslut
+
+Vad vi har valt, varför och när det bör omprövas.
+
+## Ordlistor i textfiler, inte i databas
+
+**Beslut:** orden ligger i textfiler som följer med koden till servern.
+
+**Varför**
+
+- Listorna är små, ändras sällan och läses hela tiden. En databas tillför inte mycket då.
+- **Snabbt:** servern har orden i minnet och slår upp en gissning direkt.
+- **Sparar gratiskvoten:** ordkontrollen kostar inga databasläsningar.
+- **Mindre som kan krångla:** ingen anslutning och inga tabeller för orden.
+- **Historik:** Git visar varje ändring, och det går att backa.
+- **Lätt att bygga ut:** ett nytt språk eller en ny ordlängd är nya filer.
+
+**Nackdelar vi accepterar**
+
+- En ändrad ordlista kräver en ny publicering.
+- Ingen statistik per ord.
+- Krångligare om flera personer ska redigera samtidigt.
+
+**Ompröva när** vi vill ändra ord från en adminsida, låta spelare rapportera konstiga ord eller mäta svårighetsgrad. Då går det att behålla filerna som bas och bara lägga ändringarna i en databas.
+
+Beslutet gäller **orden**. Pågående matcher sparas i rummets egen lagring på Cloudflare, se [hosting.md](hosting.md).
+
+### Filformat
+
+Två filer per språk och ordlängd:
+
+| Fil | Innehåll | Ungefärligt antal, 5 bokstäver |
+|---|---|---|
+| `sv-5-losningar.txt` | Vanliga ord som kan bli lösningen | 700–2 500 |
+| `sv-5-gissningar.txt` | Övriga giltiga ord | 5 000–15 000 |
+
+- Ett ord per rad, med vanliga radbrytningar (LF). Ett annat skiljetecken sparar ingen plats, och med en rad per ord visar Git exakt vad som ändrats.
+- Skiljer sig stavningen anges den efter ett semikolon, annars bara ordet:
+
+  ```
+  TABLE
+  ELEVE;élève
+  PECHE;pêche,péché
+  ```
+
+- Rättstavningen behövs bara för lösningsorden, eftersom det är de som visas efter rundan.
+- **Lösningsordens ordning är spelordningen.** Rad 1 var ordet den 26 december 2026. Lägg nya ord **sist** och byt ut ord på samma rad. Tas en rad bort flyttas alla dagar efter den.
+- Listorna bygger på öppna ordlistor: svenska från Göran Anderssons rättstavningsordlista (LGPL 3.0), engelska från SCOWL, norska, franska och spanska från Hunspells ordlistor. Se `src/words/LICENSES.md`, som ska följa med filerna.
+- Nu finns 694 svenska, 953 engelska, 667 norska, 820 franska och 835 spanska lösningsord. De norska räcker till oktober 2028 och de svenska till november, sedan börjar listan om.
+- Norska, franska och spanska lösningsord är valda bland de vanligaste orden i grundform. Ingen med språket som modersmål har gått igenom dem.
+
+### Inläsning
+
+En lista läses in första gången den behövs och ligger sedan kvar i serverns minne, gemensamt för alla spelare. Den läses alltså inte in per spelare eller gissning. Då spelar det ingen roll för en match hur många språk och ordlängder vi har totalt.
+
+## Ett språkval för både ord och texter
+
+**Beslut:** språket man väljer på startsidan gäller både orden och alla texter. Texterna ligger i en JSON-fil per språk, `public/i18n/`, på samma sätt som i Sauna Master.
+
+**Varför:** det är vad man väntar sig när man väljer en flagga, och ett nytt språk kräver ingen ändring av texter i koden.
+
+**Nackdel vi accepterar:** den som vill spela på engelska får också engelska texter.
+
+## Språk och vy i adressen
+
+**Beslut:** varje vy har en egen adress med språket först, till exempel `/sv/profile`. Servern (`src/pages.ts`) skriver in delningstexten på rätt språk i sidan. Samma lösning som i Sauna Master.
+
+**Varför:** tjänster som visar en förhandsvisning av en länk kör inte vår JavaScript, och de ser aldrig det som står efter `#`, som vi använde förut. Med riktiga adresser går det också att ladda om sidan utan att lådan stängs.
+
+**Nackdelar vi accepterar**
+
+- Varje sidladdning räknas som ett anrop till Workern. Övriga filer är fortfarande gratis.
+- En kompis som aldrig har valt språk får språket från den som delade länken, inte webbläsarens.
+
+## Spel för en sparas inte på servern
+
+**Beslut:** webbläsaren skickar alla gissningar hittills, och servern rättar dem utan att spara spelet. Lösningen skickas först när ordet är löst eller alla sex gissningar är gjorda.
+
+**Varför:** det går att spela utan konto, och det drar nästan inget av gratiskvoten. Är man inloggad räknas resultatet i statistiken när spelet är slut, och det är servern som gör det.
+
+**Nackdel vi accepterar:** den som vill fuska kan göra det, till exempel genom att spela i ett privat fönster först. Det spelar mindre roll när man spelar ensam. I multiplayer måste servern spara gissningarna.
+
+## Konton i Cloudflares egen SQLite
+
+**Beslut:** konton, inloggningar och statistik ligger i en SQLite-databas i ett Durable Object, `Accounts` i `src/accounts.ts`. Alla konton ligger i samma objekt. Reglerna finns i `src/account-store.ts` och testas med Nodes egen SQLite.
+
+**Varför:** det är samma teknik som rummen redan använder. Databasen skapas av sig själv både lokalt och vid publicering, utan nya steg, tjänster eller rättigheter.
+
+**Bortvalt:** Cloudflare D1, som behöver skapas och uppdateras i egna steg, och Supabase, som är en tjänst till.
+
+**Säkerhet**
+
+- Pinkoden sparas som ett saltat avtryck (PBKDF2). Fyra siffror är ändå bara 10 000 möjligheter, så den som kommer åt själva databasen kan räkna ut dem. Skyddet mot gissningar är låsningen efter fem fel, som blir längre för varje gång.
+- Inloggningen är en slumpad nyckel i en kaka som sidans kod inte kan läsa. Databasen har bara ett avtryck av den.
+- Vi sparar ingen e-post. Därför går en glömd pinkod inte att återställa.
+- Vem som helst kan låsa inloggningen till ett konto, som längst ett dygn i taget, genom att gissa fel, om hen kan användarnamnet. Därför visas användarnamnet aldrig för andra.
+- Det finns ingen gräns för hur många konton en person kan skapa.
+
+**Ompröva när** ett enda objekt blir för långsamt eller vi vill köra större sökningar, till exempel topplistor. Då är D1 närmast, eftersom det också är SQLite.
+
+## Rummets regler är skilda från anslutningarna
+
+**Beslut:** alla regler för ett rum finns i `src/room-state.ts`, som inte vet något om nätverk eller klocka. `src/room.ts` sköter anslutningar, lagring och väckarklocka.
+
+**Varför:** en hel match går att testa på några millisekunder med `pnpm test`, även sådant som är svårt att prova för hand, som att admin försvinner eller att tiden tar slut.
+
+**Bra att veta**
+
+- Servern skickar hela läget till alla vid varje ändring. `viewFor` avgör vad en viss spelare får se. Lägg aldrig till något där som avslöjar ordet eller andras bokstäver.
+- Webbläsaren har ett hemligt id i sin lagring. Det är så servern känner igen den som kommer tillbaka. Andra spelare ser bara ett löpnummer.
+- QR-koden ritas av `uqr` (MIT), som ligger i `public/vendor/`. Därför skickas rumskoden inte till någon annan tjänst.
+
+## Admin bestämmer handikappet, och det är lika för alla
+
+**Beslut:** admin slår på handikapp, väljer en hjälp och vilka spelare som får den. Tidigare tänkte vi att varje spelare skulle be om egen hjälp och att admin godkände.
+
+**Varför:** det är enklare att förstå och ställa in, särskilt när det är små barn som ska ha hjälpen.
+
+**Nackdel vi accepterar:** en sexåring och en tioåring i samma rum får lika mycket hjälp.
+
+## Cloudflare för allt
+
+**Beslut:** både sidan och spelservern ligger på Cloudflare Workers, med ett Durable Object per rum.
+
+**Varför:** det går att börja gratis, och ett rum per objekt passar spelet: samma ställe håller både spelarnas anslutningar och matchens läge.
+
+**Bortvalt:** Supabase.
+
+## Publicering från GitHub Actions
+
+**Beslut:** en yml-fil i repot publicerar till Cloudflare. Cloudflare är inte kopplat till vårt Git-repo.
+
+**Varför:** hela flödet syns i repot, och Cloudflare behöver ingen åtkomst till koden på GitHub.
+
+## cf i stället för Wranglers kommandon
+
+**Beslut:** vi kör, bygger och publicerar med Cloudflares nya verktyg `cf`. Inställningarna ligger i `cloudflare.config.ts`, och bygge och lokal server i `wrangler.config.ts`.
+
+**Varför:** Cloudflare rekommenderar `cf` för nya projekt, och det är enklast att byta medan inställningarna är få.
+
+**Bra att veta**
+
+- Paketet `wrangler` behövs fortfarande, eftersom `cf` bygger och startar den lokala servern med det.
+- Kör inte `wrangler dev` eller `wrangler deploy` direkt. De läser inte `cloudflare.config.ts`.
+- `wrangler.config.ts` är märkt som experimentell av Cloudflare och kan ändras.
+
+**Ompröva när** formatet för `wrangler.config.ts` ändras. Alternativet är att bygga med Vite.
+
+## pnpm
+
+**Beslut:** pnpm i stället för npm. Versionen är låst i `package.json`, så att alla datorer och GitHub kör samma.
+
+## Namnet Wordisco
+
+**Beslut:** spelet heter Wordisco. Se [domain.md](domain.md).

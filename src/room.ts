@@ -1,0 +1,186 @@
+import { DurableObject } from "cloudflare:workers";
+import { accounts } from "./accounts.ts";
+import type { Lang } from "./languages.ts";
+import * as rules from "./room-state.ts";
+import { isValidWord, randomSolution } from "./words.ts";
+
+const words: rules.Words = { pick: randomSolution, isValid: isValidWord };
+
+// Koder som webbläsaren känner igen när anslutningen stängs
+const NO_ROOM = 4004;
+const LEFT = 4001;
+const CLOSED = 4002;
+
+/** Det vi vet om en anslutning. token saknas tills spelaren har gått med. */
+interface Attachment { account: number | null; token?: string }
+
+/**
+ * Ett rum. Alla i rummet är anslutna till samma objekt. Det kan läggas i vila
+ * mellan meddelandena, så rummets läge sparas vid varje ändring.
+ */
+export class Room extends DurableObject<Env> {
+  private room: rules.Room | undefined;
+  /** När väckarklockan ringer. Ställs bara om när tiden ändras, för att spara kvot. */
+  private wakeAt = 0;
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    this.room = ctx.storage.kv.get<rules.Room>("room");
+    // Svarar på webbläsarens livstecken utan att väcka rummet
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
+    // Efter en omstart kan anslutningar ha försvunnit utan att vi fått veta det
+    if (this.room) {
+      for (const [token, player] of Object.entries(this.room.players)) {
+        if (player.offlineAt === null && !this.socketsOf(token).length) player.offlineAt = Date.now();
+      }
+    }
+  }
+
+  /** Ger false om koden redan används */
+  create(code: string, lang: Lang, saved?: unknown): boolean {
+    if (this.room) return false;
+    const seed = crypto.getRandomValues(new Uint32Array(1))[0];
+    this.room = rules.createRoom(code, lang, seed, Date.now(), saved);
+    this.commit();
+    return true;
+  }
+
+  exists(): boolean {
+    return !!this.room;
+  }
+
+  async fetch(request: Request): Promise<Response> {
+    const [client, server] = Object.values(new WebSocketPair());
+    this.ctx.acceptWebSocket(server);
+    // Satt av connect() i rooms.ts
+    this.attach(server, { account: Number(request.headers.get("X-Account")) || null });
+    if (!this.room) {
+      // Meddelandet kommer fram direkt. Själva stängningen kan dröja någon sekund.
+      server.send(JSON.stringify({ type: "gone" }));
+      server.close(NO_ROOM, "no_room");
+    }
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  async webSocketMessage(socket: WebSocket, data: string | ArrayBuffer) {
+    if (!this.room) return socket.close(NO_ROOM, "no_room");
+    let message: any;
+    try {
+      if (typeof data !== "string" || data.length > 1000) throw new Error();
+      message = JSON.parse(data);
+      if (typeof message?.type !== "string") throw new Error();
+    } catch {
+      return this.sendError(socket, "bad_request");
+    }
+
+    const now = Date.now();
+    if (message.type === "join") {
+      if (typeof message.token !== "string" || !/^[\w-]{20,64}$/.test(message.token)) {
+        return this.sendError(socket, "bad_request");
+      }
+      const { account } = this.attachment(socket);
+      const look = { avatar: message.avatar, color: message.color };
+      const error = rules.join(this.room, message.token, message.name, message.lang, now, look, account);
+      if (error) return this.sendError(socket, error);
+      this.attach(socket, { account, token: message.token });
+      return this.commit();
+    }
+
+    const token = this.tokenOf(socket);
+    if (!token) return this.sendError(socket, "not_joined");
+    if (message.type === "close") {
+      if (!rules.mayClose(this.room, token)) return this.sendError(socket, "not_admin");
+      return this.closeRoom(token);
+    }
+    const error = rules.act(this.room, token, message, now, words);
+    if (error) return this.sendError(socket, error);
+    if (message.type === "leave") for (const s of this.socketsOf(token)) s.close(LEFT, "left");
+    this.commit();
+  }
+
+  async webSocketClose(socket: WebSocket) {
+    this.disconnected(socket);
+  }
+  async webSocketError(socket: WebSocket) {
+    this.disconnected(socket);
+  }
+
+  async alarm() {
+    this.wakeAt = 0;
+    if (!this.room) return;
+    if (rules.isExpired(this.room, Date.now()) && !this.openSockets().length) return this.erase();
+    // Någon är kvar i ett gammalt rum: låt det leva vidare
+    if (rules.isExpired(this.room, Date.now())) this.room.usedAt = Date.now();
+    this.commit();
+  }
+
+  /** Admin stänger rummet: alla får veta det, och allt raderas */
+  private async closeRoom(token: string) {
+    const by = this.room!.players[token].name;
+    const sockets = this.openSockets();
+    await this.erase();
+    for (const socket of sockets) {
+      socket.send(JSON.stringify({ type: "closed", by }));
+      socket.close(CLOSED, "closed");
+    }
+  }
+
+  private async erase() {
+    this.room = undefined;
+    this.wakeAt = 0;
+    await this.ctx.storage.deleteAlarm();
+    await this.ctx.storage.deleteAll();
+  }
+
+  private disconnected(socket: WebSocket) {
+    const token = this.tokenOf(socket);
+    const player = token && this.room?.players[token];
+    try { socket.close(); } catch { /* redan stängd */ }
+    // Samma spelare kan ha rummet öppet i en flik till
+    if (!player || this.socketsOf(token).some((other) => other !== socket)) return;
+    player.offlineAt = Date.now();
+    this.commit();
+  }
+
+  /** Sparar rummet, ställer väckarklockan och visar det nya läget för alla */
+  private commit() {
+    const room = this.room!;
+    const now = Date.now();
+    const before = room.phase;
+    rules.advance(room, now);
+    this.ctx.storage.kv.put("room", room);
+    if (before !== "finished" && room.phase === "finished") this.saveResults(room, now);
+    const wakeAt = rules.nextWake(room, now);
+    if (wakeAt !== this.wakeAt) this.ctx.storage.setAlarm((this.wakeAt = wakeAt));
+    for (const socket of this.openSockets()) {
+      const token = this.tokenOf(socket);
+      if (token && room.players[token]) socket.send(JSON.stringify(rules.viewFor(room, token, now)));
+    }
+  }
+
+  /** Räknar matchen i statistiken för dem som har konto */
+  private saveResults(room: rules.Room, now: number) {
+    const results = rules.matchResults(room);
+    if (!results.length) return;
+    this.ctx.waitUntil(accounts(this.env).recordDisco(results, `${room.code}:${now}`).catch((e: unknown) => console.error(e)));
+  }
+
+  private sendError(socket: WebSocket, code: string) {
+    socket.send(JSON.stringify({ type: "error", code }));
+  }
+  private attach(socket: WebSocket, attachment: Attachment) {
+    socket.serializeAttachment(attachment);
+  }
+  private attachment(socket: WebSocket): Attachment {
+    return socket.deserializeAttachment() ?? { account: null };
+  }
+  private tokenOf(socket: WebSocket): string | null {
+    return this.attachment(socket).token ?? null;
+  }
+  private openSockets() {
+    return this.ctx.getWebSockets().filter((socket) => socket.readyState === WebSocket.OPEN);
+  }
+  private socketsOf(token: string) {
+    return this.openSockets().filter((socket) => this.tokenOf(socket) === token);
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "wordisco",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "cf dev",
+    "test": "node --test",
+    "build": "cf build",
+    "deploy": "cf deploy"
+  },
+  "devDependencies": {
+    "cf": "^1.4.0",
+    "wrangler": "^4.177.0"
+  },
+  "packageManager": "pnpm@12.21.0"
+}

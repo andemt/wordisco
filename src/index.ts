@@ -1,0 +1,47 @@
+import { handleAccount } from "./accounts.ts";
+import { addPanel, asGuest, isDev, pickGuess } from "./dev.ts";
+import { handlePage } from "./pages.ts";
+import { connect, createRoom, findRoom } from "./rooms.ts";
+import { getSetup, guess } from "./solo.ts";
+
+// Cloudflare hittar klasserna här, se cloudflare.config.ts
+export { Accounts } from "./accounts.ts";
+export { Room } from "./room.ts";
+
+/** Datorns adress på wifi när spelet körs lokalt, se wrangler.config.ts */
+declare const LAN_ADDRESS: string;
+
+// Filer i public/ skickas direkt av Cloudflare. Allt annat hamnar här, och även "/" (se cloudflare.config.ts).
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const url = new URL(request.url);
+    const room = url.pathname.match(/^\/api\/rooms\/([^/]+)\/live$/);
+    if (room && request.method === "GET") {
+      return connect(isDev() && url.searchParams.has("bot") ? asGuest(request) : request, env, room[1]);
+    }
+    const lookup = url.pathname.match(/^\/api\/rooms\/([^/]+)$/);
+    if (lookup && request.method === "GET") return findRoom(env, lookup[1]);
+    const account = url.pathname.match(/^\/api\/account(?:\/([a-z]+))?$/);
+    if (account) return handleAccount(request, env, account[1] ?? "");
+    switch (`${request.method} ${url.pathname}`) {
+      case "GET /api/health":
+        return Response.json({ ok: true });
+      case "GET /api/lan":
+        // Bara för den som sitter vid datorn, aldrig på det publicerade spelet
+        if (!["localhost", "127.0.0.1"].includes(url.hostname)) break;
+        return Response.json({ address: LAN_ADDRESS });
+      case "POST /api/dev/guess":
+        if (!isDev()) break;
+        return pickGuess(request);
+      case "GET /api/solo":
+        return getSetup(url);
+      case "POST /api/solo/guess":
+        return guess(request, env);
+      case "POST /api/rooms":
+        return createRoom(request, env);
+    }
+    const page = await handlePage(request, env, url);
+    if (!page) return new Response("Not found", { status: 404 });
+    return page.ok && isDev() ? addPanel(page) : page;
+  },
+} satisfies ExportedHandler<Env>;

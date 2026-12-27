@@ -1,0 +1,57 @@
+# Git och pnpm
+
+## Git
+
+- `main` är den version som publiceras.
+- Större ändringar görs i en egen gren och slås ihop med `main` när de fungerar lokalt.
+- Committa `pnpm-lock.yaml`. Committa inte `node_modules`, `.wrangler`, `.cloudflare`, `.env*` eller `.dev.vars*` (de finns i `.gitignore`).
+
+## Automatisk publicering
+
+Filen `.github/workflows/deploy.yml` körs vid push till `main`, och kan startas för hand under fliken **Actions** på GitHub. Den gör följande:
+
+1. Hämtar koden
+2. Installerar pnpm, i versionen som står i `package.json`
+3. Installerar Node 24
+4. Kör `pnpm install --frozen-lockfile`
+5. Kör `pnpm exec cf deploy`
+
+Den behöver två hemligheter i GitHub, se [hosting.md](hosting.md). Misslyckas en körning: öppna den under **Actions**, läs felet och välj att köra om.
+
+## pnpm
+
+| Kommando | Gör |
+|---|---|
+| `pnpm install` | Installerar allt |
+| `pnpm dev` | Startar spelet lokalt, även för mobilen på samma wifi |
+| `pnpm test` | Kör testerna |
+| `pnpm add <paket>` | Lägger till ett paket |
+| `pnpm build` | Bygger utan att publicera |
+| `pnpm run deploy` | Publicerar för hand |
+
+**Skriv `pnpm run deploy`, inte `pnpm deploy`.** Det senare är ett inbyggt kommando som gör något annat.
+
+### Godkända installationsskript
+
+pnpm blockerar paketens installationsskript tills vi godkänt dem. I `pnpm-workspace.yaml` är `esbuild` och `workerd` godkända, eftersom Wrangler, som `cf` bygger med, behöver dem. Stoppar pnpm ett nytt paket: kontrollera att du litar på det och kör sedan `pnpm approve-builds`.
+
+### Byta version
+
+Projektet är låst till **pnpm 12.21.0**. Versionen står på två ställen som måste stämma överens: `packageManager` i `package.json` och `pnpm-lock.yaml`.
+
+1. Ändra `packageManager` i `package.json`.
+2. Kör `pnpm install`, som uppdaterar låsfilen.
+3. Committa båda filerna.
+4. Uppdatera versionen här.
+
+GitHub läser versionen från `package.json`, så `deploy.yml` behöver inte ändras.
+
+### Fel: `ERR_PNPM_PRIVATE_INSTALL_CREATE`, "Permission denied"
+
+Har du en annan pnpm-version än projektet försöker pnpm ladda ner rätt version. Felet betyder att pnpm inte får skriva i sin egen mapp, ofta för att pnpm någon gång har körts med `sudo`. Ta tillbaka mappen (macOS):
+
+```sh
+sudo chown -R $(whoami) ~/Library/pnpm
+```
+
+Kör sedan `pnpm install` igen, utan `sudo`.

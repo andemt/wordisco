@@ -1,0 +1,775 @@
+// Spel i rum: lobby, match och resultat. Servern bestämmer allt och skickar hela
+// läget vid varje ändring. Här ritas det bara upp. Se src/room-state.ts.
+
+import { avatar } from "/avatars.js";
+import { fieldKeyboard } from "/fields.js";
+import { langName, t } from "/i18n.js";
+import { isUsername, lookPicker, myLook, myName, saveProfile } from "/profile.js";
+import { codeFrom, LANGS, withLang } from "/site.js";
+import { $, api, calm, colorKeys, copy, drawBoard, drawKeyboard, drawRow, el, flag, party, revealRow, setActiveRow, shakeRow, store, toast, typeLetter, wait } from "/ui.js";
+import { renderSVG } from "/vendor/uqr.js";
+
+const NO_ROOM = 4004;
+const LEFT = 4001;
+const CLOSED = 4002;
+
+export const isCodeChar = (char) => codeFrom(char.repeat(4)) !== null;
+
+let code, startLang, goHome;
+let create = null;             // skapar rummet, medan det bara är ett utkast på /create
+let socket, retry, retries, alive;
+let view = null;               // det senaste från servern
+let shown = null;              // det som är uppritat
+let current = "";
+let sending = false;
+let drawing = false;
+let clock = 0;                 // serverns klocka minus min
+let leaving = false;           // spelaren har bekräftat, eller så är rummet borta
+let visit = 0;                 // ökar när man lämnar rummet, så att gamla animationer avbryts
+
+const now = () => Date.now() + clock;
+/** Ger false om anslutningen är bruten */
+function send(message) {
+  if (socket?.readyState !== WebSocket.OPEN) return false;
+  socket.send(JSON.stringify(message));
+  return true;
+}
+const mine = (state) => state.players.find((p) => p.id === state.me.id);
+const adminName = (state) => state.players.find((p) => p.id === state.admin)?.name ?? "";
+
+// Hemligt id som gör att servern känner igen spelaren efter ett avbrott
+let token = store.get("player");
+if (typeof token !== "string") {
+  token = Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) => n.toString(16).padStart(2, "0")).join("");
+  store.set("player", token);
+}
+
+const SCREENS = ["name-form", "lobby", "standings"];
+/** Visar en av skärmarna, eller själva spelet när id är "play" */
+function screen(id) {
+  for (const name of SCREENS) $(name).hidden = name !== id;
+  document.querySelector("main").hidden = id !== "play";
+  if (id !== "play") for (const name of ["keyboard", "waiting", "timer"]) $(name).hidden = true;
+  $("invite").hidden = id !== "lobby" || !code;
+  if (id !== "lobby") $("word-lang-drawer").close();   // till exempel när matchen startar
+  $("home").hidden = id === "lobby" || id === "name-form";   // där finns en knapp i sidfoten i stället
+}
+
+export function enter(roomCode, lang, home) {
+  [code, startLang, goHome] = [roomCode, lang, home];
+  document.body.classList.add("in-room");
+  $("result").hidden = true;
+  $("rivals").hidden = false;
+  $("mode-title").textContent = t("room.title", { code });
+  $("board").replaceChildren();
+  buildLobby();
+  screen(null);
+  retries = 0;
+  connect();
+}
+
+// ---------- Utkast ----------
+// Den som skapar ett rum fyller i namn och inställningar innan rummet finns på servern. Det skapas när
+// man går till lobbyn första gången. Till dess är `view` ett läge vi gör själva, med samma form som serverns.
+
+export const drafting = () => !!create;
+
+/** `done` får inställningarna och skapar rummet */
+export function draft(lang, home, done) {
+  [startLang, goHome, create] = [lang, home, done];
+  document.body.classList.add("in-room");
+  $("result").hidden = true;
+  $("board").replaceChildren();
+  buildLobby();
+  if (myName()) startDraft();
+  else showNameForm();
+}
+
+function startDraft() {
+  // Namnfrågan är inget eget steg, så bakåt från inställningarna leder till startsidan
+  if (!["settings", "handicap"].includes(step())) history.replaceState({ ...history.state, step: "settings" }, "");
+  const { myLang = startLang, ...saved } = savedSettings();
+  // Samma förval som createRoom i src/room-state.ts
+  const settings = { langMode: "same", lang: startLang, rounds: 3, minutes: 3, hostPlays: true, handicap: false, helpY: 1, helpG: 0, ...saved };
+  const me = { id: 1, lang: myLang, watches: false };
+  shown = null;
+  screen(null);
+  receive({ phase: "lobby", now: Date.now(), settings, admin: 1, me, players: [{ ...me, ...myLook(), name: myName(), online: true }] });
+}
+
+export function exit() {
+  if (!code && !create) return;
+  create = null;
+  visit++;
+  $("share-dialog").close();
+  clearTimeout(retry);
+  const old = socket;
+  socket = code = undefined;
+  old?.close();
+  view = shown = null;
+  current = "";
+  sending = drawing = leaving = false;
+  document.body.classList.remove("in-room");
+  document.body.classList.remove("watching");
+  $("board").hidden = false;
+  for (const id of ["rivals", "watch", "watch-status", "count", "connection"]) $(id).hidden = true;
+  screen("play");
+  $("waiting").hidden = $("timer").hidden = true;
+}
+
+function connect() {
+  clearTimeout(retry);
+  const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/rooms/${code}/live`);
+  socket?.close();
+  socket = ws;
+  alive = true;
+  ws.onopen = () => {
+    if (ws !== socket) return;
+    const name = myName();
+    if (name) join(name);
+    else showNameForm();
+  };
+  ws.onmessage = (e) => {
+    if (ws !== socket) return;
+    alive = true;
+    if (e.data === "pong") return;
+    const message = JSON.parse(e.data);
+    if (message.type === "state") receive(message);
+    else if (message.type === "gone" || message.type === "closed") {
+      if (!leaving) toast(message.type === "gone" ? t("room.notFound") : t("room.closedBy", { name: message.by }));
+      quit();
+    }
+    else refused(message.code);
+  };
+  ws.onclose = (e) => {
+    if (ws !== socket) return;
+    if ([NO_ROOM, LEFT, CLOSED].includes(e.code)) return quit();
+    sending = false;
+    $("connection").hidden = retries === 0 && !view;
+    retry = setTimeout(connect, Math.min(8000, 500 * 2 ** retries++));
+  };
+}
+
+// Livstecken. Utan svar är anslutningen död, även om webbläsaren inte märkt det.
+setInterval(() => {
+  if (!code || socket?.readyState !== WebSocket.OPEN) return;
+  if (!alive) return connect();
+  alive = false;
+  socket.send("ping");
+}, 20_000);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && code && socket?.readyState !== WebSocket.OPEN) connect();
+});
+addEventListener("online", () => code && connect());
+
+// ---------- Steg ----------
+// Före matchen har rummet flera steg: inställningar och handikapp (bara admin), lobby och namnbyte.
+// Varje steg är en post i webbläsarens historik, så att bakåt går ett steg i taget.
+// `from` är steget innan, och `depth` hur många steg in i rummet vi är.
+
+const step = () => history.state?.step ?? "lobby";
+export const activeCode = () => code;
+/** Lobbyn visas före matchen, och för den som kom in mitt i en runda */
+const inLobby = (state) => state.phase === "lobby" || (state.phase === "playing" && !mine(state).inRound && !state.me.watches);
+export const canStepBack = () => !!view && inLobby(view) && (history.state?.depth ?? 0) > 0;
+
+export function goTo(next) {
+  if (next === step()) return;
+  if (history.state?.from === next) return history.back();
+  const { fromStart, depth = 0 } = history.state ?? {};
+  history.pushState({ fromStart, depth: depth + 1, step: next, from: step() }, "", location.href);
+  onStep();
+}
+
+/** Visar steget som historiken står på */
+export function onStep() {
+  if (!view) return;
+  $("word-lang-drawer").close();
+  // Under en match finns inga steg. Bakåt betyder då att man lämnar.
+  if (!inLobby(view)) return askLeave();
+  if (step() === "name") return showNameForm();
+  $("name-form").hidden = true;
+  drawLobby(view, view);
+  scrollTo(0, 0);
+}
+
+// ---------- Lämna ----------
+
+export const needsConfirm = () => !!view && !leaving && !create;
+
+/** Lämnar rummet på riktigt. Den som bara stänger fliken behåller sin plats. */
+function quit(message) {
+  if (leaving) return;
+  leaving = true;
+  if (message) send(message);
+  goHome();
+}
+
+export function askLeave() {
+  if (create) return goHome();   // det finns inget rum att lämna än
+  if (!view || $("leave-drawer").open) return;
+  drawLeave();
+  $("leave-drawer").showModal();
+  $("leave-stay").focus();
+}
+
+function drawLeave() {
+  const isAdmin = view.admin === view.me.id;
+  const others = view.players.filter((p) => p.online && p.id !== view.me.id);
+  const score = view.phase !== "lobby" && view.phase !== "finished" && mine(view).inRound;
+  $("leave-title").textContent = isAdmin ? t("room.askClose") : t("room.askLeave");
+  $("leave-text").textContent = isAdmin && others.length ? t("room.othersLeft", { names: others.map((p) => p.name).join(", ") })
+    : score ? t("room.loseScore") : "";
+  $("leave-close").hidden = !isAdmin;
+  $("leave-close").textContent = others.length ? t("room.closeForAll") : t("room.closeAlone");
+  // Servern låter den som varit med längst ta över
+  $("leave-go").hidden = isAdmin && !others.length;
+  $("leave-go").textContent = isAdmin ? t("room.handOver", { name: others[0]?.name }) : t("room.leave");
+  $("leave-go").className = isAdmin ? "secondary" : "primary";
+}
+document.querySelectorAll(".go-home").forEach((button) => button.addEventListener("click", askLeave));
+$("leave-close").addEventListener("click", () => quit({ type: "close" }));
+$("leave-go").addEventListener("click", () => quit({ type: "leave" }));
+$("leave-stay").addEventListener("click", () => $("leave-drawer").close());
+
+// ---------- Namn och utseende ----------
+
+const picker = lookPicker($("name-form"));
+const nameKeys = fieldKeyboard($("name-keyboard"), { name: "name" });
+nameKeys.closeOutside($("name-form"));
+
+function showNameForm() {
+  $("name").value = myName() || (view ? mine(view).name : "");
+  $("name-error").textContent = "";
+  $("mode-title").textContent = t("profile.heading");
+  $("name-home").hidden = !!view;
+  $("name-back").hidden = !view;
+  $("name-done").firstElementChild.textContent = view ? t("room.save") : create ? t("room.create") : t("room.enter");
+  $("name-done").lastElementChild.toggleAttribute("hidden", !!view);   // pilen visar att man går vidare
+  nameKeys.hide();
+  picker.reset();
+  screen("name-form");
+  // Har man redan ett namn väntar tangentbordet på pekskärm, för det knuffar ner figurerna
+  if (!$("name").value || matchMedia("(pointer: fine)").matches) nameKeys.focus($("name"));
+}
+
+/** Inställningarna från förra gången. Servern kontrollerar dem när rummet skapas. */
+export const savedSettings = () => store.get("disco") ?? {};
+const join = (name) => send({ type: "join", token, name, lang: savedSettings().myLang ?? startLang, ...myLook() });
+
+$("name").addEventListener("input", () => { $("name-error").textContent = ""; });
+$("name-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const name = $("name").value.trim();
+  if (!name) return;
+  if (isUsername(name)) return void ($("name-error").textContent = t("account.error.same_name"));
+  saveProfile(name, picker.look);
+  if (create) return startDraft();
+  shown = null;                // rita om allt, även om inget annat ändrats
+  screen(null);
+  if (!join(name)) connect();
+  $("name").blur();
+  if (step() === "name") history.back();
+});
+
+// ---------- Meddelanden från servern ----------
+
+function refused(error) {
+  sending = false;
+  if (error === "unknown_word") {
+    toast(t("message.unknownWord"));
+    shakeRow(mine(view).marks.length);
+  } else if (error === "bad_name") showNameForm();
+  else if (error === "room_full") {
+    toast(t("room.full"));
+    quit();
+  }
+}
+
+function receive(state) {
+  view = state;
+  clock = state.now - Date.now();
+  retries = 0;
+  $("connection").hidden = true;
+  if (state.phase === "playing") drawRivals(state);
+  if ($("leave-drawer").open) drawLeave();
+  draw();
+}
+
+/** Ritar det senaste läget. Kommer ett nytt under en animation ritas det efteråt. */
+async function draw() {
+  if (drawing) return;
+  drawing = true;
+  const id = visit;
+  while (view !== shown) {
+    const [before, state] = [shown, view];
+    shown = state;
+    if (!before && !$("name-form").hidden) screen(null);
+    // Storbildsläget gäller bara matchen och resultatet, så att inställningarna inte hoppar
+    document.body.classList.toggle("watching", state.me.watches && state.phase !== "lobby");
+    if (inLobby(state)) drawLobby(before, state);
+    else {
+      const sameRound = before && before.phase !== "lobby" && before.round === state.round;
+      if (state.phase === "playing" && !sameRound) drawRound(state);
+      if (sameRound && before.phase === "playing") await drawGuess(before, state);
+      if (id !== visit) return;
+      // Ge publiken en chans att se den sista gissningen
+      if (state.me.watches && sameRound && before.phase === "playing" && state.phase !== "playing") {
+        drawWatch(state);
+        await wait(1500);
+        if (id !== visit) return;
+      }
+      if (state.phase === "playing") state.me.watches ? drawWatch(state) : drawTurn(state);
+      else if (before?.phase !== state.phase || !sameRound) {
+        drawStandings(state);
+        $("standings-title").focus({ preventScroll: true });
+      } else drawStandings(state);
+    }
+  }
+  drawing = false;
+}
+
+// ---------- Lobby ----------
+
+/** Knapparna byggs en gång. Sedan ändras bara vilka som är valda, så att fokus inte tappas. */
+function buildLobby() {
+  if (code) {
+    $("room-code").replaceChildren(...[...code].map((letter) => el("span", { textContent: letter })));
+    $("room-code").setAttribute("aria-label", t("room.title", { code }));
+    $("share-code").textContent = code;
+    drawQr();
+  }
+
+  const setting = (name, label, options) => {
+    const choices = el("div", { className: "choices" }, ...options.map(([value, ...content]) => {
+      const button = el("button", { type: "button" }, ...content);
+      button.dataset.value = value;
+      return button;
+    }));
+    choices.setAttribute("role", "group");
+    choices.setAttribute("aria-label", label);
+    const row = el("div", { className: "setting" }, el("span", { textContent: label }), choices);
+    row.dataset.setting = name;
+    return row;
+  };
+  // Språken är för många för en rad. Knappen visar det valda och öppnar en låda.
+  const langSetting = (name, label) => {
+    const row = setting(name, label, [[""]]);
+    row.querySelector("button").classList.add("pick");
+    row.querySelector("button").setAttribute("aria-haspopup", "dialog");
+    return row;
+  };
+  $("settings").replaceChildren(
+    setting("langMode", t("room.langMode"), [["same", t("room.same")], ["free", t("room.free")]]),
+    langSetting("lang", t("room.wordLang")),
+    setting("rounds", t("room.rounds"), [1, 3, 5].map((n) => [n, String(n)])),
+    setting("minutes", t("room.minutes"), [2, 3, 5].map((n) => [n, t("room.min", { n })])),
+    setting("hostPlays", t("room.host"), [["true", t("room.hostPlays")], ["false", t("room.hostWatches")]]),
+  );
+  const helpSetting = (name, mark, label) => {
+    const row = setting(name, label, [0, 1, 2, 3].map((n) => [n, String(n)]));
+    row.firstChild.prepend(chip(mark));
+    return row;
+  };
+  $("handicap").replaceChildren(
+    setting("handicap", t("room.handicap"), [["false", t("room.off")], ["true", t("room.on")]]),
+    helpSetting("helpY", "y", t("room.yellow")),
+    helpSetting("helpG", "g", t("room.green")),
+  );
+  $("help-where").textContent = t("room.helpWhere", { max: HELP_MAX });
+  $("my-lang").replaceChildren(langSetting("myLang", t("room.yourLang")));
+}
+
+/** Lådan där man väljer spelspråk. `name` är "lang" (hela rummet) eller "myLang" (bara jag). */
+function openWordLang(name) {
+  const now = name === "lang" ? view.settings.lang : view.me.lang;
+  $("word-lang-title").textContent = name === "lang" ? t("room.wordLang") : t("room.yourLang");
+  $("word-langs").replaceChildren(...LANGS.map((lang) => {
+    const button = el("button", { type: "button", lang, onclick: () => {
+      setSetting(name, lang);
+      $("word-lang-drawer").close();
+    } }, Object.assign(flag(lang), { width: 33, height: 25 }), langName(lang));
+    button.setAttribute("aria-pressed", lang === now);
+    return button;
+  }));
+  $("word-lang-drawer").showModal();
+  $("word-langs").querySelector('[aria-pressed="true"]')?.focus();
+}
+/** Ändrar en inställning, och minns den till nästa rum. Bara det man själv har valt sparas. */
+function setSetting(name, value) {
+  if (create) {
+    receive(name === "myLang" ? { ...view, me: { ...view.me, lang: value } } : { ...view, settings: { ...view.settings, [name]: value } });
+  } else if (!send(name === "myLang" ? { type: "lang", lang: value } : { type: "settings", settings: { [name]: value } })) return;
+  store.set("disco", { ...savedSettings(), [name]: value });
+}
+
+let origin = location.origin;
+const roomLink = () => origin + withLang(startLang, `/${code}`);
+
+/** På localhost skulle länken leda mobilen till sig själv. Då används datorns adress på wifi. */
+async function drawQr() {
+  if (["localhost", "127.0.0.1"].includes(location.hostname) && origin === location.origin) {
+    const { address } = await api("/api/lan").catch(() => ({}));
+    if (address) origin = `http://${address}:${location.port}`;
+  }
+  $("qr").innerHTML = renderSVG(roomLink(), { border: 2, whiteColor: "#fff1e0", blackColor: "#1f0b3d" });
+}
+
+/** Så många gula och gröna får det bli tillsammans, samma som i src/room-state.ts */
+const HELP_MAX = 4;
+/** Samma former som på brädet: gul cirkel och grön fyrkant */
+const chip = (mark) => el("i", { className: `chip ${mark}` });
+
+/** Admins knapp på varje rad i lobbyn: ska spelaren få hjälp? Samma bebis som i inställningarna. */
+function helpToggle(p) {
+  const button = el("button", { type: "button", className: "help-toggle", onclick: () => send({ type: "help", player: p.id, on: !p.helped }) });
+  button.innerHTML = $("edit-handicap").innerHTML;
+  button.dataset.id = p.id;
+  button.setAttribute("aria-label", `${t("room.handicap")}, ${p.name}`);
+  button.setAttribute("aria-pressed", !!p.helped);
+  return button;
+}
+
+/** Visar vem som är admin */
+function crown() {
+  const node = el("span", { className: "crown", title: t("room.admin") });
+  node.setAttribute("role", "img");
+  node.setAttribute("aria-label", t("room.admin"));
+  node.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26"><path d="M3.5 18.5L2.5 7.5l5.5 4 4-7 4 7 5.5-4-1 11z"/></svg>';
+  return node;
+}
+
+/** Admin ställer in rummet och eventuellt handikapp, sedan väntar alla i lobbyn. Andra ser bara lobbyn. */
+function drawLobby(before, state) {
+  const { settings } = state;
+  const late = state.phase === "playing";
+  const isAdmin = state.admin === state.me.id && !late;
+  const settingUp = isAdmin && step() === "settings";
+  const handicapping = isAdmin && step() === "handicap";
+  if (!before || $("name-form").hidden) screen("lobby");
+  $("setup-step").hidden = !settingUp;
+  $("handicap-step").hidden = !handicapping;
+  $("help-where").hidden = !settings.handicap;
+  $("lobby-step").hidden = settingUp || handicapping;
+  // Den som byter namn just nu har kvar rubriken Profil
+  if ($("name-form").hidden) $("mode-title").textContent = settingUp ? t("room.settings") : handicapping ? t("room.handicap") : t("room.lobby");
+
+  // Steg 1: inställningar
+  // Rum från före handikappet saknar de värdena
+  const values = { ...settings, handicap: !!settings.handicap, helpY: settings.helpY ?? 1, helpG: settings.helpG ?? 0, myLang: state.me.lang };
+  document.querySelectorAll("#lobby .setting").forEach((row) => {
+    const name = row.dataset.setting;
+    if (name === "lang") row.hidden = settings.langMode !== "same";
+    if (name === "myLang") row.hidden = settings.langMode !== "free" || late;
+    const isHelp = name === "helpY" || name === "helpG";
+    if (isHelp) row.hidden = !settings.handicap;
+    const pick = row.querySelector(".pick");
+    if (pick) {
+      const lang = values[name];
+      pick.replaceChildren(flag(lang), langName(lang));
+      pick.setAttribute("aria-label", `${row.firstChild.textContent}: ${langName(lang)}`);
+      return;
+    }
+    row.querySelectorAll("button").forEach((button) => {
+      button.setAttribute("aria-pressed", button.dataset.value === String(values[name]));
+      if (!isHelp) return;
+      const total = Number(button.dataset.value) + values[name === "helpY" ? "helpG" : "helpY"];
+      button.disabled = total < 1 || total > HELP_MAX;
+    });
+  });
+  const friends = state.players.filter((p) => p.id !== state.me.id);
+  $("joined").textContent = friends.length ? t("room.joined", { names: friends.map((p) => p.name).join(", ") }) : "";
+
+  // Steg 2: lobbyn
+  // Admin först, sedan jag själv, sedan de andra i den ordning de kom
+  const place = (p) => (p.id === state.admin ? 0 : p.id === state.me.id ? 1 : 2);
+  // En värd som bara tittar är inte med i listan
+  const ordered = state.players.filter((p) => settings.hostPlays || p.id !== state.admin).sort((a, b) => place(a) - place(b) || a.id - b.id);
+  const choosing = isAdmin && settings.handicap;
+  // Listan ritas om vid varje ändring, så fokus på en bebisknapp måste sättas tillbaka
+  const focused = document.activeElement?.closest(".help-toggle")?.dataset.id;
+  $("players").replaceChildren(...ordered.map((p) => {
+    // `helped` skickas bara till admin, som ser det på knappen, och spelaren själv
+    const notes = [settings.handicap && !choosing && p.helped && t("room.helped"), !p.online && t("room.offline")].filter(Boolean);
+    const content = [avatar(p), el("b", { textContent: p.name }), el("small", { textContent: notes.join(", ") })];
+    if (settings.langMode === "free") content.splice(1, 0, flag(p.lang));
+    if (p.id === state.admin) content.push(crown());
+    if (p.id !== state.me.id) return el("li", { className: p.online ? "" : "away" }, ...content, ...(choosing ? [helpToggle(p)] : []));
+    // Min egen rad är en knapp där jag ändrar namn och figur
+    const button = el("button", { type: "button", onclick: () => goTo("name") }, ...content);
+    button.setAttribute("aria-label", `${[p.name, t("room.you"), ...notes, p.id === state.admin && t("room.admin")].filter(Boolean).join(", ")}. ${t("room.rename")}`);
+    return el("li", { className: "me" }, button, ...(choosing ? [helpToggle(p)] : []));
+  }));
+  if (focused) $("players").querySelector(`.help-toggle[data-id="${focused}"]`)?.focus();
+  const old = before?.phase === "lobby" ? before.settings : settings;
+  const languageChanged = old.langMode !== settings.langMode || (settings.langMode === "same" && old.lang !== settings.lang);
+  const summary = [
+    [languageChanged, ...(settings.langMode === "same" ? [flag(settings.lang), langName(settings.lang)] : [t("room.sumFree")])],
+    [old.rounds !== settings.rounds, t("room.sumRounds", { n: settings.rounds })],
+    [old.minutes !== settings.minutes, t("room.sumMinutes", { n: settings.minutes })],
+  ];
+  if (!settings.hostPlays) summary.push([old.hostPlays, t("room.sumWatch")]);
+  if (settings.handicap) {
+    const chips = el("span", { className: "chips" }, ...["y", "g"].flatMap((mark) => Array.from({ length: values[mark === "y" ? "helpY" : "helpG"] }, () => chip(mark))));
+    chips.setAttribute("role", "img");
+    chips.setAttribute("aria-label", `${t("room.yellow")}: ${values.helpY}, ${t("room.green")}: ${values.helpG}`);
+    summary.push([!old.handicap || old.helpY !== settings.helpY || old.helpG !== settings.helpG, t("room.handicap"), chips]);
+  }
+  $("summary").replaceChildren(...summary.map(([changed, ...content]) => el("li", { className: changed ? "changed" : "" }, ...content)));
+  if (!isAdmin && summary.some(([changed]) => changed)) toast(t("room.changed", { name: settings.hostPlays ? adminName(state) : t("room.host") }));
+
+  const here = friends.filter((p) => p.online).length;
+  const tooFew = here < (settings.hostPlays ? 1 : 2);
+  $("edit-settings").hidden = $("start-box").hidden = !isAdmin;
+  $("start-match").disabled = tooFew;
+  $("start-hint").hidden = !isAdmin || !tooFew;
+  $("start-hint").textContent = here ? t("room.needTwo") : t("room.alone");
+  $("lobby-wait").hidden = isAdmin;
+  $("lobby-wait").classList.toggle("late", late);
+  $("lobby-wait").textContent = !late ? t("room.waitStart", { name: settings.hostPlays ? adminName(state) : t("room.host") })
+    : state.round < settings.rounds ? t("room.late", { n: state.round, max: settings.rounds })
+    : t("room.lateLast");
+}
+
+$("lobby").addEventListener("click", (e) => {
+  const button = e.target.closest(".setting button");
+  if (!button) return;
+  const name = button.closest(".setting").dataset.setting;
+  if (button.classList.contains("pick")) return openWordLang(name);
+  const raw = button.dataset.value;
+  const value = ["rounds", "minutes", "helpY", "helpG"].includes(name) ? Number(raw) : ["hostPlays", "handicap"].includes(name) ? raw === "true" : raw;
+  setSetting(name, value);
+});
+document.querySelectorAll("#lobby .to-lobby").forEach((button) => button.addEventListener("click", () => (create ? create(view.settings) : goTo("lobby"))));
+$("edit-handicap").addEventListener("click", () => goTo("handicap"));
+$("handicap-settings").addEventListener("click", () => goTo("settings"));
+$("edit-settings").addEventListener("click", () => goTo("settings"));
+$("start-match").addEventListener("click", () => send({ type: "start" }));
+$("share-room").addEventListener("click", () => {
+  $("copy-link").textContent = t("room.copyLink");
+  $("share-dialog").showModal();
+});
+$("copy-link").addEventListener("click", async () => {
+  // Svaret visas på knappen, eftersom meddelanden hamnar bakom dialogen
+  try {
+    await copy(roomLink());
+    $("copy-link").textContent = t("room.linkCopied");
+  } catch { $("copy-link").textContent = t("message.shareFail"); }
+});
+$("share-close").addEventListener("click", () => $("share-dialog").close());
+$("share-dialog").addEventListener("click", (e) => e.target === $("share-dialog") && $("share-dialog").close());
+
+// ---------- Match ----------
+
+/** Bokstäver på rätt plats som jag fått från start */
+const given = (state) => state.me.hint?.green ?? "";
+
+/** Raden man skriver på, med hjälpen man fått */
+function startRow(state) {
+  const { done, marks } = mine(state);
+  if (!done && !state.me.watches) drawRow(marks.length, current, undefined, given(state));
+  setActiveRow(done ? null : marks.length);
+}
+
+function drawRound(state) {
+  current = "";
+  sending = false;
+  $("share-dialog").close();
+  screen("play");
+  const { watches } = state.me;
+  $("watch").hidden = $("watch-status").hidden = !watches;
+  $("board").hidden = $("rivals").hidden = watches;
+  $("watch").replaceChildren();
+  if (watches) $("keyboard").hidden = $("waiting").hidden = true;
+  $("mode-title").textContent = t("room.round", { n: state.round, max: state.settings.rounds });
+  drawBoard(state.me.maxGuesses, state.settings.length);
+  const { marks } = mine(state);
+  marks.forEach((row, r) => drawRow(r, state.me.guesses[r], row));
+  tick();                      // före startRow, så att markören inte syns under nedräkningen
+  startRow(state);
+  drawKeyboard(state.me.keyboard);
+  colorKeys({ guesses: state.me.guesses, marks, hint: state.me.hint });
+}
+
+/** Tänder min senaste gissning, om det har kommit en */
+async function drawGuess(before, state) {
+  const [r, me] = [mine(before).marks.length, mine(state)];
+  if (me.marks.length <= r) return;
+  const id = visit;
+  current = "";
+  // Fler än en kan ha kommit om anslutningen varit borta
+  for (let i = r; i < me.marks.length - 1; i++) drawRow(i, state.me.guesses[i], me.marks[i]);
+  const last = me.marks.length - 1;
+  await revealRow(last, state.me.guesses[last], me.marks[last]);
+  if (id !== visit) return;
+  sending = false;
+  startRow(state);
+  colorKeys({ guesses: state.me.guesses, marks: me.marks, hint: state.me.hint });
+  if (me.won) await party();
+  else if (state.phase !== "playing") await wait(900);
+}
+
+/** Tangentbordet, eller varför man väntar */
+function drawTurn(state) {
+  const me = mine(state);
+  $("keyboard").hidden = me.done;
+  $("waiting").hidden = !me.done;
+  if (me.done) $("waiting").textContent = me.won ? t("room.solvedWait") : t("room.lostWait");
+}
+
+function mini(player) {
+  const box = el("div", { className: "mini" });
+  for (let r = 0; r < player.maxGuesses; r++) {
+    const marks = player.marks[r] ?? " ".repeat(view.settings.length);
+    box.append(el("div", {}, ...[...marks].map((mark) => el("i", { className: mark.trim() }))));
+  }
+  box.setAttribute("aria-hidden", "true");
+  return box;
+}
+
+// ---------- Värden tittar ----------
+
+/** Hur nära ordet någon är: den bästa raden, där rätt plats väger mest. Klarat på få gissningar är bäst. */
+function closeness(player) {
+  if (player.won) return 1000 - player.marks.length;
+  const score = (row) => [...row].reduce((sum, mark) => sum + (mark === "g" ? 10 : mark === "y" ? 1 : 0), 0);
+  // Den som gissat utan träff är ändå före den som inte har börjat
+  return player.marks.length ? 0.5 + Math.max(...player.marks.map(score)) : 0;
+}
+
+/** Allas bräden, med den som kommit längst först */
+function drawWatch(state) {
+  const box = $("watch");
+  const players = state.players.filter((p) => p.inRound)
+    .sort((a, b) => closeness(b) - closeness(a) || a.marks.length - b.marks.length || a.id - b.id);
+  const before = new Map([...box.children].map((card) => [card.dataset.id, card.getBoundingClientRect()]));
+  box.replaceChildren(...players.map((p) => {
+    const card = el("figure", { className: `card ${p.won ? "solved" : ""} ${p.online ? "" : "away"}` },
+      el("figcaption", {}, avatar(p), el("span", { textContent: p.name })), mini(p));
+    card.dataset.id = p.id;
+    card.setAttribute("aria-label", `${p.name}, ${p.marks.length}/${p.maxGuesses}`);
+    return card;
+  }));
+  $("watch-status").textContent = t("room.progress", { n: players.filter((p) => p.won).length, total: players.length });
+  fitWatch();
+  if (calm.matches) return;
+  // Låt korten glida till sin nya plats
+  for (const card of box.children) {
+    const [old, now] = [before.get(card.dataset.id), card.getBoundingClientRect()];
+    if (!old || (old.x === now.x && old.y === now.y)) continue;
+    card.animate([{ transform: `translate(${old.x - now.x}px, ${old.y - now.y}px)` }, { transform: "none" }], { duration: 500, easing: "ease-in-out" });
+  }
+}
+
+/** Väljer antal kolumner så att rutorna blir så stora som möjligt och alla får plats */
+function fitWatch() {
+  const box = $("watch");
+  const count = box.children.length;
+  if (box.hidden || !count) return;
+  const [GAP, PAD, HEAD] = [12, 24, 62];
+  const width = box.clientWidth;
+  const height = innerHeight - box.getBoundingClientRect().top - scrollY - 56;
+  const rowsPerBoard = Math.max(...shown.players.map((p) => p.maxGuesses));
+  let best = { cell: 0, columns: 1 };
+  for (let columns = 1; columns <= count; columns++) {
+    const rows = Math.ceil(count / columns);
+    const cell = Math.min(
+      ((width - GAP * (columns - 1)) / columns - PAD) / (shown.settings.length * 1.15),
+      ((height - GAP * (rows - 1)) / rows - HEAD) / (rowsPerBoard * 1.15),
+    );
+    if (cell > best.cell) best = { cell, columns };
+  }
+  box.style.setProperty("--cell", `${Math.max(7, Math.min(90, best.cell))}px`);
+}
+addEventListener("resize", () => shown?.me.watches && fitWatch());
+
+function drawRivals(state) {
+  $("rivals").replaceChildren(...state.players.filter((p) => p.inRound && p.id !== state.me.id).map((p) => {
+    const box = el("figure", { className: `rival ${p.won ? "solved" : ""} ${p.online ? "" : "away"}` }, mini(p), el("figcaption", {}, avatar(p), el("span", { textContent: p.name })));
+    box.setAttribute("aria-label", `${p.name}, ${p.marks.length}/${p.maxGuesses}`);
+    return box;
+  }));
+}
+
+export function press(key) {
+  if (shown?.phase !== "playing" || drawing || sending || now() < shown.startsAt) return;
+  const me = mine(shown);
+  if (!me.inRound || me.done) return;
+  const { length } = shown.settings;
+  if (key === "Enter") {
+    if (current.length < length) {
+      toast(t("message.short"));
+      return shakeRow(me.marks.length);
+    }
+    sending = send({ type: "guess", word: current, round: shown.round });
+    return;
+  }
+  if (key === "Backspace") current = current.slice(0, -1);
+  else current = typeLetter(current, key, shown.me, length);
+  drawRow(me.marks.length, current, undefined, given(shown));
+}
+
+function tick() {
+  const before = shown?.phase === "playing" ? shown.startsAt - now() : 0;
+  const started = !$("count").hidden && before <= 0;
+  $("count").hidden = before <= 0;
+  if (shown?.phase !== "playing") return;
+  if (started && mine(shown).inRound) startRow(shown);   // nu ska markören synas
+  if (before > 0) {
+    const text = String(Math.min(3, Math.ceil(before / 1000)));
+    if ($("count").textContent !== text) $("count").textContent = text;
+  }
+  const { inRound, done } = mine(shown);
+  const left = Math.max(0, Math.min(shown.me.endsAt - now(), shown.settings.minutes * 60_000));
+  const seconds = Math.ceil(left / 1000);
+  $("timer").hidden = !inRound && !shown.me.watches;
+  $("timer").textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  $("timer").classList.toggle("low", seconds <= 20);
+  // Den som redan är klar behöver ingen varning
+  $("timer").classList.toggle("alarm", seconds <= 10 && (shown.me.watches || !done));
+}
+setInterval(tick, 200);
+
+// ---------- Resultat ----------
+
+function drawStandings(state) {
+  screen("standings");
+  $("count").hidden = true;
+  const finished = state.phase === "finished";
+  const isAdmin = state.admin === state.me.id;
+  const watcher = state.settings.hostPlays ? null : state.admin;
+  const ranked = state.players.filter((p) => p.id !== watcher).sort((a, b) => b.score - a.score || a.id - b.id);
+  const best = ranked[0]?.score ?? 0;
+  const winners = best > 0 ? ranked.filter((p) => p.score === best) : [];
+
+  $("mode-title").textContent = t("room.title", { code });
+  $("standings-title").textContent = !finished ? t("room.round", { n: state.round, max: state.settings.rounds })
+    : ranked.length <= 1 ? t("room.over")
+    : winners.length !== 1 ? t("room.draw")
+    : winners[0].id === state.me.id ? t("room.youWon") : t("room.wonBy", { name: winners[0].name });
+
+  const answers = Object.entries(state.answers);
+  $("standings-words").replaceChildren(...(answers.length === 1
+    ? [t("result.answer", { word: answers[0][1] })]
+    : [answers.map(([lang, word]) => `${langName(lang)}: ”${word}”`).join("\n")]));
+
+  $("scores").replaceChildren(...ranked.map((p) => {
+    const row = el("li", { className: winners.includes(p) ? "top" : "" },
+      avatar(p),
+      mini(p),
+      el("b", { textContent: p.id === state.me.id ? `${p.name} (${t("room.you")})` : p.name }),
+      el("span", { textContent: `+${p.points}` }),
+      el("strong", { textContent: p.score }));
+    const how = !p.inRound ? t("room.satOut") : p.won ? t("room.solvedIn", { n: p.marks.length }) : t("room.notSolved");
+    row.setAttribute("aria-label", `${p.name}, ${how}, ${t("room.points", { n: p.score })}`);
+    return row;
+  }));
+
+  $("continue").hidden = !isAdmin;
+  $("continue").textContent = finished ? t("room.again") : t("room.next");
+  // Samma pil som på "Till lobbyn" i inställningarna
+  if (!finished) $("continue").append($("to-lobby").querySelector("svg").cloneNode(true));
+  $("standings-wait").hidden = isAdmin;
+  $("standings-wait").textContent = state.settings.hostPlays ? t("room.waitNext", { name: adminName(state) }) : t("room.waitHost");
+}
+$("continue").addEventListener("click", () => send({ type: shown.phase === "finished" ? "lobby" : "start" }));

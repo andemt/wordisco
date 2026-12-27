@@ -1,0 +1,209 @@
+# Funktioner
+
+Rader märkta **Förslag** är inte bestämda.
+
+| Funktion | Version |
+|---|---|
+| Dagens ord, ensam | **Byggt** |
+| Slumpa nytt, ensam | **Byggt** |
+| Rum, lobby och livebräden | **Byggt** |
+| Svenska, engelska, norska, franska och spanska, samma eller olika språk | **Byggt** |
+| 5 bokstäver | **Byggt** |
+| Profil och konto med statistik | **Byggt** |
+| 3 och 4 bokstäver | 2 |
+| Handikapp | **Byggt** |
+
+Versionsindelningen är ett förslag.
+
+## Startsidan
+
+- Loggan, språket och profilen ligger på en mörkare topp, med en underkant av staplar som i en equalizer. Samma topp, med lägre staplar, finns överst i spelet, i rummets alla steg och på resultatet.
+- Under loggan, längst till vänster, visar en knapp med flagga vilket språk som gäller. Den öppnar en låda där man byter.
+- Valet gäller både orden och alla texter i spelet. Första gången används språket i adressen, annars webbläsarens om vi har det, annars engelska. Se [Adresser](#adresser).
+- Språket väljs här, aldrig inne i spelet.
+- Längst till höger finns profilknappen, som visar min figur. Se [Profil och konto](#profil-och-konto).
+- **Disco** är spel med andra: knapparna **Skapa** och **Gå med** ligger bredvid varandra. Gå med öppnar en låda där man skriver rumskoden, på samma sätt som språkväljaren. På pekskärm skrivs koden med spelets eget tangentbord, alltid engelskt och med siffror. I, L och O är avstängda eftersom de aldrig finns i en kod. Knappen **Gå in** ligger i en sidfot som är kvar längst ner, med ett hus till vänster som stänger lådan. Finns inte rummet står det i lådan, så att man kan rätta koden direkt.
+- **Solo** är spel för en: **Dagens ord** och **Slumpa nytt**.
+
+## Adresser
+
+Språket står först i alla adresser, som i Sauna Master: `/sv/profile`, `/en/daily`.
+
+| Adress | Visar |
+|---|---|
+| `/sv` | Startsidan |
+| `/sv/daily`, `/sv/random` | Dagens ord, Slumpa nytt |
+| `/sv/K7PX` | Rummet med den koden |
+| `/sv/create` | Namn och inställningar innan ett rum skapas |
+| `/sv/join`, `/sv/language` | Lådorna Gå med och Språk |
+| `/sv/profile`, `/sv/login`, `/sv/signup` | Lådan med profilen, Logga in och Skapa konto |
+
+- Laddar man om sidan är man kvar, även i en låda. Den är då framme direkt, utan att glida upp. Det man hunnit skriva i fälten försvinner.
+- Bakåtknappen stänger lådan, eller går från Logga in till profilen. Den som redan är inloggad kommer från `/login` och `/signup` till profilen.
+- **Språket man själv har valt går före språket i en länk.** Adressen skrivs om efter det. Länkens språk gäller bara den som inte har valt, och sparas inte.
+- En adress utan språk får det när sidan öppnas: `/daily` blir `/sv/daily`.
+- `/se` leder till `/sv`, och `/gb` och `/us` till `/en`, `/nb` och `/nn` till `/no` och `/mx` till `/es`. Språk vi inte har, till exempel `/fi`, leder till `/en`.
+- Delar man en länk är texten i förhandsvisningen på adressens språk, och på engelska om språk saknas. Texten är densamma för alla sidor och finns under `share` i språkfilerna.
+- Rummets länk och QR-kod har språket som den som delar använder.
+
+**Nytt språk:** lägg till det i `public/site.js`, `src/languages.ts`, `src/words.ts`, `src/pages.ts` och språklådan i `public/index.html`. Det behöver också en textfil i `public/i18n/`, en flagga i `public/flags/` och två ordlistor i `src/words/`, med källan i `src/words/LICENSES.md`.
+
+**Ny vy:** lägg till den i `public/site.js`, som både webbläsaren och servern läser. Den behöver också visas i `show` i `public/app.js`. `pnpm test` säger till om en vy kan förväxlas med ett språk eller en rumskod.
+
+## Profil och konto
+
+- Alla har en profil med namn, figur och färg. Första gången slumpas figuren. Utan konto sparas profilen i webbläsaren.
+- Ett konto har:
+  - **användarnamn:** 3–16 tecken, a–z och siffror. Används bara för att logga in och visas aldrig för andra.
+  - **namn som andra ser:** högst 14 tecken. Det får inte vara samma som användarnamnet.
+  - **pinkod:** 4 siffror. De enklaste, som 1234 och 0000, går inte att välja. Den skrivs i fyra rutor, och markören hoppar vidare till nästa. Siffran syns i knappt en sekund och blir sedan en stjärna.
+  - figur, färg och statistik.
+- Ändrar man namn eller figur i ett rum ändras det också på kontot.
+- Fem fel pinkoder i rad låser inloggningen i en kvart. Fortsätter det blir det dubbelt så länge varje gång, högst ett dygn. Rätt kod nollställer räkningen. Den som redan är inloggad märker inget.
+- Utan konto visar en ruta i profilen varför man kan skaffa ett. På mobil försvinner den efter 6 sekunder och kommer tillbaka nästa gång lådan öppnas. Stänger man den med krysset visas den inte igen i den webbläsaren, förrän någon loggar ut.
+- När man är inloggad står användarnamnet, med en ikon framför, till höger i profilens rubrik. Det tar högst 40 % av bredden och kortas annars av med tre punkter.
+- Logga in och Skapa konto har samma sidfot, som ligger kvar längst ner: en pil för Tillbaka till vänster, och knappen som går vidare.
+- På mobil står P, I och N i pinkodens tre första rutor i Logga in, tills man skriver. På dator står etiketten ovanför.
+- I Skapa konto är autofyll avstängt i alla fält. I Logga in får webbläsaren och lösenordshanterare fylla i.
+- Man är inloggad i ett år. Logga ut är knappen med en dörr, till vänster om Spara i profilens sidfot. När man loggar ut nollställs profilen i webbläsaren, så att nästa person kan börja om. En inforuta under profilknappen säger att man är utloggad och försvinner efter 4 sekunder.
+- På mobil är Skapa konto tre steg: användarnamn, publikt namn och pinkod. Rubriken visar vilket steg man är på, till exempel 1/3. Tillbaka, både pilen och webbläsarens knapp, går ett steg i taget, och det man har skrivit är kvar. Är användarnamnet upptaget märks det först när man skapar kontot, och då kommer man tillbaka till det steget. Laddar man om sidan börjar man om. På dator syns alla fält samtidigt.
+- På pekskärm, och i fönster smalare än 600 px, skriver man med spelets eget tangentbord, på samma sätt som rumskoden. Ett vanligt tangentbord fungerar också. Koden finns i `public/fields.js`.
+- **Förslag:** byta pinkod, radera konto och återställa en glömd pinkod. Inget av det går i dag.
+
+### Statistik
+
+- Spelade, vunna och i rad, för **Disco**, **Dagens ord** och **Slumpa nytt**. Solo räknas per språk. I profilen syns bara det man har spelat.
+- Solo-statistiken man redan har i webbläsaren följer med när man **skapar** ett konto. Loggar man in på ett konto som redan finns gäller kontots statistik.
+- En discomatch räknas när sista rundan är slut, för den som var med i den. Oavgjort är ingen vinst, och en match utan motståndare räknas inte. Utan konto sparas ingen discostatistik.
+- Samma dagens ord räknas bara en gång per konto, även om man spelar det på två enheter.
+
+## Slumpa nytt
+
+- Spela hur många ord man vill, med samma regler som dagens ord.
+- Inget ord upprepas för samma spelare och språk förrän alla lösningsord har varit med.
+- Orden kommer ur samma lista som dagens ord, så ett slumpat ord kan också dyka upp som dagens.
+- Har egen statistik, skild från dagens ord.
+
+## Dagens ord
+
+- Alla får samma ord samma dag. Varje språk har sitt eget ord, och man kan spela alla.
+- Startsidan visar hur det har gått i dag på det valda språket.
+- 5 bokstäver och 6 gissningar.
+- Nytt ord vid midnatt, spelarens lokala tid. Servern godtar bara datum som är "i dag" någonstans på jorden.
+- Fyrkant = rätt plats, cirkel = finns i ordet. Formen gör att det går att spela även om man har svårt att skilja färgerna åt.
+- Pågående spel sparas i webbläsaren, per språk, och följer inte med till en annan enhet. Statistiken gör det om man har ett konto.
+- Resultatet kan delas utan att avslöja ordet.
+
+## Multiplayer
+
+1. En spelare skapar ett rum och blir **admin**. Har man inget namn får man skriva det först. Rummet skapas när admin går från inställningarna till lobbyn första gången, så att det inte blir ett rum av varje försök.
+2. Admin delar länken, QR-koden eller rumskoden på fyra tecken. Kompisarna skriver ett namn och är inne. Konto behövs inte. Högst 10 spelare, eller 50 när värden tittar.
+3. Alla samlas i **lobbyn** och ser vilka som är med.
+4. Admin startar, och alla spelar samtidigt mot samma ord.
+5. Alla ser varandras bräden live, men bara färgerna.
+
+### Inställningar och lobby
+
+- Admin börjar på sidan **Inställningar** och går sedan vidare till **lobbyn**. Kompisarna kommer direkt till lobbyn.
+- Rumskoden och en dela-knapp finns i lobbyn, och i inställningarna när rummet är skapat. Dela-knappen öppnar en dialog med QR-kod och en knapp som kopierar länken.
+- I lobbyn ser alla vilka som är med och vilka inställningar som gäller. Admin kan gå tillbaka och ändra dem.
+- Admin kan starta när minst en kompis är inne.
+- Knapparna i Inställningar, Handikapp och lobbyn ligger alltid kvar längst ner på skärmen. Sidfoten får en skugga uppåt när det finns mer att scrolla fram under den. Det gäller alla sidfötter, även i lådorna.
+- Tillbaka, både pilen och webbläsarens knapp, går ett steg i taget: Byt namn → Lobby → Inställningar → startsidan. Har man varit i Handikapp är den ett eget steg. Under en match finns inga steg. Där man skriver sitt namn ligger knappen i sidfoten: ett hus när man är på väg in i rummet, och en pil när man byter namn i lobbyn.
+- **Att lämna:** innan man lämnar rummet kommer en fråga.
+  - En spelare väljer mellan att gå ur och att stanna kvar.
+  - Admin kan stänga rummet för alla, eller lämna och låta den som varit med längst ta över.
+  - Stängs rummet får alla veta vem som stängde, och rummet raderas.
+  - Den som bara stänger fliken eller tappar nätet behåller sin plats och kan komma tillbaka.
+
+- Bara admin kan ändra inställningarna, men **alla ser ändringarna direkt**.
+- Servern skickar lobbyns hela läge vid varje ändring. Då visar alla skärmar samma sak, även för den som kommer in sent.
+- Inställningar: språk, antal rundor (1, 3 eller 5) och tid per runda (2, 3 eller 5 minuter). De går bara att ändra i lobbyn. Spelspråket väljs i en låda, eftersom språken är för många för en rad.
+- Det man väljer sparas i webbläsaren, och nästa rum man skapar börjar med samma inställningar. Spelspråk som man aldrig har valt följer startsidans språk.
+- Tappar admin anslutningen sker det efter 30 sekunder.
+- Den som tappar anslutningen eller laddar om sidan kommer tillbaka till samma bräde.
+- Ett rum raderas när ingen har använt det på ett dygn.
+- **Förslag:** en "Redo"-knapp för varje spelare. Nu startar admin när alla syns i listan.
+
+### Värden tittar
+
+För konferenser och klassrum: värden startar spelet från scenen och låter gästerna spela.
+
+- Admin väljer **Värden: Spelar** eller **Tittar** i inställningarna.
+- En värd som tittar ser allas bräden på en gång, bara färgerna. Den som kommit längst visas först, och den som klarat ordet får grön bakgrund. Vyn anpassar sig efter skärmen.
+- Värden syns varken i spelarlistan i lobbyn eller i resultatlistan.
+- Det behövs minst två spelare utöver värden för att starta.
+- Upp till 50 är med i rummet, mot annars 10. Då ser spelarna bara sitt eget bräde under rundan.
+- Tappar värden anslutningen dröjer det 3 minuter innan någon annan tar över. Den som tar över spelar vidare.
+
+### Figur och färg
+
+- Där man skriver sitt namn väljer man också figur: skelett, spöke, enhörning, hund, pingvin, bil, gurka eller dinosaurie. Bakgrunden har sex färger.
+- Den som är inloggad kan också välja viking, utomjording, hjärta eller den svenska hastighetsskylten med 110. De syns i väljaren både i profilen och i lobbyn, och alla i rummet ser dem. Servern godtar dem bara med konto. Loggas man ut slumpas en av de vanliga figurerna.
+- Man kan ändra sig i lobbyn genom att trycka på sin egen rad, som har en ram runt. Det är samma namn och figur som i [profilen](#profil-och-konto).
+- Figuren syns i lobbyn, vid motståndarnas bräden och i resultatet. Flera kan ha samma.
+- En ny figur läggs till i `public/avatars.js`, i `src/room-state.ts` och i språkfilerna. Är den bara för inloggade ska den också stå i `ACCOUNT_AVATARS` i båda filerna, i stället för i `AVATARS` på servern.
+
+### Matchen
+
+- 3 rundor om admin inte väljer något annat.
+- Nedräkning 3-2-1, sedan börjar tiden för alla samtidigt.
+- Klockan blir gul när 20 sekunder är kvar. De sista 10 blir den rosa och ringer: den skakar till varje sekund och ringar sprids runt den. Den som redan är klar får ingen sådan varning, men en värd som tittar ser den.
+- **Poäng:** 60 för rätt på första gissningen, 50 på andra och så vidare ner till 10 på sjätte. Högst 5 poäng till för snabbhet. Inget klarat ord ger 0.
+- Rundan är slut när alla är klara eller tiden är ute. Den som varit borta i 30 sekunder väntar vi inte på.
+- Ordet och poängen visas först när rundan är slut. Admin startar nästa.
+- Den som kommer in mitt i en runda hamnar i lobbyn. Där står att spelet pågår, och hen är med från nästa runda. Är det sista rundan är hen med i nästa spel.
+- Inget ord upprepas i samma rum.
+
+## Språk
+
+Admin väljer ett av två lägen:
+
+- **Samma språk:** alla spelar på samma språk och får samma ord.
+- **Valfritt språk:** var och en väljer sitt språk. Alla med samma språk får samma ord.
+- Språket i ett rum gäller bara orden och tangentbordet. Texterna följer alltid det man har valt på startsidan, och det valet ändras aldrig av rummet.
+
+### Bokstäver per språk
+
+Räknas bokstaven som en egen bokstav i språket får den en egen tangent. Annars förenklas den.
+
+| Språk | Egna tangenter | Förenklas |
+|---|---|---|
+| Svenska | Å Ä Ö | É → E |
+| Engelska | – | – |
+| Norska (bokmål) | Å Ø Æ | É È Ê → E, Ó Ò Ô → O, À → A, Ü → U, Ä → Æ, Ö → Ø |
+| Franska | – | Alla accenter bort, Ç → C, Œ → OE, Æ → AE |
+| Spanska | Ñ | Á É Í Ó Ú Ü → A E I O U U |
+
+Ordlängden räknas efter förenklingen. När rundan är slut visas ordet rättstavat: man gissar `ELEVE` och ser "élève". Blir två vanliga ord samma visas båda, till exempel "pêche, péché". Skriver man É på ett vanligt tangentbord blir det E på brädet.
+
+Tangenterna ligger som på ett vanligt tangentbord i landet, så franskan har AZERTY.
+
+## 3–5 bokstäver
+
+- Admin väljer 3, 4 eller 5 bokstäver, och alla i rummet får samma längd.
+- Varje längd har egna ordlistor per språk.
+- Kortare är inte alltid lättare. Engelskans `_AT` har många möjliga svar. **Förslag:** fler gissningar vid 3 bokstäver.
+
+## Handikapp
+
+Gör att till exempel ett yngre barn kan spela på riktigt mot vuxna.
+
+- Admin öppnar vyn **Handikapp** med bebisknappen i inställningarna. Högst upp slår man på och av det. Valen sparas även när det är av.
+- **Alla som får hjälp får samma hjälp:** 0–3 gula och 0–3 gröna bokstäver, minst 1 och högst 4 tillsammans.
+  - **Gula:** bokstäver som finns i ordet. De är gula på tangentbordet från start, utan plats. De är alltid andra bokstäver än de gröna, och en bokstav som finns flera gånger visas en gång. Ord som MAMMA kan därför ge färre.
+  - **Gröna:** bokstäver på rätt plats. De syns svagt på raden man fyller i och är gröna på tangentbordet. Man skriver ändå hela ordet själv och kan prova något annat.
+- Vilka som får hjälpen väljer admin i lobbyn, med en bebisknapp på varje spelares rad. Knapparna syns bara för admin och bara när handikapp är på. Valen ligger kvar till nästa match.
+- Servern slumpar nya bokstäver varje runda och skickar dem bara till dem som får hjälp. Alla med samma ord får samma bokstäver.
+- Hjälpen ger inget poängavdrag.
+- I lobbyn ser alla att handikapp är på och hur mycket. Vem som får hjälp ser bara admin och spelaren själv.
+- **Förslag:** alla ser vem som har hjälp, till exempel med en symbol vid namnet.
+- **Förslag:** en spelare kan be admin om hjälp i lobbyn.
+- **Förslag:** högst 1 bokstav vid 3-bokstavsord, 2 vid 4 och 3 vid 5.
+- **Förslag:** andra sorters hjälp, som extra gissningar, längre tid eller en lista med lätta barnord.
+
+## Tema
+
+Brädet är ett dansgolv som börjar blinka när man löser ordet.
+
+**Förslag:** i multiplayer är admin DJ och vinnaren får discokulan.

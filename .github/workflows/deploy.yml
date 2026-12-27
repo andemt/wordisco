@@ -1,0 +1,43 @@
+name: Publicera till Cloudflare
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# En publicering i taget. En påbörjad publicering avbryts inte.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # Publicerar bara från main, även när den startas för hand.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Hämta koden
+        uses: actions/checkout@v7
+
+      # Versionen läses från packageManager i package.json.
+      - name: Installera pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Installera Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Installera paket
+        run: pnpm install --frozen-lockfile
+
+      - name: Publicera
+        run: pnpm exec cf deploy
+        env:
+          CF_SEND_TELEMETRY: "false"
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

@@ -1,0 +1,42 @@
+# Instruktioner
+
+För alla som arbetar i projektet, både människor och AI-assistenter. Läs [docs/features.md](docs/features.md) och [docs/decisions.md](docs/decisions.md) innan du bygger något nytt.
+
+## Arbetssätt
+
+- Använd **pnpm**, aldrig npm eller yarn. Se [docs/git-and-pnpm.md](docs/git-and-pnpm.md).
+- En push till `main` ska publicera spelet. Kör `pnpm test` och prova lokalt med `pnpm dev` först.
+- Lägg aldrig hemligheter i koden. De ligger i GitHub, se [docs/hosting.md](docs/hosting.md).
+- Gör bara designfiler (skisser, mockuper, förhandsbilder och liknande) när Andreas ber om det. Ändra annars direkt i koden.
+- Andreas testar allt grafiskt själv. AI-assistenter ska inte testa utseendet i webbläsare eller ta skärmbilder om han inte ber om det. Kör `pnpm test` när logiken har ändrats, och berätta kort vad han bör titta på.
+- Ändras ett beslut? Uppdatera [docs/decisions.md](docs/decisions.md) i samma commit.
+
+## Regler för koden
+
+### Servern bestämmer
+
+- Lösningsordet får inte skickas till webbläsaren förrän rundan är slut.
+- Listan med lösningsord får aldrig ligga i `public/`.
+- Rättning, klocka och poäng sköts på servern.
+- Motståndare får bara se **färgerna** på en gissning, inte bokstäverna.
+- Användarnamn och konto-id får aldrig skickas till andra spelare. De ser bara det publika namnet.
+- Servern kontrollerar att ändringar av rummets inställningar kommer från admin. Det räcker inte att dölja knapparna.
+
+### Språk
+
+- Regler för bokstäver är **per språk**. Använd inte en generell funktion som tar bort alla accenter: då blir svenskans Å och Ä till A.
+- Valet på startsidan byter både spelspråk och alla texter. I koden är de ändå två olika saker (`lang` i `public/app.js` och `setTextLang` i `public/i18n.js`).
+- Skriv aldrig spelartexter direkt i koden. De ligger i `public/i18n/<språk>.json`, med samma nycklar i alla språk. `pnpm test` kontrollerar det.
+- Spelspråk och andra inställningar väljs före spelet (startsidan eller lobbyn), aldrig medan man spelar.
+- Språket står först i alla adresser. Byt vy med `go`, `replace`, `stepBack` och `goHome` i `public/route.js`, aldrig direkt med `history`. Undantaget är rummets egna steg i `public/room.js`. Se [docs/features.md](docs/features.md#adresser).
+
+### Bygg för det som kommer
+
+- Ordlängden är en inställning i rummet. Skriv inte in siffran 5 i koden.
+- Hjälp, antal gissningar och tid sparas per spelare.
+- Ordkontroll går genom en enda funktion (`isValidWord` i `src/words.ts`), så att vi kan byta från filer till databas utan att röra resten.
+
+### Håll oss inom gratisnivån
+
+- Använd Cloudflares WebSocket Hibernation API, så att rummen kan vila mellan gissningarna.
+- Skicka inte varje tangenttryck till servern, bara färdiga gissningar.

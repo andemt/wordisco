@@ -1,0 +1,47 @@
+# Wordisco
+
+Ett ordspel i samma anda som Wordle och Ordel, där man tävlar live mot sina kompisar. Man skapar ett rum, delar länken, samlas i lobbyn och ser varandras bräden fyllas i medan man spelar.
+
+**Status:** dagens ord och slumpade ord ensam, och rum där man tävlar live mot kompisar. Den som vill kan skaffa konto med profil och statistik. På svenska, engelska, norska, franska och spanska.
+
+## Kom igång
+
+Du behöver Node 24 och pnpm.
+
+```sh
+pnpm install
+pnpm dev
+```
+
+Öppna sedan <http://localhost:8787>. Kör testerna med `pnpm test`.
+
+Från mobilen på samma wifi: `http://<datorns adress>:8787`. På Mac får du adressen med `ipconfig getifaddr en0`. Servern är öppen för alla på nätverket medan den är igång.
+
+**Testa ett rum själv:** ett vanligt fönster och ett privat blir två spelare. Två vanliga flikar räknas som samma spelare. QR-koden i rummet leder alltid till datorns adress på wifi, även om du har spelet öppet på `localhost`. Byter du nätverk behöver du starta om `pnpm dev`.
+
+**Testa med många spelare:** med `pnpm dev` finns en testpanel på datorn, bakom roboten högst upp till höger. Där lägger du till låtsasspelare i rummet du är i. De får slumpat namn och utseende, och kan gissa själva eller när du säger till. Panelen finns inte på mobilen eller i det publicerade spelet. Koden finns i `src/dev.ts` och `src/dev-panel.html`.
+
+## Dokumentation
+
+| Dokument | Innehåll |
+|---|---|
+| [INSTRUCTIONS.md](INSTRUCTIONS.md) | Så arbetar vi i projektet, och regler koden ska följa |
+| [docs/features.md](docs/features.md) | Funktioner: multiplayer, språk, 3–5 bokstäver, handikapp |
+| [docs/decisions.md](docs/decisions.md) | Beslut och varför, bland annat textfiler i stället för databas |
+| [docs/hosting.md](docs/hosting.md) | Cloudflare, gratisgränser och publicering |
+| [docs/domain.md](docs/domain.md) | Namnet och domänen |
+| [docs/git-and-pnpm.md](docs/git-and-pnpm.md) | Git-flöde, GitHub Actions och pnpm |
+
+## Mappar
+
+```
+public/          Det som skickas till webbläsaren
+public/i18n/     Spelets texter, en fil per språk
+src/             Servern (Cloudflare Worker)
+src/words/       Ordlistor och deras licenser
+test/            Tester
+docs/            Dokumentation
+
+cloudflare.config.ts   Inställningar för Cloudflare
+wrangler.config.ts     Bygge och lokal server
+```

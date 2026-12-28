@@ -2,11 +2,11 @@
 
 import { charBoxes, fieldKeyboard } from "/fields.js";
 import { description, langName, loadTexts, setLabel, setTextLang, t } from "/i18n.js";
-import { drawButton, openDrawer as openProfile, refresh, saveSolo, soloStats } from "/profile.js";
+import { closeProfile, drawButton, leaveProfile, openDrawer as openProfile, refresh, saveSolo, soloStats, unsavedProfile } from "/profile.js";
 import * as room from "/room.js";
 import { go, goHome, onRoute, replace, route, syncAddress } from "/route.js";
 import { codeFrom, langFrom, LANGS, splitPath, withLang } from "/site.js";
-import { $, api, colorKeys, drawBoard, drawKeyboard, drawRow, el, party, revealRow, setActiveRow, shakeRow, shareText, store, toast, typeLetter } from "/ui.js";
+import { $, api, colorKeys, drawBoard, drawKeyboard, drawRow, el, flag, party, revealRow, setActiveRow, shakeRow, store, toast, typeLetter } from "/ui.js";
 
 // Spelspråket. Texterna följer med när man byter, se chooseLang. Det man själv har valt går före
 // språket i adressen, som går före webbläsarens.
@@ -14,11 +14,12 @@ let lang = store.get("lang");
 if (!LANGS.includes(lang)) lang = splitPath(location.pathname).lang ?? langFrom(navigator.language);
 const loadedLang = lang;       // språket när sidan laddades, se show()
 
+let keepResult = true;         // laddar man om sidan ser man resultatet i Slumpa igen, annars börjar ett nytt ord
 let mode = null;               // null = startsidan, annars "daily", "random", "create" eller "room"
 let date, info, game;          // info kommer från servern, game sparas i webbläsaren
 let current = "";
 let busy = true;
-let restoring = false;         // på väg tillbaka in i rummet, se show()
+let restoring = false;         // på väg tillbaka till vyn man var i, se show()
 let creating = false;          // ett rum håller på att skapas
 let loadId = 0;                // gör att svar för ett spel man lämnat ignoreras
 
@@ -50,10 +51,19 @@ const DRAWERS = {
 };
 
 /** Visar vyn som adressen står på, se route.js */
-function show() {
+function show(event) {
   syncAddress();
   const { path, code } = route();
   if (restoring) return void (restoring = false);
+  // Webbläsarens knappar har redan bytt vy. Gå tillbaka och fråga först om det finns osparade ändringar.
+  const leave = unsavedProfile() ? leaveProfile : room.unsavedName() ? room.leaveName : null;
+  if (event?.type === "popstate" && leave) {
+    restoring = true;
+    // Bara Logga in och Skapa konto kan ligga framåt i historiken
+    const ahead = path === "/login" || path === "/signup";
+    history.go(ahead ? -1 : 1);
+    return leave(() => history.go(ahead ? 1 : -1));
+  }
   // Webbläsarens bakåtknapp har redan lämnat rummet. Gå tillbaka dit och fråga först.
   if (!code && room.needsConfirm()) {
     restoring = true;
@@ -69,8 +79,14 @@ function show() {
   room.exit();
   $("start").hidden = !!mode;
   $("game").hidden = !mode;
-  $("ask-hint").hidden = true;   // visas av showEnd när ordet är hämtat
-  if (mode === "daily" || mode === "random") return void load();
+  document.body.classList.toggle("daily", mode === "daily"); // huset ligger till höger på liggande mobil, se style.css
+  drawMenu(mode === "random");
+  const solo = mode === "daily" || mode === "random";
+  $("mode-flag").hidden = !solo;
+  if (solo) $("mode-flag").replaceChildren(flag(lang));
+  $("ask-hint").hidden = $("restart").hidden = $("next").hidden = true;   // visas av showEnd när ordet är hämtat
+  if (solo) return void load();
+  keepResult = false;
   loadId++;                    // avbryt det som pågår i spelet
   busy = true;
   info = game = undefined;
@@ -102,6 +118,9 @@ function drawStart() {
 
 /** Pilen uppe till vänster, och knappen i sidfoten där man skriver sitt namn, gör samma sak som webbläsarens bakåtknapp: ett steg i taget */
 function goBack() {
+  room.leaveName(stepAway);
+}
+function stepAway() {
   if (mode === "room" && room.canStepBack()) history.back();
   else if (room.needsConfirm()) room.askBack();
   else goHome();
@@ -123,7 +142,8 @@ async function load() {
   }
   game = store.get(gameKey());
   if (mode === "daily") game ??= newGame();
-  else if (!game || game.over) store.set(gameKey(), game = newRandom(game));
+  else if (!game || (game.over && !keepResult)) store.set(gameKey(), game = newRandom(game));
+  keepResult = false;
   drawBoard(info.maxGuesses, info.length);
   for (let r = 0; r <= game.guesses.length && r < info.maxGuesses; r++) drawRow(r, game.guesses[r], game.marks[r]);
   setActiveRow(game.over ? null : game.guesses.length);
@@ -144,7 +164,7 @@ function showLoadError() {
 }
 
 function press(key) {
-  if (!mode || busy || game.over || $("hint-drawer").open) return;
+  if (!mode || busy || game.over || $("hint-drawer").open || $("restart-drawer").open) return;
   if (key === "Enter") return submit();
   if (key === "Backspace") current = current.slice(0, -1);
   else current = typeLetter(current, key, info, info.length);
@@ -223,8 +243,29 @@ async function getHint() {
   busy = false;
 }
 
+/** Börja ny i Slumpa: hoppar över ordet utan att räkna det */
+function restart() {
+  $("restart-drawer").close();
+  if (busy || mode !== "random" || game.over) return;
+  store.set(gameKey(), newRandom(game));
+  load();
+}
+
+/** Menyn i Slumpa på liggande mobil, se body.menu i style.css. När ordet är klart ligger huset och play-knappen framme i stället. */
+function drawMenu(inMenu) {
+  closeMenu();
+  document.body.classList.toggle("menu", inMenu);
+}
+function closeMenu() {
+  $("menu-toggle").setAttribute("aria-expanded", "false");
+  $("menu-toggle").blur();     // annars öppnar Enter menyn i stället för att gissa
+}
+
 function showEnd(focus = false) {
-  $("ask-hint").hidden = mode !== "random" || game.over;
+  drawMenu(mode === "random" && !game.over);
+  $("ask-hint").hidden = $("restart").hidden = mode !== "random" || game.over;
+  $("next").hidden = mode !== "random" || !game.over;
+  $("restart").disabled = !game.guesses.length;   // ordet är redan nytt
   $("result").hidden = !game.over;
   $("keyboard").hidden = game.over;
   $("legend").hidden = game.over;
@@ -236,22 +277,9 @@ function showEnd(focus = false) {
   const stats = soloStats(mode, lang);
   $("stats").replaceChildren(...["played", "won", "streak"].map((name) =>
     el("div", {}, el("dt", { textContent: t(`result.${name}`) }), el("dd", { textContent: stats[name] }))));
-  $("next").hidden = mode !== "random";
-  $("done").hidden = mode === "random";
-  $("share").className = mode === "daily" ? "primary" : "secondary";
   $("countdown").hidden = mode !== "daily";
   tick();
   if (focus) $("result-title").focus({ preventScroll: true });
-}
-
-function share() {
-  const symbols = { g: "🟩", y: "🟡", x: "⬛" };
-  const score = game.won ? game.guesses.length : "X";
-  return shareText([
-    `Wordisco ${lang.toUpperCase()}${game.number ? ` #${game.number}` : ""} ${score}/${info.maxGuesses}`,
-    ...game.marks.map((row) => [...row].map((m) => symbols[m]).join("")),
-    location.origin + withLang(lang, "/"),
-  ].join("\n"), t("message.copied"));
 }
 
 function tick() {
@@ -322,8 +350,9 @@ $("drawer").addEventListener("click", (e) => {
 document.querySelectorAll(".drawer").forEach((drawer) => {
   // Ett tryck på den mörka ytan utanför träffar själva dialogen
   drawer.addEventListener("click", (e) => {
+    if (drawer.id === "podium") return;   // där ger hela skärmen konfetti, se room.js
     const box = drawer.getBoundingClientRect();
-    if (e.target === drawer && (e.clientY < box.top || e.clientX < box.left || e.clientX > box.right)) drawer.close();
+    if (e.target === drawer && (e.clientY < box.top || e.clientX < box.left || e.clientX > box.right)) drawer.id === "profile-drawer" ? closeProfile() : drawer.close();
   });
   // Stängs lådan på annat sätt än med bakåtknappen står adressen kvar på den
   drawer.addEventListener("close", () => {
@@ -408,15 +437,24 @@ $("code-form").addEventListener("submit", async (e) => {
   $("code").focus();
 });
 $("next").addEventListener("click", load);
+$("menu-toggle").addEventListener("click", () => {
+  if ($("menu-toggle").getAttribute("aria-expanded") === "true") closeMenu();
+  else $("menu-toggle").setAttribute("aria-expanded", "true");
+});
+$("menu").addEventListener("click", (e) => e.target.closest("button") && closeMenu());
+document.addEventListener("pointerdown", (e) => !e.target.closest("#menu, #menu-toggle") && closeMenu());
+document.addEventListener("keydown", (e) => e.key === "Escape" && closeMenu());
 $("ask-hint").addEventListener("click", openHint);
+$("restart").addEventListener("click", () => !busy && $("restart-drawer").showModal());
+$("restart-go").addEventListener("click", restart);
+$("restart-close").addEventListener("click", () => $("restart-drawer").close());
+$("restart-drawer").addEventListener("close", () => $("restart").blur());   // som frågetecknet nedan
 $("hint-get").addEventListener("click", getHint);
 $("hint-close").addEventListener("click", () => $("hint-drawer").close());
 // Annars får frågetecknet fokus igen, och då öppnar Enter lådan i stället för att gissa
 $("hint-drawer").addEventListener("close", () => $("ask-hint").blur());
 for (const id of ["home", "name-home", "name-back"]) $(id).addEventListener("click", goBack);
-$("done").addEventListener("click", goHome);
 onRoute(show);
-$("share").addEventListener("click", share);
 const pressKey = (key) => (mode === "room" ? room.press(key) : press(key));
 // Safari på iPhone visar :active, alltså nertryckta tangenter, bara om sidan lyssnar på touchstart
 document.addEventListener("touchstart", () => {}, { passive: true });
@@ -424,6 +462,19 @@ $("keyboard").addEventListener("click", (e) => {
   const key = e.target.closest(".key");
   if (key) pressKey(key.dataset.key);
 });
+// Skärmtangenten sjunker medan man håller ner samma tangent på ett vanligt tangentbord.
+// Ett attribut och inte en klass, för colorKeys i ui.js skriver över klasserna.
+const held = new Map();
+function holdKey(code, key) {
+  const button = [...$("keyboard").querySelectorAll(".key")].find((it) => it.dataset.key === key);
+  if (!button) return;
+  button.dataset.down = "";
+  held.set(code, button);
+}
+function releaseKeys() {
+  for (const button of held.values()) button.removeAttribute("data-down");
+  held.clear();
+}
 // Fokusringen på knappar behövs bara när man går runt med tangentbordet
 addEventListener("keydown", (e) => { if (e.key === "Tab") document.documentElement.classList.add("tabbing"); }, true);
 addEventListener("pointerdown", () => document.documentElement.classList.remove("tabbing"), true);
@@ -431,11 +482,19 @@ document.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest("input")) return;
   // Enter på en knapp ska trycka på knappen, men på skärmtangenterna ska den gissa
   if (e.key === "Enter" && e.target.closest("button") && !e.target.closest("#keyboard")) return;
-  if (e.key === "Enter" || e.key === "Backspace") {
+  const key = e.key.length === 1 ? e.key.toUpperCase() : e.key;
+  holdKey(e.code, key);
+  if (key === "Enter" || key === "Backspace") {
     e.preventDefault();
-    pressKey(e.key);
-  } else if (e.key.length === 1) pressKey(e.key.toUpperCase());
+    pressKey(key);
+  } else if (key.length === 1) pressKey(key);
 });
+document.addEventListener("keyup", (e) => {
+  if (e.key === "Meta") return releaseKeys();   // Mac skickar inget keyup för tangenter som släpps medan Cmd är nere
+  held.get(e.code)?.removeAttribute("data-down");
+  held.delete(e.code);
+});
+addEventListener("blur", releaseKeys);
 // Fliken kan ha legat öppen över natten
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) return;

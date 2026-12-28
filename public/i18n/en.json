@@ -22,6 +22,7 @@
     },
     "game": {
       "home": "To start",
+      "menu": "Menu",
       "board": "Your guesses",
       "enter": "Guess",
       "back": "Delete",
@@ -37,7 +38,13 @@
       "y": "in the word",
       "x": "not in the word"
     },
+    "restart": {
+      "go": "Start new",
+      "title": "Do you want to start a new word?",
+      "text": "You can't come back to this word. It won't count in your statistics."
+    },
     "hint": {
+      "open": "Help",
       "title": "Want some help?",
       "text": "You get a letter that is in the word. It turns yellow on the keyboard. You have {n} of {max} left for this word.",
       "none": "You have already been given {max} letters for this word.",
@@ -51,7 +58,6 @@
       "offline": "Can't reach the server. Try again.",
       "retry": "Try again",
       "newDay": "A new daily word is here",
-      "copied": "Result copied",
       "shareFail": "Couldn't copy the result"
     },
     "result": {
@@ -61,7 +67,6 @@
       "played": "Played",
       "won": "Won",
       "streak": "In a row",
-      "share": "Share result",
       "nextWord": "New word",
       "countdown": "Next word in {time}"
     },
@@ -71,6 +76,13 @@
       "name": "Name others see",
       "guestName": "Name",
       "why": "With an account, your name, character and stats follow you to other devices."
+    },
+    "unsaved": {
+      "title": "Unsaved changes",
+      "text": "Do you want to save before you leave?",
+      "save": "Save and leave",
+      "leave": "Leave without saving",
+      "stay": "Keep editing"
     },
     "account": {
       "create": "Create account",
@@ -115,7 +127,11 @@
       "viking": "Viking",
       "alien": "Alien",
       "heart": "Heart",
-      "speed110": "110 speed limit sign"
+      "speed110": "110 speed limit sign",
+      "bigfoot": "Bigfoot",
+      "panda": "Panda",
+      "ninja": "Ninja",
+      "glasses": "Person with big glasses"
     },
     "color": {
       "pink": "Pink",
@@ -152,6 +168,7 @@
       "handOver": "Leave and let {name} take over",
       "stay": "Stay",
       "othersLeft": "Still in the room: {names}",
+      "namesMore": "{names} +{n}\u00A0more",
       "loseScore": "You can't continue on the same board, and your points are lost.",
       "closedBy": "{name} closed the room",
       "settings": "Settings",

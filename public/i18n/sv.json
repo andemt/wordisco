@@ -22,6 +22,7 @@
     },
     "game": {
       "home": "Till start",
+      "menu": "Meny",
       "board": "Dina gissningar",
       "enter": "Gissa",
       "back": "Sudda",
@@ -37,7 +38,13 @@
       "y": "finns i ordet",
       "x": "finns inte"
     },
+    "restart": {
+      "go": "Börja ny",
+      "title": "Vill du börja på ett nytt ord?",
+      "text": "Du kan inte komma tillbaka till det här ordet. Det räknas inte i statistiken."
+    },
     "hint": {
+      "open": "Hjälp",
       "title": "Vill du ha hjälp?",
       "text": "Du får en bokstav som finns i ordet. Den blir gul på tangentbordet. Du har {n} av {max} kvar på det här ordet.",
       "none": "Du har redan fått {max} bokstäver på det här ordet.",
@@ -51,7 +58,6 @@
       "offline": "Ingen kontakt med servern. Försök igen.",
       "retry": "Försök igen",
       "newDay": "Ett nytt dagens ord har kommit",
-      "copied": "Resultatet är kopierat",
       "shareFail": "Det gick inte att kopiera"
     },
     "result": {
@@ -61,7 +67,6 @@
       "played": "Spelade",
       "won": "Vunna",
       "streak": "I rad",
-      "share": "Dela resultatet",
       "nextWord": "Nytt ord",
       "countdown": "Nästa ord om {time}"
     },
@@ -71,6 +76,13 @@
       "name": "Namn som andra ser",
       "guestName": "Namn",
       "why": "Med ett konto följer namn, figur och statistik med till andra enheter."
+    },
+    "unsaved": {
+      "title": "Osparade ändringar",
+      "text": "Vill du spara innan du lämnar sidan?",
+      "save": "Lämna och spara",
+      "leave": "Lämna utan att spara",
+      "stay": "Fortsätt redigera"
     },
     "account": {
       "create": "Skapa konto",
@@ -115,7 +127,11 @@
       "viking": "Viking",
       "alien": "Utomjording",
       "heart": "Hjärta",
-      "speed110": "Skylt med 110"
+      "speed110": "Skylt med 110",
+      "bigfoot": "Bigfoot",
+      "panda": "Panda",
+      "ninja": "Ninja",
+      "glasses": "Person med stora glasögon"
     },
     "color": {
       "pink": "Rosa",
@@ -152,6 +168,7 @@
       "handOver": "Lämna och låt {name} ta över",
       "stay": "Stanna kvar",
       "othersLeft": "Kvar i rummet: {names}",
+      "namesMore": "{names} +{n}\u00A0st",
       "loseScore": "Du kan inte fortsätta på samma bräde, och dina poäng försvinner.",
       "closedBy": "{name} har stängt rummet",
       "settings": "Inställningar",

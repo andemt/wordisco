@@ -22,6 +22,7 @@
     },
     "game": {
       "home": "Inicio",
+      "menu": "Menú",
       "board": "Tus intentos",
       "enter": "Probar",
       "back": "Borrar",
@@ -37,7 +38,13 @@
       "y": "en la palabra",
       "x": "no está"
     },
+    "restart": {
+      "go": "Nueva",
+      "title": "¿Quieres empezar otra palabra?",
+      "text": "No podrás volver a esta palabra. No cuenta en las estadísticas."
+    },
     "hint": {
+      "open": "Ayuda",
       "title": "¿Quieres ayuda?",
       "text": "Recibes una letra que está en la palabra. Se pone amarilla en el teclado. Te quedan {n} de {max} para esta palabra.",
       "none": "Ya has recibido {max} letras para esta palabra.",
@@ -51,7 +58,6 @@
       "offline": "Sin conexión con el servidor. Inténtalo de nuevo.",
       "retry": "Reintentar",
       "newDay": "Ya hay una nueva palabra del día",
-      "copied": "Resultado copiado",
       "shareFail": "No se pudo copiar"
     },
     "result": {
@@ -61,7 +67,6 @@
       "played": "Jugadas",
       "won": "Ganadas",
       "streak": "Seguidas",
-      "share": "Compartir resultado",
       "nextWord": "Otra palabra",
       "countdown": "Próxima palabra en {time}"
     },
@@ -71,6 +76,13 @@
       "name": "Nombre que ven los demás",
       "guestName": "Nombre",
       "why": "Con una cuenta, tu nombre, tu personaje y tus estadísticas te acompañan en otros dispositivos."
+    },
+    "unsaved": {
+      "title": "Cambios sin guardar",
+      "text": "¿Quieres guardar antes de salir?",
+      "save": "Guardar y salir",
+      "leave": "Salir sin guardar",
+      "stay": "Seguir editando"
     },
     "account": {
       "create": "Crear cuenta",
@@ -115,7 +127,11 @@
       "viking": "Vikingo",
       "alien": "Extraterrestre",
       "heart": "Corazón",
-      "speed110": "Señal de 110"
+      "speed110": "Señal de 110",
+      "bigfoot": "Bigfoot",
+      "panda": "Panda",
+      "ninja": "Ninja",
+      "glasses": "Persona con gafas grandes"
     },
     "color": {
       "pink": "Rosa",
@@ -152,6 +168,7 @@
       "handOver": "Salir y dejar al mando a {name}",
       "stay": "Quedarme",
       "othersLeft": "Siguen en la sala: {names}",
+      "namesMore": "{names} +{n}\u00A0más",
       "loseScore": "No podrás seguir en el mismo tablero y perderás tus puntos.",
       "closedBy": "{name} ha cerrado la sala",
       "settings": "Ajustes",

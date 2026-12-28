@@ -17,7 +17,7 @@ export const HELP_MAX = 4;
 /** Figurerna och färgerna ritas i public/avatars.js */
 export const AVATARS = ["skeleton", "ghost", "unicorn", "dog", "penguin", "car", "cucumber", "dinosaur"];
 /** Bara för den som är inloggad */
-export const ACCOUNT_AVATARS = ["viking", "alien", "heart", "speed110"];
+export const ACCOUNT_AVATARS = ["viking", "alien", "heart", "speed110", "bigfoot", "panda", "ninja", "glasses"];
 /** Figuren om man får ha den, annars undefined */
 export const pickAvatar = (value: unknown, loggedIn: boolean) =>
   (loggedIn ? [...AVATARS, ...ACCOUNT_AVATARS] : AVATARS).find((a) => a === value);

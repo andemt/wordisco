@@ -101,12 +101,48 @@ const figures = {
     `<circle cx="32" cy="32" r="25" fill="none" stroke="#d3122a" stroke-width="6"/>` +
     `<path d="M16 26.5l5-4V42M26.5 26.5l5-4V42" fill="none" stroke-width="4.2"/>` +
     `<rect x="38" y="22.5" width="9.5" height="19.5" rx="4.75" fill="none" stroke-width="4.2"/>`,
+
+  // Sitter med fotsulorna mot oss
+  bigfoot:
+    shape("M9 59c0-12 5-19 13-21h20c8 2 13 9 13 21l-5-3-5 4-6-3-7 4-7-4-6 3-5-4z", "#8a5230") +
+    shape("M32 3l4 4 6-1 2 5 6 2-1 6 5 5-3 5 3 6-5 4v6l-6 2-4 5-7-2-7 2-4-5-6-2v-6l-5-4 3-6-3-5 5-5-1-6 6-2 2-5 6 1z", "#8a5230") +
+    shape("M32 22c-3-4-13-3-13 5 0 4 2 5 2 9 0 6 5 10 11 10s11-4 11-10c0-4 2-5 2-9 0-8-10-9-13-5z", "#e3b07a") +
+    line("M22.5 25.5q3.5-2.5 7 0M34.5 25.5q3.5-2.5 7 0", 2.2) +
+    dot(26.5, 30, 2.4, 3) + dot(37.5, 30, 2.4, 3) + dot(27.2, 28.9, 0.8, 0.9, CREAM) + dot(38.2, 28.9, 0.8, 0.9, CREAM) +
+    dot(32, 35, 3.4, 2.2) + line("M27.5 39.5q4.5 3.5 9 0", 2.2) +
+    `<g fill="#e3b07a" stroke-width="2"><ellipse cx="17" cy="52.5" rx="8" ry="8"/><ellipse cx="47" cy="52.5" rx="8" ry="8"/>` +
+    [[10.3, 45.5, 2.2], [14.3, 43, 2.4], [19, 42.6, 2.6], [24, 45, 3.2]].map(([x, y, r]) =>
+      `<circle cx="${x}" cy="${y}" r="${r}"/><circle cx="${64 - x}" cy="${y}" r="${r}"/>`).join("") + `</g>`,
+
+  panda:
+    `<circle cx="15" cy="14" r="8" fill="${INK}"/><circle cx="49" cy="14" r="8" fill="${INK}"/>` +
+    shape("M32 9C17 9 7 19 7 33c0 14 11 23 25 23s25-9 25-23C57 19 47 9 32 9z", "#fff") +
+    `<g fill="${INK}" stroke="none"><ellipse cx="21" cy="31" rx="6.5" ry="8.5" transform="rotate(25 21 31)"/><ellipse cx="43" cy="31" rx="6.5" ry="8.5" transform="rotate(-25 43 31)"/></g>` +
+    dot(22, 30, 3.2, 3.6, "#fff") + dot(42, 30, 3.2, 3.6, "#fff") + dot(22.6, 30.6, 1.8, 2.2) + dot(41.4, 30.6, 1.8, 2.2) +
+    dot(32, 40, 4, 2.8) + line("M32 42v3M26.5 45q2.75 3.5 5.5 0 2.75 3.5 5.5 0", 2.2) + dot(14.5, 42, 3, 2, PINK) + dot(49.5, 42, 3, 2, PINK),
+
+  ninja:
+    shape("M50 20l11-6-2 8 4 6-13-2z", "#ff5a4f") +
+    shape("M32 7C18 7 9 17 9 32s9 25 23 25 23-10 23-25S46 7 32 7z", "#4a5180") +
+    `<rect x="13" y="26.5" width="38" height="15" rx="7.5" fill="#ffcf9e"/>` +
+    shape("M13 17q19-6 38 0l3 8q-22-6-44 0z", "#ff5a4f") +
+    dot(24.5, 35, 2.8, 3.6) + dot(39.5, 35, 2.8, 3.6) + dot(25.3, 34, 0.9, 1, CREAM) + dot(40.3, 34, 0.9, 1, CREAM) +
+    line("M19.5 29.5l8 2.5M44.5 29.5l-8 2.5") + `<path d="M20 47.5q12 5 24 0" fill="none" stroke="#8d96cc" stroke-width="2.2"/>`,
+
+  glasses:
+    shape("M32 5C17 5 9 15 10 30c0 5 1 9 3 12h38c2-3 3-7 3-12C55 15 47 5 32 5z", "#6b3a1e") +
+    shape("M16 28c0-9 7-13 16-13s16 4 16 13v9c0 11-7 19-16 19s-16-8-16-19z", "#d99a6c") +
+    shape("M14 27c0-10 8-16 19-16 9 0 16 5 17 16-7-1-12-4-15-8-4 5-12 8-21 8z", "#6b3a1e") +
+    `<g fill="#e8f8ff" stroke-width="7"><circle cx="20.5" cy="33" r="9.8"/><circle cx="43.5" cy="33" r="9.8"/></g>` +
+    `<g fill="#e8f8ff" stroke="#ff5a4f" stroke-width="3"><circle cx="20.5" cy="33" r="9.8"/><circle cx="43.5" cy="33" r="9.8"/></g>` +
+    dot(22, 34, 3.6, 4.4) + dot(42, 34, 3.6, 4.4) + dot(23.2, 32.2, 1.2, 1.4, "#fff") + dot(43.2, 32.2, 1.2, 1.4, "#fff") +
+    dot(32, 44, 1.9, 1.3, "#8a5230") + line("M27 49q5 4 10 0", 2.4),
 };
 
 const colors = { pink: "#ff6f91", amber: "#ffb627", green: "#3ddc97", sky: "#6fd6ff", violet: "#a77bff", cream: "#fff1e0" };
 
 /** Erbjuds bara den som är inloggad */
-export const ACCOUNT_AVATARS = ["viking", "alien", "heart", "speed110"];
+export const ACCOUNT_AVATARS = ["viking", "alien", "heart", "speed110", "bigfoot", "panda", "ninja", "glasses"];
 export const AVATARS = Object.keys(figures).filter((name) => !ACCOUNT_AVATARS.includes(name));
 export const avatarsFor = (loggedIn) => (loggedIn ? [...AVATARS, ...ACCOUNT_AVATARS] : AVATARS);
 export const COLORS = Object.keys(colors);

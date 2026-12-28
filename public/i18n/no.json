@@ -22,6 +22,7 @@
     },
     "game": {
       "home": "Til start",
+      "menu": "Meny",
       "board": "Gjettene dine",
       "enter": "Gjett",
       "back": "Slett",
@@ -37,7 +38,13 @@
       "y": "finnes i ordet",
       "x": "finnes ikke"
     },
+    "restart": {
+      "go": "Start ny",
+      "title": "Vil du begynne på et nytt ord?",
+      "text": "Du kan ikke komme tilbake til dette ordet. Det teller ikke i statistikken."
+    },
     "hint": {
+      "open": "Hjelp",
       "title": "Vil du ha hjelp?",
       "text": "Du får en bokstav som finnes i ordet. Den blir gul på tastaturet. Du har {n} av {max} igjen på dette ordet.",
       "none": "Du har allerede fått {max} bokstaver på dette ordet.",
@@ -51,7 +58,6 @@
       "offline": "Ingen kontakt med serveren. Prøv igjen.",
       "retry": "Prøv igjen",
       "newDay": "Det har kommet et nytt dagens ord",
-      "copied": "Resultatet er kopiert",
       "shareFail": "Det gikk ikke å kopiere"
     },
     "result": {
@@ -61,7 +67,6 @@
       "played": "Spilt",
       "won": "Vunnet",
       "streak": "På rad",
-      "share": "Del resultatet",
       "nextWord": "Nytt ord",
       "countdown": "Neste ord om {time}"
     },
@@ -71,6 +76,13 @@
       "name": "Navn som andre ser",
       "guestName": "Navn",
       "why": "Med en konto følger navn, figur og statistikk med til andre enheter."
+    },
+    "unsaved": {
+      "title": "Ulagrede endringer",
+      "text": "Vil du lagre før du forlater siden?",
+      "save": "Lagre og forlat",
+      "leave": "Forlat uten å lagre",
+      "stay": "Fortsett å redigere"
     },
     "account": {
       "create": "Opprett konto",
@@ -115,7 +127,11 @@
       "viking": "Viking",
       "alien": "Romvesen",
       "heart": "Hjerte",
-      "speed110": "Skilt med 110"
+      "speed110": "Skilt med 110",
+      "bigfoot": "Bigfoot",
+      "panda": "Panda",
+      "ninja": "Ninja",
+      "glasses": "Person med store briller"
     },
     "color": {
       "pink": "Rosa",
@@ -152,6 +168,7 @@
       "handOver": "Gå og la {name} ta over",
       "stay": "Bli her",
       "othersLeft": "Fortsatt i rommet: {names}",
+      "namesMore": "{names} +{n}\u00A0til",
       "loseScore": "Du kan ikke fortsette på samme brett, og poengene dine forsvinner.",
       "closedBy": "{name} har stengt rommet",
       "settings": "Innstillinger",

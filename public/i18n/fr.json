@@ -22,6 +22,7 @@
     },
     "game": {
       "home": "Accueil",
+      "menu": "Menu",
       "board": "Tes essais",
       "enter": "Valider",
       "back": "Effacer",
@@ -37,7 +38,13 @@
       "y": "dans le mot",
       "x": "absente"
     },
+    "restart": {
+      "go": "Nouveau",
+      "title": "Veux-tu commencer un nouveau mot ?",
+      "text": "Tu ne pourras pas revenir à ce mot. Il ne compte pas dans les statistiques."
+    },
     "hint": {
+      "open": "Aide",
       "title": "Besoin d’aide ?",
       "text": "Tu reçois une lettre qui est dans le mot. Elle devient jaune sur le clavier. Il t’en reste {n} sur {max} pour ce mot.",
       "none": "Tu as déjà reçu {max} lettres pour ce mot.",
@@ -51,7 +58,6 @@
       "offline": "Impossible de joindre le serveur. Réessaie.",
       "retry": "Réessayer",
       "newDay": "Un nouveau mot du jour est arrivé",
-      "copied": "Résultat copié",
       "shareFail": "La copie a échoué"
     },
     "result": {
@@ -61,7 +67,6 @@
       "played": "Jouées",
       "won": "Gagnées",
       "streak": "D’affilée",
-      "share": "Partager le résultat",
       "nextWord": "Nouveau mot",
       "countdown": "Prochain mot dans {time}"
     },
@@ -71,6 +76,13 @@
       "name": "Nom visible par les autres",
       "guestName": "Nom",
       "why": "Avec un compte, ton nom, ton personnage et tes statistiques te suivent sur tes autres appareils."
+    },
+    "unsaved": {
+      "title": "Modifications non enregistrées",
+      "text": "Veux-tu enregistrer avant de quitter ?",
+      "save": "Enregistrer et quitter",
+      "leave": "Quitter sans enregistrer",
+      "stay": "Continuer à modifier"
     },
     "account": {
       "create": "Créer un compte",
@@ -115,7 +127,11 @@
       "viking": "Viking",
       "alien": "Extraterrestre",
       "heart": "Cœur",
-      "speed110": "Panneau 110"
+      "speed110": "Panneau 110",
+      "bigfoot": "Bigfoot",
+      "panda": "Panda",
+      "ninja": "Ninja",
+      "glasses": "Personne à grandes lunettes"
     },
     "color": {
       "pink": "Rose",
@@ -152,6 +168,7 @@
       "handOver": "Partir et laisser la main à {name}",
       "stay": "Rester",
       "othersLeft": "Encore dans le salon : {names}",
+      "namesMore": "{names} +{n}",
       "loseScore": "Tu ne pourras pas reprendre la même grille et tu perdras tes points.",
       "closedBy": "{name} a fermé le salon",
       "settings": "Réglages",

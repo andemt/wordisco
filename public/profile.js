@@ -73,13 +73,13 @@ export function saveSolo(mode, lang, finished, counted) {
   if (account) return refresh();
   const key = guestKey(mode, lang);
   const stats = store.get(key) ?? { ...NONE, last: 0 };
-  // "I rad" räknas på ordets nummer, så en missad dag bryter raden
+  // "I rad" i Dagens ord räknas på ordets nummer, så en missad dag bryter raden. I Slumpa får man hoppa över ord, som på servern.
   const number = finished.number ?? finished.round + 1;
   if (stats.last === number) return;
   stats.played++;
   if (finished.won) {
     stats.won++;
-    stats.streak = stats.last === number - 1 ? stats.streak + 1 : 1;
+    stats.streak = mode === "random" || stats.last === number - 1 ? stats.streak + 1 : 1;
   } else stats.streak = 0;
   stats.last = number;
   store.set(key, stats);
@@ -93,11 +93,14 @@ const guestStats = () => Object.fromEntries(["daily", "random"].flatMap((mode) =
 /** Rutnäten .figures och .colors i ett formulär. Valet ligger i `look` tills man sparar. */
 export function lookPicker(form) {
   const [figures, colors] = [form.querySelector(".figures"), form.querySelector(".colors")];
+  let start = look;
   const picker = {
     look,
+    /** Har man valt något annat än det som var valt från början? */
+    changed: () => picker.look.avatar !== start.avatar || picker.look.color !== start.color,
     /** Ritar om från början, med det sparade valet */
     reset() {
-      picker.look = look;
+      picker.look = start = look;
       const choice = (kind, value, label, ...content) => {
         const button = el("button", { type: "button" }, ...content);
         button.dataset[kind] = value;
@@ -125,12 +128,59 @@ export function lookPicker(form) {
   return picker;
 }
 
+// ---------- Osparade ändringar ----------
+
+let unsaved;
+/**
+ * Frågar innan man lämnar ändringar i profilen, eller på namnsidan i Disco. `reset` ställer tillbaka formuläret,
+ * `save` sparar och ger false om det inte gick, och `leave` lämnar sedan vyn.
+ */
+export function askUnsaved(actions) {
+  unsaved = actions;
+  if (!$("unsaved-drawer").open) $("unsaved-drawer").showModal();
+  $("unsaved-stay").focus();
+}
+$("unsaved-stay").addEventListener("click", () => $("unsaved-drawer").close());
+$("unsaved-leave").addEventListener("click", () => {
+  $("unsaved-drawer").close();
+  unsaved.reset();
+  unsaved.leave();
+});
+$("unsaved-save").addEventListener("click", async () => {
+  const { save, leave } = unsaved;
+  $("unsaved-drawer").close();   // går det inte att spara står felet i formuläret
+  if (await save()) leave();
+});
+
 // ---------- Lådan ----------
 
 const drawer = $("profile-drawer");
 const picker = lookPicker($("profile-form"));
 const profileKeys = fieldKeyboard($("profile-keyboard"), { "profile-name": "name" });
 const accountKeys = fieldKeyboard($("account-keyboard"), { handle: "username", "shown-as": "name", pin: "pin" }, { closes: false });
+
+let startName = "";            // namnet som stod i fältet från början
+
+function resetForm() {
+  $("profile-name").value = startName;
+  picker.reset();
+}
+
+export const unsavedProfile = () => drawer.open && !$("profile-view").hidden
+  && ($("profile-name").value.trim() !== startName || picker.changed());
+
+/** Allt som lämnar profilen utan att spara går hit. Kör `leave` direkt om inget är ändrat, annars frågar den först. */
+export function leaveProfile(leave) {
+  if (!unsavedProfile()) return leave();
+  askUnsaved({ reset: resetForm, save: saveForm, leave });
+}
+export const closeProfile = () => leaveProfile(() => drawer.close());
+// Esc, och bakåtknappen på Android
+drawer.addEventListener("cancel", (e) => {
+  if (e.target !== drawer || !unsavedProfile()) return;
+  e.preventDefault();
+  closeProfile();
+});
 
 export function drawButton() {
   $("profile").replaceChildren(avatar(look));
@@ -155,7 +205,7 @@ const errorText = (code) => {
   return known.includes(code) ? t(`account.error.${code}`) : t("message.offline");
 };
 
-// Rutan om varför man kan skaffa konto. På mobil täcker den färgerna och försvinner efter en stund.
+// Rutan om varför man kan skaffa konto täcker färgerna, och försvinner därför efter en stund.
 // Mobil, stående och liggande. Samma gränser som i style.css.
 const phone = matchMedia("(max-width: 599px), (max-height: 500px) and (orientation: landscape)");
 let tipGone = false;           // tills lådan öppnas nästa gång. Krysset gäller även efter det.
@@ -163,17 +213,14 @@ let tipTimer;
 
 function drawTip() {
   $("profile-guest").hidden = !!account || tipGone || !!store.get("account-tip-closed");
-  $("profile-guest").classList.toggle("up", !phone.matches);
 }
 function startTip() {
   clearTimeout(tipTimer);
   tipTimer = setTimeout(() => {
-    if (!phone.matches) return;
     tipGone = true;
     drawTip();
   }, 6000);
 }
-phone.addEventListener("change", drawTip);
 $("profile-guest").querySelector("button").addEventListener("click", () => {
   store.set("account-tip-closed", true);
   drawTip();
@@ -183,7 +230,7 @@ $("profile-guest").querySelector("button").addEventListener("click", () => {
 function showProfile() {
   $("profile-view").hidden = false;
   $("account-form").hidden = true;
-  $("profile-name").value = myName();
+  $("profile-name").value = startName = myName();
   $("profile-error").textContent = "";
   profileKeys.hide();
   picker.reset();
@@ -371,35 +418,52 @@ $("profile").addEventListener("click", () => go("/profile"));
 
 profileKeys.closeOutside(drawer);
 
-$("profile-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  if (sending) return;
+/** Sparar det som står i formuläret. Ger true om det gick och man är kvar i profilen. */
+async function saveForm() {
+  if (sending) return false;
   const name = $("profile-name").value.trim();
   // Utan konto får namnet vara tomt
   const error = (account || name) && !isName(name) ? "bad_name" : isUsername(name) ? "same_name" : null;
   if (error) {
     $("profile-error").textContent = errorText(error);
-    return profileKeys.focus($("profile-name"));   // trycket på Spara stängde tangentbordet
+    profileKeys.focus($("profile-name"));   // trycket på Spara stängde tangentbordet
+    return false;
   }
   sending = true;
+  const saved = [myName(), look];
   const refused = await saveProfile(name, picker.look);
   sending = false;
-  if (!refused) return drawer.close();
+  $("unsaved-drawer").close();   // man kan ha hunnit trycka på stäng medan vi väntade
+  if (!refused) {
+    startName = myName();
+    resetForm();
+    return drawer.open && !$("profile-view").hidden;
+  }
   $("profile-error").textContent = errorText(refused);
-  if (!account) picker.reset();
+  if (account) setLocal(...saved);   // inget sparades, så ändringarna finns bara i formuläret
+  else {
+    startName = myName();
+    picker.reset();
+  }
   drawAccount();
   if (["bad_name", "same_name"].includes(refused)) profileKeys.focus($("profile-name"));
+  return false;
+}
+$("profile-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (await saveForm()) drawer.close();
 });
 
 $("to-signup").addEventListener("click", () => {
   // Det man just valt följer med till kontot
-  setLocal($("profile-name").value.trim(), picker.look);
+  setLocal(startName = $("profile-name").value.trim(), picker.look);
+  picker.reset();
   go("/signup");
 });
-$("to-login").addEventListener("click", () => go("/login"));
+$("to-login").addEventListener("click", () => leaveProfile(() => go("/login")));
 $("account-back").addEventListener("click", () => stepBack("/profile"));
 // Huset, när profilen är en egen sida. Lådans close går till startsidan, se app.js.
-$("profile-home").addEventListener("click", () => drawer.close());
+$("profile-home").addEventListener("click", closeProfile);
 
 $("account-form").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -432,7 +496,8 @@ $("account-form").addEventListener("submit", async (e) => {
   sending = $("account-submit").disabled = false;
 });
 
-$("log-out").addEventListener("click", async () => {
+$("log-out").addEventListener("click", () => leaveProfile(logOut));
+async function logOut() {
   try { await api("/api/account/logout", {}); } catch { return void ($("profile-error").textContent = errorText()); }
   setAccount(null);
   // Nästa person vid samma skärm börjar från början
@@ -440,7 +505,7 @@ $("log-out").addEventListener("click", async () => {
   store.set("account-tip-closed", null);
   drawer.close();
   showNote(t("account.loggedOut"));
-});
+}
 
 for (const id of ["profile-form", "account-form"]) {
   $(id).addEventListener("input", () => { $(id).querySelector(".form-error").textContent = ""; });

@@ -161,17 +161,6 @@ export async function copy(text) {
   if (!ok) throw new Error("copy");
 }
 
-/** Öppnar mobilens delningsruta, eller kopierar */
-export async function shareText(text, copied) {
-  if (navigator.share && matchMedia("(pointer: coarse)").matches) {
-    try { return await navigator.share({ text }); } catch (error) { if (error.name === "AbortError") return; }
-  }
-  try {
-    await copy(text);
-    toast(copied);
-  } catch { toast(t("message.shareFail")); }
-}
-
 let toastTimer;
 export function toast(message) {
   $("toast").textContent = message;

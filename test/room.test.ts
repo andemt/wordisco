@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ACCOUNT_AVATARS as drawnForAccounts, AVATARS as drawn, COLORS as painted } from "../public/avatars.js";
-import { ACCOUNT_AVATARS, act, advance, AVATARS, BOT_ACCOUNT, COLORS, createRoom, join, letOneWin, matchResults, mayClose, nextWake, viewFor, type Message, type Room, type Words } from "../src/room-state.ts";
+import { ACCOUNT_AVATARS, act, advance, AVATARS, BOT_ACCOUNT, COLORS, createRoom, join, lastGuess, finishAs, letOneWin, matchResults, mayClose, nextWake, seesGuess, upgradeRoom, viewFor, type Message, type Room, type Words } from "../src/room-state.ts";
 
 const words: Words = {
   pick: (lang, _length, _seed, count) =>
@@ -32,6 +32,20 @@ test("bara admin får ändra inställningar och starta", () => {
   assert.equal(play(room, bo, { type: "start" }, 0), "not_admin");
   assert.equal(play(room, anna, { type: "settings", settings: { rounds: 5, minutes: 999, lang: "xx" as any } }, 0), null);
   assert.deepEqual([room.settings.rounds, room.settings.minutes, room.settings.lang], [5, 3, "sv"]);
+});
+
+test("admin kan avbryta matchen", () => {
+  const room = setup({ rounds: 3 });
+  assert.equal(play(room, anna, { type: "lobby" }, 0), "bad_request", "ingen match att avbryta");
+  play(room, anna, { type: "start" }, 0);
+  play(room, anna, guess("MUSIK"), 4000);
+  assert.equal(play(room, bo, { type: "lobby" }, 5000), "not_admin");
+  assert.equal(play(room, anna, { type: "lobby" }, 5000), null);
+  assert.equal(room.phase, "lobby");
+  assert.equal(play(room, bo, guess("KAFFE"), 6000), "round_over");
+  play(room, anna, { type: "start" }, 7000);
+  assert.deepEqual([room.phase, room.round], ["playing", 1], "nästa match börjar om");
+  assert.deepEqual(Object.values(room.players).map((p) => p.score + p.points), [0, 0]);
 });
 
 test("ett nytt rum börjar med de sparade inställningarna", () => {
@@ -166,6 +180,11 @@ test("en värd som tittar", () => {
   assert.ok(host.me.endsAt > 4000, "värden ser klockan");
   assert.equal(viewFor(room, bo, 4000).players.length, 2, "spelare får bara sig själv och värden");
 
+  const { marks } = room.players[bo];
+  assert.deepEqual(lastGuess(room, bo, 4000), { type: "guess", now: 4000, id: 2, marks: marks[0], done: false, won: false }, "bara färgerna");
+  assert.equal(seesGuess(room, anna, bo), true, "värden får gissningen");
+  assert.equal(seesGuess(room, "g0", bo), false, "de andra spelarna får den inte");
+
   room.players[anna].offlineAt = 5000;
   advance(room, 40_000);
   assert.equal(room.admin, 1, "värden får längre tid på sig");
@@ -256,8 +275,8 @@ test("statistik för dem som har konto", () => {
   assert.deepEqual(matchResults(room), [], "ingen motståndare");
 });
 
-test("handikapp: bara admin väljer, och bara den som får hjälp ser den", () => {
-  const room = setup({ handicap: true, helpY: 2, helpG: 2, rounds: 3 });
+test("försprång: bara admin väljer, och bara den som får hjälp ser den", () => {
+  const room = setup({ headStart: true, helpY: 2, helpG: 2, rounds: 3 });
   const cia = "cia";
   join(room, cia, "Cia", "sv", 0);
   assert.equal(play(room, bo, { type: "help", player: 2, on: true }, 0), "not_admin");
@@ -283,14 +302,22 @@ test("handikapp: bara admin väljer, och bara den som får hjälp ser den", () =
   assert.deepEqual(viewFor(room, cia, 0).me.hint, { yellow, green }, "alla får samma hjälp");
 });
 
-test("handikapp: gula bokstäver visas en gång var, och av betyder ingen hjälp", () => {
+test("försprång: rum från före namnbytet behåller sin inställning", () => {
+  const room = setup();
+  const { headStart: _, ...settings } = room.settings;
+  const old = { ...room, settings: { ...settings, handicap: true } } as Room;
+  assert.deepEqual(upgradeRoom(old).settings, { ...settings, headStart: true });
+  assert.equal(upgradeRoom(room), room);
+});
+
+test("försprång: gula bokstäver visas en gång var, och av betyder ingen hjälp", () => {
   const mamma: Words = { pick: () => ({ word: "MAMMA", display: "mamma" }), isValid: () => true };
-  const room = setup({ handicap: true, helpY: 3, helpG: 0 });
+  const room = setup({ headStart: true, helpY: 3, helpG: 0 });
   act(room, anna, { type: "help", player: 2, on: true }, 0, mamma);
   const off = structuredClone(room);
   act(room, anna, { type: "start" }, 0, mamma);
   assert.deepEqual(viewFor(room, bo, 0).me.hint, { yellow: "AM", green: "     " });
-  act(off, anna, { type: "settings", settings: { handicap: false } }, 0, mamma);
+  act(off, anna, { type: "settings", settings: { headStart: false } }, 0, mamma);
   act(off, anna, { type: "start" }, 0, mamma);
   assert.equal(viewFor(off, bo, 0).me.hint, null);
 });
@@ -341,4 +368,26 @@ test("testpanelen: en inloggad låtsasspelare får kontofigurer men ingen statis
   play(room, bo, guess("MUSIK"), 4000);
   for (let i = 0; i < 6; i++) play(room, anna, guess("KAFFE"), 5000);
   assert.deepEqual(matchResults(room), [{ account: 4711, won: false }]);
+});
+
+test("testpanelen: jag väljer min plats och rundan tar slut", () => {
+  for (const place of [1, 2, 3, 4]) {
+    const room = setup({ rounds: 3, minutes: 2 });
+    for (const name of ["cleo", "dan"]) join(room, name, name, "sv", 0);
+    play(room, anna, { type: "start" }, 0);
+    // De andra leder redan, både från förra rundan och i den här
+    Object.assign(room.players[bo], { score: 900 });
+    Object.assign(room.players.cleo, { score: 400 });
+    play(room, bo, guess("MUSIK"), 4000);
+    finishAs(room, anna, 5, 5000);
+    advance(room, 5000);
+    assert.equal(room.phase, "playing", "så många spelare finns inte");
+    finishAs(room, anna, place, 5000);
+    advance(room, 5000);
+    assert.equal(room.phase, "roundEnd");
+    const score = room.players[anna].score;
+    const others = Object.entries(room.players).filter(([token]) => token !== anna).map(([, p]) => p.score);
+    assert.equal(others.filter((other) => other > score).length, place - 1, `plats ${place}`);
+    assert.ok(!others.includes(score), "inte oavgjort");
+  }
 });

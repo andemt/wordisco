@@ -48,7 +48,7 @@ Kontrollerade 26 december 2026, D1 den 27 december. Aktuella siffror finns hos C
 - Över gränsen kan anrop misslyckas tills kvoten nollställs vid midnatt UTC. Det blir avbrott, inte en räkning.
 - Betalplanen kostar från 5 dollar i månaden.
 
-**Uppmätt lokalt 27 december 2026**, inte på Cloudflare: med 50 spelare och en värd som tittar svarar servern på en gissning på ungefär 5 ms, med 100 på 10 ms. Med 200 tar det en halv sekund.
+**Uppmätt lokalt 27 december 2026**, inte på Cloudflare: med 50 spelare och en värd som tittar svarar servern på en gissning på ungefär 5 ms, med 100 på 10 ms. Med 200 tar det en halv sekund. Mätningen gjordes innan vi började skicka [bara den nya raden](decisions.md#bara-den-nya-raden-skickas-när-någon-gissar).
 
 **Uppskattning, inte uppmätt:** 50 samtidiga spelare är inget problem för prestandan. Spelar de utan paus räcker dagskvoten drygt 2 timmar om rummen aldrig vilar, och runt 5 timmar om de gör det. Testa med låtsasspelare före en bred lansering.
 

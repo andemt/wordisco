@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { dayNumber } from "../src/dates.ts";
+import { pickHint } from "../src/hint.ts";
 import { judge } from "../src/judge.ts";
 import { languages, normalize, type Lang } from "../src/languages.ts";
 import { shuffledIndex } from "../src/random.ts";
@@ -45,6 +46,21 @@ test("slumpade ord upprepas inte förrän listan är slut", () => {
   assert.deepEqual(order(7), order(7));
   assert.notDeepEqual(order(7), order(8));
   assert.equal(shuffledIndex(7, 50, 50), shuffledIndex(7, 0, 50));
+});
+
+test("hjälpen i Slumpa ger bara okända bokstäver", () => {
+  const ask = (answer: string, guesses: string[], given = "", seed = 7) =>
+    pickHint(answer, guesses, guesses.map((guess) => mark(guess, answer)), given, seed, 3);
+  // Både gula och gröna är redan kända
+  assert.equal(ask("DISCO", ["DISKA"], "C"), "O");
+  assert.equal(ask("DISCO", ["OSCAR"], "D"), "I");
+  // Dubbla bokstäver räknas en gång, och till slut finns ingen kvar
+  let given = "";
+  for (let letter; (letter = ask("MAMMA", [], given)); ) given += letter;
+  assert.equal([...given].sort().join(""), "AM");
+  // Vilken man får beror på fröet, men samma fråga ger samma svar
+  assert.equal(ask("DISCO", []), ask("DISCO", []));
+  assert.equal(new Set(Array.from({ length: 50 }, (_, seed) => ask("DISCO", [], "", seed))).size, 5);
 });
 
 for (const lang of Object.keys(languages) as Lang[]) {

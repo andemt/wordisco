@@ -1,9 +1,9 @@
 import { handleAccount } from "./accounts.ts";
-import { addPanel, asGuest, isDev, letBotWin, pickGuess, shortenRound } from "./dev.ts";
+import { addPanel, asGuest, finishAs, isDev, letBotWin, pickGuess, shortenRound } from "./dev.ts";
 import { handleManifest, handlePage } from "./pages.ts";
 import { connect, createRoom, findRoom } from "./rooms.ts";
 import { BOT_ACCOUNT } from "./room-state.ts";
-import { getSetup, guess } from "./solo.ts";
+import { getSetup, guess, hint } from "./solo.ts";
 
 // Cloudflare hittar klassen här, se cloudflare.config.ts
 export { Room } from "./room.ts";
@@ -46,12 +46,17 @@ export default {
       case "POST /api/dev/win":
         if (!isDev()) break;
         return letBotWin(request, env);
+      case "POST /api/dev/place":
+        if (!isDev()) break;
+        return finishAs(request, env);
       case "GET /manifest.webmanifest":
         return handleManifest(env, url);
       case "GET /api/solo":
         return getSetup(url);
       case "POST /api/solo/guess":
         return guess(request, env);
+      case "POST /api/solo/hint":
+        return hint(request);
       case "POST /api/rooms":
         return createRoom(request, env);
     }

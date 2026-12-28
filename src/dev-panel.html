@@ -1,9 +1,10 @@
-<div id="dev-panel"></div>
+<div id="dev-panel" hidden></div>
 <script type="module">
 // Testpanelen, se src/dev.ts. Varje låtsasspelare har en egen anslutning till rummet, precis som en riktig
 // spelare, så att lobbyn och spelet ritas av samma kod som vanligt. Texterna är bara för oss, därför inte i i18n.
 import { avatar, avatarsFor, COLORS } from "/avatars.js";
 import { codeFrom, LANGS } from "/site.js";
+import { store } from "/ui.js";
 
 const NAMES = ["Bo", "Åsa", "Maja", "Kalle", "Ingrid", "Göran", "Lovisa", "Mormor", "Pappa", "Zlatko", "Nour", "Ali", "Fatima", "Yuki",
   "Björn", "Greta", "Sixten", "Tuva", "Elvira", "Ove", "Anna-Karin", "Maximiliana", "Christoffer", "Disco-Dennis", "Lilla My", "DJ Kurt",
@@ -17,9 +18,6 @@ const any = (list) => list[Math.floor(Math.random() * list.length)];
 const read = (storage, key) => { try { return JSON.parse(storage.getItem(key)); } catch { return null; } };
 const write = (storage, key, value) => { try { storage.setItem(key, JSON.stringify(value)); } catch {} };
 
-// På mobilen ska spelet se ut som vanligt
-if (!matchMedia("(any-pointer: fine)").matches) document.getElementById("dev-panel").hidden = true;
-
 const root = document.getElementById("dev-panel").attachShadow({ mode: "open" });
 root.innerHTML = `
 <style>
@@ -30,7 +28,9 @@ root.innerHTML = `
   button:disabled { opacity: .4; cursor: default; }
   button[aria-pressed="true"] { background: #6fd6ff; color: #1f0b3d; }
   #toggle { position: fixed; z-index: 11; top: var(--below-header, 84px); right: 10px; width: 40px; height: 40px; padding: 8px; }
-  #toggle[aria-pressed="true"] { top: 10px; } /* i panelens hörn när den är öppen */
+  /* Liggande mobil har ingen header. Där ligger roboten högst upp, till vänster om fältet till höger (--right i style.css). */
+  @media (max-height: 500px) and (orientation: landscape) { #toggle { top: 1px; right: var(--right, 10px); } }
+  #toggle[aria-pressed="true"] { top: 10px; right: 10px; } /* i panelens hörn när den är öppen */
   svg { display: block; width: 100%; height: 100%; }
   #panel { position: fixed; z-index: 10; inset: 0 0 0 auto; width: min(310px, 100vw); padding: 13px 14px 16px; display: flex; flex-direction: column; gap: 12px;
     background: #150729; color: #fff1e0; border-left: 2px solid #4c2a80; font-size: 15px; line-height: 1.35; }
@@ -39,6 +39,7 @@ root.innerHTML = `
   #note { color: #ffb627; }
   .line { display: flex; gap: 6px; }
   .line button { flex: 1; }
+  #place { align-items: center; }
   #shorten button { padding: 0 4px; white-space: nowrap; }
   #bots { list-style: none; margin: 0 -14px; padding: 0 14px; overflow-y: auto; flex: 1; }
   li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto auto auto; align-items: center; gap: 6px; padding: 5px 0; }
@@ -54,7 +55,6 @@ root.innerHTML = `
 <button type="button" id="toggle" title="Testpanel" aria-label="Testpanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13v2M15 13v2M2 13v3M22 13v3"/></svg></button>
 <aside id="panel" hidden>
   <h2>Testpanel</h2>
-  <p id="outside">Skapa ett rum, eller gå med i ett, för att lägga till låtsasspelare.</p>
   <div class="line"><button type="button" id="add">+ 1 spelare</button><button type="button" id="add5">+ 5</button></div>
   <p id="note" hidden></p>
   <p>Spelar själva</p>
@@ -62,6 +62,7 @@ root.innerHTML = `
     <button type="button" data-speed="off">Av</button><button type="button" data-speed="normal">Normalt</button><button type="button" data-speed="fast">Snabbt</button>
   </div>
   <div class="line" id="shorten"><button type="button" data-seconds="15">15 sekunder kvar</button><button type="button" data-seconds="5">5 sekunder kvar</button></div>
+  <div class="line" id="place" hidden><span>Jag kom</span><button type="button" data-place="1">1</button><button type="button" data-place="2">2</button><button type="button" data-place="3">3</button><button type="button" data-place="4">4</button></div>
   <div class="line"><button type="button" id="guess-all">Alla gissar nu</button><button type="button" id="clear">Ta bort alla</button></div>
   <p id="total"></p>
   <ul id="bots"></ul>
@@ -249,8 +250,6 @@ function draw() {
   drawing = true;
   requestAnimationFrame(() => {
     drawing = false;
-    $("outside").hidden = !!room;
-    for (const button of [$("add"), $("add5"), ...$("shorten").children]) button.disabled = !room;
     $("clear").disabled = !bots.length;
     $("guess-all").disabled = !bots.some(canGuess);
     $("total").textContent = bots.length ? `${bots.length} låtsasspelare` : "";
@@ -264,8 +263,6 @@ function draw() {
 }
 
 function add(count) {
-  // Den som går med först blir admin, och det ska vara du
-  if (!document.getElementById("name-form").hidden) return note("Skriv ditt namn och gå in i rummet först.");
   for (let i = 0; i < count; i++) addBot(newBot());
   save();
 }
@@ -278,7 +275,7 @@ function show(open) {
 $("toggle").addEventListener("click", () => show($("panel").hidden));
 // Ett klick utanför stänger panelen, men når ändå spelet. Klick i panelen har root.host som target.
 document.addEventListener("pointerdown", (e) => {
-  if (!$("panel").hidden && e.target !== root.host) show(false);
+  if (!root.host.hidden && !$("panel").hidden && e.target !== root.host) show(false);
 }, true);
 $("add").addEventListener("click", () => add(1));
 $("add5").addEventListener("click", () => add(5));
@@ -290,6 +287,11 @@ $("shorten").addEventListener("click", (e) => {
   // Även utan låtsasspelare. Knappen gör ingenting om ingen runda pågår.
   void fetch("/api/dev/shorten", { method: "POST", body: JSON.stringify({ room, seconds }) });
   if (seconds === 5) endWithWinner();
+});
+$("place").addEventListener("click", (e) => {
+  const place = Number(e.target.closest("button")?.dataset.place);
+  const token = store.get("player");
+  if (place && token) void fetch("/api/dev/place", { method: "POST", body: JSON.stringify({ room, token, place }) });
 });
 $("speeds").addEventListener("click", (e) => {
   const chosen = e.target.closest("button")?.dataset.speed;
@@ -303,7 +305,7 @@ $("speeds").addEventListener("click", (e) => {
   }
   draw();
 });
-// Roboten ligger strax under sidhuvudet, som är olika högt på startsidan och i spelet. Staplarna i underkanten räknas inte in i offsetHeight.
+// Roboten ligger strax under sidhuvudet. Staplarna i underkanten räknas inte in i offsetHeight.
 const bands = [...document.querySelectorAll(".band")];
 const bandSizes = new ResizeObserver(() => {
   const band = bands.find((el) => el.offsetHeight);
@@ -319,6 +321,14 @@ root.addEventListener("mousedown", (e) => e.preventDefault());
 /** Följer med in i och ut ur rum. Laddar man om sidan kommer samma spelare tillbaka. */
 function follow() {
   const inRoom = document.body.classList.contains("in-room");
+  // Panelen syns bara i lobbyn och i spelet. Inte i inställningarna eller försprånget, och inte när man skriver sitt namn, för den som går med först blir admin, och det ska vara du.
+  root.host.hidden = !inRoom || !document.getElementById("name-form").hidden
+    || ["setup-step", "head-start-step"].some((id) => document.getElementById(id).offsetHeight > 0);
+  // Platserna finns bara när jag själv spelar. Med många spelare ser låtsasspelarna inte alla, därför räknas de också.
+  $("place").hidden = !document.querySelector("#game main").offsetHeight || document.body.classList.contains("watching");
+  const inRound = Math.max(1 + bots.filter((bot) => me(bot)?.inRound).length,
+    ...bots.map((bot) => bot.state?.players.filter((p) => p.inRound).length ?? 0));
+  for (const button of $("place").querySelectorAll("button")) button.hidden = button.dataset.place > inRound;
   // När man backar är adressen en annan ett ögonblick, medan spelet frågar om man vill lämna
   const now = inRoom ? codeFrom(location.pathname.split("/").pop()) ?? room : null;
   if (now === room) return;

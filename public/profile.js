@@ -3,7 +3,7 @@
 
 import { avatar, avatarsFor, COLORS, swatch, validLook } from "/avatars.js";
 import { charBoxes, fieldKeyboard } from "/fields.js";
-import { langName, t } from "/i18n.js";
+import { langName, setLabel, t } from "/i18n.js";
 import { go, replace, stepBack } from "/route.js";
 import { isName, LANGS, nameChars } from "/site.js";
 import { $, api, el, flag, store } from "/ui.js";
@@ -101,7 +101,7 @@ export function lookPicker(form) {
       const choice = (kind, value, label, ...content) => {
         const button = el("button", { type: "button" }, ...content);
         button.dataset[kind] = value;
-        button.setAttribute("aria-label", label);
+        setLabel(button, label);
         return button;
       };
       figures.replaceChildren(...avatarsFor(!!account).map((name) => choice("avatar", name, t(`avatar.${name}`))));
@@ -130,11 +130,11 @@ export function lookPicker(form) {
 const drawer = $("profile-drawer");
 const picker = lookPicker($("profile-form"));
 const profileKeys = fieldKeyboard($("profile-keyboard"), { "profile-name": "name" });
-const accountKeys = fieldKeyboard($("account-keyboard"), { handle: "username", "shown-as": "name", pin: "pin" });
+const accountKeys = fieldKeyboard($("account-keyboard"), { handle: "username", "shown-as": "name", pin: "pin" }, { closes: false });
 
 export function drawButton() {
   $("profile").replaceChildren(avatar(look));
-  $("profile").setAttribute("aria-label", [t("profile.title"), myName()].filter(Boolean).join(": "));
+  setLabel($("profile"), [t("profile.title"), myName()].filter(Boolean).join(": "));
 }
 
 let noteTimer;
@@ -156,7 +156,8 @@ const errorText = (code) => {
 };
 
 // Rutan om varför man kan skaffa konto. På mobil täcker den färgerna och försvinner efter en stund.
-const phone = matchMedia("(max-width: 599px)");
+// Mobil, stående och liggande. Samma gränser som i style.css.
+const phone = matchMedia("(max-width: 599px), (max-height: 500px) and (orientation: landscape)");
 let tipGone = false;           // tills lådan öppnas nästa gång. Krysset gäller även efter det.
 let tipTimer;
 
@@ -196,7 +197,7 @@ function showProfile() {
 
 function usernameTag(username) {
   const tag = el("span", { className: "username", title: username });
-  tag.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c0-4 3.3-6.5 7.5-6.5s7.5 2.5 7.5 6.5"/></svg>';
+  tag.innerHTML = '<svg width="20" height="20" aria-hidden="true"><use href="#i-user"/></svg>';
   tag.append(el("span", { textContent: username }));
   return tag;
 }
@@ -222,7 +223,7 @@ function drawAccount() {
   $("account-stats").replaceChildren(
     el("thead", {}, el("tr", {}, el("td"), ...columns.map((name) => el("th", { scope: "col", textContent: t(`result.${name}`) })))),
     el("tbody", {}, ...rows.map(([label, stats, lang]) => el("tr", {},
-      el("th", { scope: "row" }, el("span", {}, ...(lang ? [Object.assign(flag(lang), { alt: langName(lang) })] : []), label)),
+      el("th", { scope: "row" }, el("span", {}, ...(lang ? [Object.assign(flag(lang), { alt: langName(lang), title: langName(lang) })] : []), label)),
       ...columns.map((name) => el("td", { textContent: stats[name] }))))),
   );
 }
@@ -246,29 +247,37 @@ function drawPin() {
 const drawPinBoxes = charBoxes($("pin"), (digit, i) => (i === visibleDigit ? digit : "★"));
 $("pin").addEventListener("input", drawPin);
 
-// På mobil är Skapa konto ett fält i taget. Varje steg är ett steg i historiken, så att bakåtknappen fungerar.
-const SIGNUP_STEPS = ["handle", "shown-as", "pin"];
+// På mobil är Skapa konto ett fält i taget, och på liggande mobil även Logga in. Varje steg är ett steg i historiken,
+// så att bakåtknappen fungerar.
+const FIELDS = ["handle", "shown-as", "pin"];
+const landscape = matchMedia("(max-height: 500px) and (orientation: landscape)");
+/** Fälten i ordning när de visas ett i taget, annars null */
+const formSteps = () => (accountForm === "signup" ? phone.matches && FIELDS : landscape.matches && ["handle", "pin"]) || null;
 let step = 0;
 let errorStep = 0;             // steget som felet hör till
 
 function drawStep() {
   if ($("account-form").hidden) return;
   const signup = accountForm === "signup";
-  const inSteps = signup && phone.matches;
+  const steps = formSteps();
   $("profile-title").replaceChildren(signup ? t("account.create") : t("account.logIn"),
-    ...(inSteps ? [el("span", { textContent: `${step + 1}/${SIGNUP_STEPS.length}` })] : []));
-  SIGNUP_STEPS.forEach((id, i) => { $(`${id}-field`).hidden = inSteps ? i !== step : id === "shown-as" && !signup; });
-  $("account-submit").textContent = !signup ? t("account.logIn")
-    : inSteps && step < SIGNUP_STEPS.length - 1 ? t("account.next") : t("account.create");
+    ...(steps ? [el("span", { textContent: `${step + 1}/${steps.length}` })] : []));
+  for (const id of FIELDS) $(`${id}-field`).hidden = steps ? id !== steps[step] : id === "shown-as" && !signup;
+  const next = !!steps && step < steps.length - 1;
+  $("account-submit").querySelector("span").textContent = next ? t("account.next") : signup ? t("account.create") : t("account.logIn");
+  // För liggande mobil, där rubriken inte syns och knappen är en ikon
+  $("account-submit").classList.toggle("next", next);
+  $("account-buttons").dataset.step = steps ? `${step + 1}/${steps.length}` : "";
 }
 phone.addEventListener("change", drawStep);
+landscape.addEventListener("change", drawStep);
 
 function showStep(to) {
   step = to;
   if (step !== errorStep) $("account-error").textContent = "";
   drawStep();
   drawer.scrollTop = 0;
-  accountKeys.focus($(phone.matches ? SIGNUP_STEPS[step] : "handle"));
+  accountKeys.focus($(formSteps()?.[step] ?? "handle"));
 }
 
 /** Felet i steget man är på, innan man får gå vidare. Servern kontrollerar allt igen. */
@@ -280,11 +289,13 @@ function stepError() {
 }
 
 function showAccountError(code) {
-  errorStep = { bad_username: 0, username_taken: 0, bad_name: 1, same_name: 1 }[code] ?? 2;
-  $(`${SIGNUP_STEPS[errorStep]}-field`).append($("account-error"));
+  const field = { bad_username: "handle", username_taken: "handle", bad_name: "shown-as", same_name: "shown-as" }[code] ?? "pin";
+  const steps = formSteps();
+  errorStep = (steps ?? FIELDS).indexOf(field);
+  $(`${field}-field`).append($("account-error"));
   $("account-error").textContent = errorText(code);
   // Felet gäller ett tidigare steg, till exempel ett upptaget användarnamn
-  if (phone.matches && errorStep < step) history.go(errorStep - step);
+  if (steps && errorStep < step) history.go(errorStep - step);
 }
 
 /** Till profilen, förbi alla steg. Började man på /signup hamnar man där, och openDrawer byter till profilen. */
@@ -366,7 +377,10 @@ $("profile-form").addEventListener("submit", async (e) => {
   const name = $("profile-name").value.trim();
   // Utan konto får namnet vara tomt
   const error = (account || name) && !isName(name) ? "bad_name" : isUsername(name) ? "same_name" : null;
-  if (error) return void ($("profile-error").textContent = errorText(error));
+  if (error) {
+    $("profile-error").textContent = errorText(error);
+    return profileKeys.focus($("profile-name"));   // trycket på Spara stängde tangentbordet
+  }
   sending = true;
   const refused = await saveProfile(name, picker.look);
   sending = false;
@@ -374,6 +388,7 @@ $("profile-form").addEventListener("submit", async (e) => {
   $("profile-error").textContent = errorText(refused);
   if (!account) picker.reset();
   drawAccount();
+  if (["bad_name", "same_name"].includes(refused)) profileKeys.focus($("profile-name"));
 });
 
 $("to-signup").addEventListener("click", () => {
@@ -383,14 +398,17 @@ $("to-signup").addEventListener("click", () => {
 });
 $("to-login").addEventListener("click", () => go("/login"));
 $("account-back").addEventListener("click", () => stepBack("/profile"));
+// Huset, när profilen är en egen sida. Lådans close går till startsidan, se app.js.
+$("profile-home").addEventListener("click", () => drawer.close());
 
 $("account-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (sending) return;
   const signup = accountForm === "signup";
-  if (signup && phone.matches && step < SIGNUP_STEPS.length - 1) {
+  const steps = formSteps();
+  if (steps && step < steps.length - 1) {
     const error = stepError();
-    return error ? showAccountError(error) : go("/signup", step + 1);
+    return error ? showAccountError(error) : go(`/${accountForm}`, step + 1);
   }
   sending = $("account-submit").disabled = true;
   const body = { username: $("handle").value, pin: $("pin").value };
@@ -401,7 +419,8 @@ $("account-form").addEventListener("submit", async (e) => {
     // Statistiken ligger på kontot nu. Annars skulle den räknas igen på nästa konto.
     if (signup) for (const mode of ["daily", "random"]) for (const lang of LANGS) store.set(guestKey(mode, lang), null);
     setAccount(data);
-    if (drawer.open) leaveAccountForm();
+    // Den som är ny vill spela. Lådans close går till startsidan, förbi alla steg, se app.js.
+    if (drawer.open) signup ? drawer.close() : leaveAccountForm();
   } catch (error) {
     showAccountError(error.code);
     if (error.code === "bad_login") {

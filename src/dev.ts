@@ -5,7 +5,7 @@ import type { Room } from "./room.ts";
 import { solutionWords } from "./words.ts";
 
 // Testpanelen med låtsasspelare. Finns bara när spelet körs med `pnpm dev`, aldrig på det publicerade
-// spelet. Den visar sig bara på datorer, så att mobilen ser spelet som vanligt. Själva panelen är dev-panel.html.
+// spelet. Själva panelen är dev-panel.html.
 
 /** Sätts i wrangler.config.ts */
 declare const DEV: boolean;
@@ -48,5 +48,12 @@ export async function shortenRound(request: Request, env: Env): Promise<Response
 export async function letBotWin(request: Request, env: Env): Promise<Response> {
   const { room, tokens } = await request.json<{ room: string; tokens: string[] }>();
   await (env.ROOMS as unknown as DurableObjectNamespace<Room>).getByName(room).letOneWin(tokens);
+  return Response.json({ ok: true });
+}
+
+/** POST /api/dev/place { room, token, place }: rundan tar slut och spelaren hamnar på den platsen */
+export async function finishAs(request: Request, env: Env): Promise<Response> {
+  const { room, token, place } = await request.json<{ room: string; token: string; place: number }>();
+  await (env.ROOMS as unknown as DurableObjectNamespace<Room>).getByName(room).finishAs(token, place);
   return Response.json({ ok: true });
 }

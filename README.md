@@ -21,15 +21,16 @@ Från mobilen på samma wifi: `http://<datorns adress>:8787`. På Mac får du ad
 
 **Testa ett rum själv:** ett vanligt fönster och ett privat blir två spelare. Två vanliga flikar räknas som samma spelare. QR-koden i rummet leder alltid till datorns adress på wifi, även om du har spelet öppet på `localhost`. Byter du nätverk behöver du starta om `pnpm dev`.
 
-**Testa med många spelare:** med `pnpm dev` finns en testpanel på datorn, bakom roboten till höger under sidhuvudet. Där lägger du till låtsasspelare i rummet du är i. De får slumpat namn och utseende, och kan gissa själva eller när du säger till. Panelen finns inte på mobilen eller i det publicerade spelet. Koden finns i `src/dev.ts` och `src/dev-panel.html`.
+**Testa med många spelare:** med `pnpm dev` finns en testpanel, även på mobilen, bakom roboten till höger under sidhuvudet. Den syns bara i ett rum, i lobbyn och under spelet. Där lägger du till låtsasspelare i rummet du är i. De får slumpat namn och utseende, och kan gissa själva eller när du säger till. Panelen finns inte i det publicerade spelet. Koden finns i `src/dev.ts` och `src/dev-panel.html`.
 
 ## Dokumentation
 
 | Dokument | Innehåll |
 |---|---|
 | [INSTRUCTIONS.md](INSTRUCTIONS.md) | Så arbetar vi i projektet, och regler koden ska följa |
-| [docs/features.md](docs/features.md) | Funktioner: multiplayer, språk, 3–5 bokstäver, handikapp |
+| [docs/features.md](docs/features.md) | Funktioner: multiplayer, språk, 3–5 bokstäver, försprång |
 | [docs/decisions.md](docs/decisions.md) | Beslut och varför, bland annat ordlistor i textfiler och konton i D1 |
+| [docs/design.md](docs/design.md) | Utseende: färger, typsnitt, knappar och reglerna för stående och liggande mobil |
 | [docs/hosting.md](docs/hosting.md) | Adresser, databasen, gratisgränser och publicering |
 | [migrations/README.md](migrations/README.md) | Så ändrar man databasens tabeller |
 | [docs/domain.md](docs/domain.md) | Namnet och domänen |

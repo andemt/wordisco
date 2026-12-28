@@ -36,7 +36,8 @@ export async function handlePage(request: Request, env: Env, url: URL): Promise<
     .on('meta[property="og:locale"]', set("content", LOCALES[lang]))
     .on('meta[property="og:url"]', set("content", url.origin + (prefix ? withLang(lang, path) : path)))
     .on('meta[property="og:image"]', set("content", `${url.origin}/icons/icon-512.png`))
-    .on('link[rel="manifest"]', set("href", `/manifest.webmanifest?lang=${lang}`))
+    // Utan språk i adressen vet bara webbläsaren vilket det blir. Då sätts länken i i18n.js, så att fel manifest inte hinner läsas.
+    .on('link[rel="manifest"]', prefix ? set("href", `/manifest.webmanifest?lang=${lang}`) : { element(node) { node.removeAttribute("href"); } })
     .on("head", { element(node) { node.append(links, { html: true }); } })
     .transform(page);
   const response = new Response(html.body, html);

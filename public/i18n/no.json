@@ -11,7 +11,7 @@
       "alone": "Spill alene, i ditt eget tempo",
       "friends": "Konkurrer live mot venner",
       "unlimited": "Så mange du vil",
-      "fresh": "Ikke spilt i dag",
+      "fresh": "Ikke spilt ennå",
       "going": "Pågår, {n} av {max}",
       "solved": "Klart på {n}",
       "missed": "Ikke klart"
@@ -36,6 +36,14 @@
       "g": "riktig plass",
       "y": "finnes i ordet",
       "x": "finnes ikke"
+    },
+    "hint": {
+      "title": "Vil du ha hjelp?",
+      "text": "Du får en bokstav som finnes i ordet. Den blir gul på tastaturet. Du har {n} av {max} igjen på dette ordet.",
+      "none": "Du har allerede fått {max} bokstaver på dette ordet.",
+      "get": "Gi meg en gul bokstav",
+      "got": "{letter} finnes i ordet",
+      "allKnown": "Du har allerede funnet alle bokstavene"
     },
     "message": {
       "short": "Ordet er for kort",
@@ -91,6 +99,7 @@
       }
     },
     "keyboard": {
+      "close": "Lukk tastaturet",
       "shift": "Skift",
       "space": "Mellomrom"
     },
@@ -118,16 +127,23 @@
     },
     "room": {
       "needTwo": "Det trengs minst to spillere når du bare ser på",
-      "players": "Spillere",
+      "players": "Spillere ({n})",
       "host": "Verten",
       "hostPlays": "Spiller",
       "hostWatches": "Ser på",
       "waitHost": "Venter på verten",
       "sumWatch": "Verten ser på",
       "progress": "{n} av {total} har klart ordet",
+      "more": "+{n} til",
+      "range": "{from}–{to} av {total}",
       "save": "Lagre",
       "figure": "Velg figur",
       "color": "Velg farge",
+      "askAbort": "Vil du avbryte spillet?",
+      "abort": "Avbryt spillet",
+      "abortText": "Alle kommer tilbake til lobbyen, og poengene i kampen forsvinner.",
+      "keepPlaying": "Fortsett å spille",
+      "aborted": "{name} avbrøt spillet",
       "askClose": "Vil du stenge rommet?",
       "askLeave": "Vil du forlate rommet?",
       "closeForAll": "Steng rommet for alle",
@@ -141,7 +157,9 @@
       "settings": "Innstillinger",
       "lobby": "Lobby",
       "toLobby": "Til lobbyen",
-      "handicap": "Handikap",
+      "headStart": "Forsprang",
+      "headStartTip": "Har dere ulik erfaring? Med forsprang får den som trenger det noen bokstaver fra start.",
+      "headStartGive": "Trykk her for å gi spilleren forsprang.",
       "on": "På",
       "off": "Av",
       "yellow": "Gule",

@@ -1,0 +1,133 @@
+# Design
+
+Hur spelet ska se ut och kännas, och vad vi har bestämt om det. Allt utseende ligger i `public/style.css`. Vad sidorna innehåller står i [features.md](features.md), och tekniska beslut i [decisions.md](decisions.md).
+
+Uppdatera dokumentet när ett beslut ändras, i samma ändring som koden.
+
+## Färger
+
+Färgerna är variabler överst i `public/style.css`.
+
+| Färg | Variabel | Används till |
+|---|---|---|
+| Mörklila | `--top` | Toppen, högerfältet och sekundära knappar |
+| Lila | `--room` | Sidans bakgrund |
+| Ljusare lila | `--floor`, `--foot` | Lådor och rutor, och sidfoten |
+| Gul | `--amber` | Solo, Gissa, lådornas rubrikband och tangenten som stänger tangentbordet |
+| Ljusblå | `--sky` | Disco, och den viktigaste knappen i rum och lådor |
+| Grön | `--green` | Rätt plats |
+| Rosa | `--pink` | Sudda, fel och när tiden håller på att ta slut |
+| Gräddvit | `--light` | Text, textfält och det man har valt |
+
+- Gul och ljusblå är loggans färger: ”Wor” är gult och ”disco” är blått.
+- Gult betyder också att bokstaven finns i ordet men på en annan plats.
+- **Form säger samma sak som färg:** fyrkant är rätt plats och cirkel är fel plats. Spelet ska gå att spela utan att se skillnad på färgerna.
+
+## Typsnitt
+
+- **Shrikhand** till loggan och korta, stora ord, till exempel rubriken på resultatet.
+- **Familjen Grotesk** till allt annat.
+
+## Staplar
+
+Kanterna på toppar, sidfötter, rubrikband och högerfältet är staplar i olika längd, som i en equalizer. De är spelets kännetecken. Där två ytor möts med en sådan kant används samma staplar, fast lägre på små ytor.
+
+Ritningarna och måtten ligger samlade överst i `public/style.css`, i variablerna som börjar med `--bars`. Ska mönstret bytas måste alla fyra ritningarna bytas: en för vågräta kanter, och tre för högerfältet och Om-hörnet på liggande mobil.
+
+## Knappar
+
+- **Primär:** fylld, för det man oftast vill göra. Högst en i varje vy.
+- **Sekundär:** mörk med färgad ram, för alternativen bredvid.
+- Har en knapp bara en ikon är den fyrkantig. Texten finns då kvar för skärmläsare, och som ruta (`title`) när man håller musen över knappen. Sätt båda med `setLabel` i `public/i18n.js`. Gömmer `style.css` texten i en `<span>` bara på vissa skärmar får knappen sin ruta av sig själv, om den är `.primary` eller `.pick`.
+- **Sudda** är rosa utan inre ram, i alla spelets tangentbord.
+- **Tangenterna** är upphöjda, med en mörkare framkant nertill, och sjunker när man trycker. Skift står kvar nere så länge den är på. Framkanten ryms i tangentens höjd, så att tangentbordet inte blir högre. Det gäller alla spelets tangentbord, men inte andra knappar.
+
+## Ikoner
+
+Alla ikoner ritas på ett ställe: i listan överst i `<body>` i `public/index.html`. Knapparna pekar på dem med namnet, också från JavaScript:
+
+```html
+<svg width="26" height="26" aria-hidden="true"><use href="#i-home"/></svg>
+```
+
+- **Återanvänd en ikon ur listan innan du ritar en ny.** Klistra aldrig in samma teckning en gång till.
+- En ikon ska betyda samma sak överallt. Passar ingen i listan behövs en ny.
+- **Linjeikoner** ritas i 24 × 24 utan färg i teckningen. Färg, linjetjocklek (oftast 2,4) och runda ändar kommer från knappen i `style.css`.
+- **Tecknade ikoner** (målflaggan och den gula soffan) har egna färger och mörk kontur. De är gjorda för fyllda knappar. Soffan provas också i mörka.
+- **Lobbyn** har en soffa som ikon. I de fyllda knapparna är den en helgul chesterfield med mörka knappar i ryggen och mörk kontur, tecknad som målflaggan på Starta. Den provas också i de mörka knapparna, där linjesoffan (`sofa`) satt förut. Den står före texten i Till lobbyn, med pilen sist. Den är också knappen för admin som avbryter matchen: i toppen under en runda, och i sidfoten på resultatet och när värden tittar. På liggande mobil ligger den alltid överst i högerfältet. På smala mobiler (under 390 px) visas inte pilen, och på liggande mobil syns bara soffan.
+
+| Namn | Bild | Betyder |
+|---|---|---|
+| `home` | Hus | Till startsidan |
+| `back` | Bakåtpil | Ett steg tillbaka i ett formulär |
+| `chevron-left` | Vinkel åt vänster | Tillbaka, i spelets topp |
+| `next` | Framåtpil | Vidare till nästa steg |
+| `chevron-down` | Vinkel nedåt | Öppnar språkvalet |
+| `sofa-color` | Gul soffa | Till lobbyn, även när admin avbryter matchen |
+| `sofa` | Soffa i linjer | Används inte medan den gula provas i mörka knappar |
+| `flag` | Målflagga | Starta och nästa runda |
+| `settings` | Kugghjul | Rummets inställningar |
+| `baby` | Bebis | Försprång, och vem som får hjälp |
+| `save` | Diskett | Spara |
+| `check` | Bock | Klar med Skapa konto eller Logga in |
+| `close` | Kryss | Stänger en dialog |
+| `close-small` | Fetare kryss | Stänger en bubbla |
+| `share` | Pil upp ur en låda | Dela rummet |
+| `user` | Person | Användarnamnet i profilen |
+| `sign-up` | Person med plus | Skapa rum, och Skapa konto |
+| `log-in` | Pil in i en ram | Gå med i ett rum, och Logga in |
+| `log-out` | Pil ut ur en ram | Logga ut |
+| `daily` | Kalender | Dagens ord |
+| `random` | Tärning | Slumpat ord |
+| `about` | I i en cirkel | Om spelet |
+| `help` | Frågetecken | Be om en gul bokstav i Slumpa |
+| `crown` | Krona | Rummets admin, och ettan på prispallen |
+| `keyboard-close` | Tangentbord med pil ner | Stänger tangentbordet |
+
+Figurerna ligger i `public/avatars.js`, [flaggorna](#flaggor) i `public/flags/` och appens ikon i `public/icons/`. Testpanelen (`src/dev-panel.html`) har en egen ikon, för den är inte med i spelet.
+
+## Flaggor
+
+Varje språk har en flagga i `public/flags/`. Alla ställen visar samma fil.
+
+- **Alla ritas i 4:3**, med `viewBox="0 0 40 30"`, även om landets riktiga flagga är bredare. Då är de lika stora överallt och inget beskärs.
+- **Storleken** står bara i `style.css`, i variabeln `--flag`. Skriv inga mått i HTML eller JavaScript.
+
+| Storlek | Mått | Används till |
+|---|---|---|
+| Liten | 20 × 15 px | Lobbyn, resultatet och statistiken i profilen |
+| Mellan | 28 × 21 px | Språkknappen på startsidan, på dator |
+| Stor | 32 × 24 px | Språklådorna |
+| Rund | 38 × 38 px | Språkknappen på startsidan, på mobil. Här beskärs sidorna. |
+
+## Skärmar
+
+På dator och stående mobil ligger spelets tangentbord i en sidfot med staplar, som sidfoten på startsidan. På liggande mobil är det delat och har ingen sidfot.
+
+| Skärm | Villkor i `style.css` |
+|---|---|
+| Stående mobil | `max-width: 599px` |
+| Liggande mobil | `(max-height: 500px) and (orientation: landscape)` |
+| Dator och surfplatta | allt annat |
+
+### Stående mobil
+
+- Knapparna i spelets topp, tillbaka och frågetecknet i Slumpa, har ram som på andra skärmar.
+- Startsidan har loggan till vänster. Till höger ligger profilknappen med språket under, som en rund flagga.
+- Rubriken står inne i det tomma textfältet, så att lådorna blir lägre.
+
+### Liggande mobil
+
+Höjden är det som är ont om, så använd bredden.
+
+- **Högerfält i stället för sidhuvud och sidfot.** Huset (eller Tillbaka) ligger överst och resten av knapparna längst ner, med den viktigaste nederst.
+- **En låda med mycket innehåll är en egen vy**, med högerfält. Det gäller också lådor med textfält, eftersom det delade tangentbordet behöver hela bredden. Exempel: profilen, Skapa konto, Logga in och Gå med.
+- **En låda kan vara kvar som låda** om innehållet går att lägga på bredden så att det får plats, och den inte har några textfält. Exempel: språkväljaren, som har språken i tre kolumner.
+- **Textfält har delat tangentbord**, med en halva på var sida om fältet. Behövs flera fält visas de ett i taget, som steg.
+- **Knappar och fält är lägre**, 40 px, och ikonknapparna i högerfältet är 48 px.
+- **Rubrikbanden är lägre**, både i lådor och dialoger.
+- **Skugga uppe och nere** visar att det finns mer att scrolla till åt det hållet, på alla sidor med högerfält.
+- **Startsidan är ett undantag:** den har kvar sin topp, och sidfoten är ett hörn runt Om.
+- **Spelet är ett undantag:** det har inget högerfält, så att det delade tangentbordet får hela bredden. Brädet är i mitten med en halva på var sida. Kolumnen med brädet har sidfotens färg, med raka sidor utan staplar. Knappen tillbaka ligger i övre vänstra hörnet och klockan, eller frågetecknet i Slumpa, i det högra. När man är klar står brädet till vänster och resultatet till höger.
+- **Resultatet** har rubriken och ordet till vänster, som står kvar när listan till höger scrollar.
+- **En värd som bara tittar** ser brädena på hela ytan till vänster om högerfältet. Förklaringen av färgerna är borta och korten är lägre, så att brädena blir större.

@@ -25,7 +25,8 @@ export class Room extends DurableObject<Env> {
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
-    this.room = ctx.storage.kv.get<rules.Room>("room");
+    const stored = ctx.storage.kv.get<rules.Room>("room");
+    this.room = stored && rules.upgradeRoom(stored);
     // Svarar på webbläsarens livstecken utan att väcka rummet
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
     // Efter en omstart kan anslutningar ha försvunnit utan att vi fått veta det
@@ -61,6 +62,13 @@ export class Room extends DurableObject<Env> {
   letOneWin(tokens: string[]) {
     if (!this.room) return;
     rules.letOneWin(this.room, tokens, Date.now());
+    this.commit();
+  }
+
+  /** Avslutar rundan med spelaren på en viss plats. Bara för testpanelen, se dev.ts. */
+  finishAs(token: string, place: number) {
+    if (!this.room) return;
+    rules.finishAs(this.room, token, place, Date.now());
     this.commit();
   }
 
@@ -110,7 +118,7 @@ export class Room extends DurableObject<Env> {
     const error = rules.act(this.room, token, message, now, words);
     if (error) return this.sendError(socket, error);
     if (message.type === "leave") for (const s of this.socketsOf(token)) s.close(LEFT, "left");
-    this.commit();
+    this.commit(message.type === "guess" ? token : undefined);
   }
 
   async webSocketClose(socket: WebSocket) {
@@ -157,19 +165,28 @@ export class Room extends DurableObject<Env> {
     this.commit();
   }
 
-  /** Sparar rummet, ställer väckarklockan och visar det nya läget för alla */
-  private commit() {
+  /**
+   * Sparar rummet, ställer väckarklockan och visar det nya läget för alla.
+   * Är det bara `guesser` som har gissat får de andra bara den nya raden, för att spara trafik.
+   */
+  private commit(guesser?: string) {
     const room = this.room!;
     const now = Date.now();
-    const before = room.phase;
+    const { phase: before, admin } = room;
     rules.advance(room, now);
     this.ctx.storage.kv.put("room", room);
     if (before !== "finished" && room.phase === "finished") this.saveResults(room, now);
     const wakeAt = rules.nextWake(room, now);
     if (wakeAt !== this.wakeAt) this.ctx.storage.setAlarm((this.wakeAt = wakeAt));
+    // Tog rundan slut, eller bytte rummet värd, behöver alla hela läget
+    const onlyGuess = guesser && room.phase === "playing" && room.admin === admin;
+    const change = onlyGuess && JSON.stringify(rules.lastGuess(room, guesser, now));
     for (const socket of this.openSockets()) {
       const token = this.tokenOf(socket);
-      if (token && room.players[token]) socket.send(JSON.stringify(rules.viewFor(room, token, now)));
+      if (!token || !room.players[token]) continue;
+      if (change && token !== guesser) {
+        if (rules.seesGuess(room, token, guesser!)) socket.send(change);
+      } else socket.send(JSON.stringify(rules.viewFor(room, token, now)));
     }
   }
 

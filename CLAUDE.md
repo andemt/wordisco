@@ -8,6 +8,7 @@ Läs vid behov:
 
 - Funktioner, och vad som är beslutat eller bara förslag: `docs/features.md`
 - Beslut och varför: `docs/decisions.md`
+- Utseende, och vad som gäller på stående och liggande mobil: `docs/design.md`
 - Cloudflare, adresser, databasen och gratisgränser: `docs/hosting.md`
 - Ändra databasens tabeller: `migrations/README.md`
 - Domän: `docs/domain.md`

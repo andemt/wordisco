@@ -8,7 +8,7 @@ export const el = (tag, props = {}, ...children) => {
   node.append(...children);
   return node;
 };
-export const flag = (lang) => el("img", { src: `/flags/${lang}.svg`, alt: "", width: 21, height: 16 });
+export const flag = (lang) => el("img", { src: `/flags/${lang}.svg`, alt: "" });   // storleken står i style.css
 export const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 export const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -114,9 +114,17 @@ export const keyButton = (key, text = key, wide = false) => {
 
 export function drawKeyboard(keyboard) {
   const last = keyboard.length - 1;
+  // För liggande mobil, där tangentbordet delas, på samma sätt som i fields.js: --half är tangenterna i den längsta halvan
+  // och --lead hur många färre radens vänstra halva har. Sudda är en tangent bred och Gissa två.
+  const lefts = keyboard.map((letters) => Math.ceil(letters.length / 2));
+  const rights = keyboard.map((letters, r) => letters.length - lefts[r] + (r === last ? 3 : 0));
+  const half = Math.max(...lefts, ...rights);
+  $("keyboard").style.setProperty("--half", half);
   $("keyboard").replaceChildren(...keyboard.map((letters, r) => {
     const row = el("div", { className: "keys" });
+    row.style.setProperty("--lead", half - lefts[r]);
     row.append(...[...letters].map((letter) => keyButton(letter)));
+    row.children[lefts[r]].dataset.split = "";   // första tangenten i högra halvan. Inte en klass, för colorKeys skriver över dem.
     if (r === last) {
       row.append(keyButton("Backspace", "⌫", true), keyButton("Enter", t("game.enter"), true));
     }

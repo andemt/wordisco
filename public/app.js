@@ -1,7 +1,7 @@
 // Startsidan och spel för en: dagens ord och slumpat ord. Spel i rum finns i room.js. All rättning sker på servern; här finns aldrig lösningen förrän spelet är slut.
 
 import { charBoxes, fieldKeyboard } from "/fields.js";
-import { description, langName, loadTexts, setTextLang, t } from "/i18n.js";
+import { description, langName, loadTexts, setLabel, setTextLang, t } from "/i18n.js";
 import { drawButton, openDrawer as openProfile, refresh, saveSolo, soloStats } from "/profile.js";
 import * as room from "/room.js";
 import { go, goHome, onRoute, replace, route, syncAddress } from "/route.js";
@@ -12,6 +12,7 @@ import { $, api, colorKeys, drawBoard, drawKeyboard, drawRow, el, party, revealR
 // språket i adressen, som går före webbläsarens.
 let lang = store.get("lang");
 if (!LANGS.includes(lang)) lang = splitPath(location.pathname).lang ?? langFrom(navigator.language);
+const loadedLang = lang;       // språket när sidan laddades, se show()
 
 let mode = null;               // null = startsidan, annars "daily", "random", "create" eller "room"
 let date, info, game;          // info kommer från servern, game sparas i webbläsaren
@@ -57,7 +58,7 @@ function show() {
   if (!code && room.needsConfirm()) {
     restoring = true;
     history.forward();
-    return room.askLeave();
+    return room.askBack();
   }
   // Ett steg bakåt eller framåt inne i samma rum, till exempel från lobbyn till inställningarna
   if (code && code === room.activeCode()) return room.onStep();
@@ -68,6 +69,7 @@ function show() {
   room.exit();
   $("start").hidden = !!mode;
   $("game").hidden = !mode;
+  $("ask-hint").hidden = true;   // visas av showEnd när ordet är hämtat
   if (mode === "daily" || mode === "random") return void load();
   loadId++;                    // avbryt det som pågår i spelet
   busy = true;
@@ -76,6 +78,10 @@ function show() {
   if (mode === "create") return room.draft(lang, goHome, createRoom);
   drawStart();
   wanted?.open(path);
+  // Safari verkar bara läsa manifestet en gång per sidladdning. Efter ett språkbyte laddas startsidan därför om,
+  // annars skulle ikonen på hemskärmen öppna det gamla språket.
+  const installed = matchMedia("(display-mode: standalone)").matches;
+  if (path === "/" && lang !== loadedLang && navigator.onLine && !installed) location.reload();
 }
 
 function drawStart() {
@@ -88,15 +94,16 @@ function drawStart() {
   $("status-random").textContent = (random?.over ? null : status(random)) ?? t("start.unlimited");
   drawButton();
   $("lang").querySelector("img").src = `/flags/${lang}.svg`;
+  $("lang").dataset.flag = lang; // ger kanten flaggans färg, se style.css
   $("lang").querySelector("span").textContent = langName(lang);
-  $("lang").setAttribute("aria-label", t("start.changeLang", { name: langName(lang) }));
+  setLabel($("lang"), t("start.changeLang", { name: langName(lang) }));
   document.querySelectorAll("#drawer button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.lang === lang));
 }
 
 /** Pilen uppe till vänster, och knappen i sidfoten där man skriver sitt namn, gör samma sak som webbläsarens bakåtknapp: ett steg i taget */
 function goBack() {
   if (mode === "room" && room.canStepBack()) history.back();
-  else if (room.needsConfirm()) room.askLeave();
+  else if (room.needsConfirm()) room.askBack();
   else goHome();
 }
 
@@ -137,7 +144,7 @@ function showLoadError() {
 }
 
 function press(key) {
-  if (!mode || busy || game.over) return;
+  if (!mode || busy || game.over || $("hint-drawer").open) return;
   if (key === "Enter") return submit();
   if (key === "Backspace") current = current.slice(0, -1);
   else current = typeLetter(current, key, info, info.length);
@@ -186,13 +193,46 @@ async function submit() {
   showEnd(true);
 }
 
+/** Frågetecknet i Slumpa: frågar om man vill ha en gul bokstav */
+function openHint() {
+  if (busy || game.over) return;
+  const left = info.maxHints - (game.hint?.yellow.length ?? 0);
+  $("hint-text").textContent = left ? t("hint.text", { n: left, max: info.maxHints }) : t("hint.none", { max: info.maxHints });
+  $("hint-get").hidden = !left;
+  $("hint-drawer").showModal();
+}
+
+async function getHint() {
+  $("hint-drawer").close();    // först, så att meddelandet inte hamnar bakom lådan
+  if (busy) return;
+  busy = true;
+  const id = loadId;
+  const given = game.hint?.yellow ?? "";
+  try {
+    const { letter } = await api("/api/solo/hint", { lang, guesses: game.guesses, given, ...wordId() });
+    if (id !== loadId) return;
+    // Samma form som försprånget i rum, så att colorKeys känner igen den
+    game = { ...game, hint: { yellow: given + letter, green: "" } };
+    store.set(gameKey(), game);
+    colorKeys(game);
+    toast(t("hint.got", { letter }));
+  } catch (error) {
+    if (id !== loadId) return;
+    toast(error.code === "all_known" ? t("hint.allKnown") : t("message.offline"));
+  }
+  busy = false;
+}
+
 function showEnd(focus = false) {
+  $("ask-hint").hidden = mode !== "random" || game.over;
   $("result").hidden = !game.over;
   $("keyboard").hidden = game.over;
   $("legend").hidden = game.over;
   if (!game.over) return;
   $("result-title").textContent = game.won ? t("result.wins")[game.guesses.length - 1] : t("result.lost");
   $("result-answer").textContent = t("result.answer", { word: game.answer });
+  // Har man klarat ordet står det redan på brädet, om det inte stavas med accenter: ELEVE är "élève"
+  $("result-answer").hidden = game.won && game.answer.toUpperCase() === game.guesses.at(-1);
   const stats = soloStats(mode, lang);
   $("stats").replaceChildren(...["played", "won", "streak"].map((name) =>
     el("div", {}, el("dt", { textContent: t(`result.${name}`) }), el("dd", { textContent: stats[name] }))));
@@ -230,8 +270,8 @@ async function createRoom(settings) {
   try {
     const { code } = await api("/api/rooms", { lang, settings });
     if (mode === "create") {   // man kan ha gått därifrån medan vi väntade
-      // Handikapp är ett steg efter inställningarna. Backa dit, så att inget steg leder till utkastet.
-      if (history.state?.step === "handicap") {
+      // Försprång är ett steg efter inställningarna. Backa dit, så att inget steg leder till utkastet.
+      if (history.state?.step === "head-start") {
         await new Promise((done) => {
           addEventListener("popstate", done, { once: true });
           history.back();
@@ -295,10 +335,29 @@ visualViewport?.addEventListener("resize", () => {
   const covered = Math.max(0, innerHeight - visualViewport.height - visualViewport.offsetTop);
   document.documentElement.style.setProperty("--covered", `${covered}px`);
 });
-// Sidfoten får en skugga när det finns mer att scrolla fram under den, se .raised i style.css
-const footers = [...document.querySelectorAll(".step-buttons, .drawer-footer")]
-  .filter((footer) => !footer.parentElement.closest(".drawer-footer"));
+// Sidfoten får en skugga när det finns mer att scrolla fram under den, se .raised i style.css.
+// Inte i dialogerna: där ligger knapparna sist i innehållet, och ingenting scrollar bakom dem.
+const footers = [...document.querySelectorAll(".step-buttons, .drawer-footer, #keyboard")]
+  .filter((footer) => !footer.parentElement.closest(".drawer-footer, dialog:not(.drawer)"));
+// På liggande mobil finns ingen sidfot. Där tonar innehållet i stället ut uppe och nere när det finns mer åt det hållet,
+// se .edges i style.css. Lobbyn, inställningarna och resultatet scrollar med sidan, de andra scrollar själva.
+const pages = ["profile-drawer", "join-drawer", "name-form", "lobby", "standings"].map((id) => {
+  const edges = Object.assign(document.createElement("div"), { className: "edges" });
+  edges.setAttribute("aria-hidden", "true");
+  $(id).append(edges);
+  return { edges, scroller: ["lobby", "standings"].includes(id) ? document.documentElement : $(id) };
+});
+function drawEdges() {
+  for (const { edges, scroller } of pages) {
+    // Mobilens fält ändrar höjden på sidan medan man scrollar, och bara innerHeight följer med
+    const height = scroller === document.documentElement ? innerHeight : scroller.clientHeight;
+    // De sista 12 pixlarna är bara luft, se padding i style.css. Iphone stannar ibland någon pixel för tidigt.
+    edges.classList.toggle("up", scroller.scrollTop > 12);
+    edges.classList.toggle("down", scroller.scrollHeight - scroller.scrollTop - height > 12);
+  }
+}
 function raiseFooters() {
+  drawEdges();
   const pageLeft = document.documentElement.scrollHeight - scrollY - innerHeight;
   for (const footer of footers) {
     const drawer = footer.closest("dialog");
@@ -311,6 +370,7 @@ addEventListener("resize", raiseFooters);
 // Innehållet kan växa eller bytas ut utan att man scrollar
 const footerContent = new ResizeObserver(raiseFooters);
 footerContent.observe(document.body);
+for (const node of $("name-form").children) footerContent.observe(node);
 for (const drawer of new Set(footers.map((footer) => footer.closest("dialog")))) {
   if (drawer) for (const node of [drawer, ...drawer.children]) footerContent.observe(node);
 }
@@ -323,7 +383,7 @@ $("create-room").addEventListener("click", () => go("/create"));
 $("join-room").addEventListener("click", () => go("/join"));
 $("join-home").addEventListener("click", () => $("join-drawer").close());
 // På pekskärm används vårt eget tangentbord
-const codeKeys = fieldKeyboard($("code-keyboard"), { code: "code" }, room.isCodeChar);
+const codeKeys = fieldKeyboard($("code-keyboard"), { code: "code" }, { allowed: room.isCodeChar, closes: false });
 charBoxes($("code"));
 $("code").addEventListener("input", () => { $("code-error").textContent = ""; });
 let joining = false;
@@ -348,11 +408,18 @@ $("code-form").addEventListener("submit", async (e) => {
   $("code").focus();
 });
 $("next").addEventListener("click", load);
+$("ask-hint").addEventListener("click", openHint);
+$("hint-get").addEventListener("click", getHint);
+$("hint-close").addEventListener("click", () => $("hint-drawer").close());
+// Annars får frågetecknet fokus igen, och då öppnar Enter lådan i stället för att gissa
+$("hint-drawer").addEventListener("close", () => $("ask-hint").blur());
 for (const id of ["home", "name-home", "name-back"]) $(id).addEventListener("click", goBack);
 $("done").addEventListener("click", goHome);
 onRoute(show);
 $("share").addEventListener("click", share);
 const pressKey = (key) => (mode === "room" ? room.press(key) : press(key));
+// Safari på iPhone visar :active, alltså nertryckta tangenter, bara om sidan lyssnar på touchstart
+document.addEventListener("touchstart", () => {}, { passive: true });
 $("keyboard").addEventListener("click", (e) => {
   const key = e.target.closest(".key");
   if (key) pressKey(key.dataset.key);

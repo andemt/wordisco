@@ -5,8 +5,8 @@ import { fieldRows, t } from "/i18n.js";
 import { nameChars } from "/site.js";
 import { el, keyButton } from "/ui.js";
 
-// Bredden är med för att Safaris läge för responsiv design inte låtsas ha pekskärm. Samma gräns som i style.css.
-const touch = matchMedia("(pointer: coarse), (max-width: 599px)");
+// Måtten är med för att Safaris läge för responsiv design inte låtsas ha pekskärm. Samma gräns som i style.css.
+const touch = matchMedia("(pointer: coarse), (max-width: 599px), (max-height: 500px) and (orientation: landscape)");
 
 // Sant medan ett tryck hanteras, se focus
 let inTap = false;
@@ -14,6 +14,15 @@ addEventListener("click", () => {
   inTap = true;
   setTimeout(() => { inTap = false; });
 }, true);
+
+/** Stänger tangentbordet. Finns både efter Sudda och efter mellanslag, och style.css visar den ena. */
+function closeKey() {
+  const key = keyButton("Close", "", true);
+  key.classList.add("close");
+  key.setAttribute("aria-label", t("keyboard.close"));
+  key.innerHTML = '<svg width="24" height="24" aria-hidden="true"><use href="#i-keyboard-close"/></svg>';
+  return key;
+}
 
 /** Vad som går att skriva i varje sorts fält, även med ett vanligt tangentbord */
 const KINDS = {
@@ -47,9 +56,9 @@ export function charBoxes(input, show = (char) => char) {
 
 /**
  * Kopplar fälten till ett gemensamt tangentbord, som ritas i `box` för det fält man står i.
- * `fields` är { id: sort }. `allowed` stänger av tecken som aldrig är giltiga.
+ * `fields` är { id: sort }. `allowed` stänger av tecken som aldrig är giltiga. `closes` ger en tangent som stänger det.
  */
-export function fieldKeyboard(box, fields, allowed = () => true) {
+export function fieldKeyboard(box, fields, { allowed = () => true, closes = true } = {}) {
   let field = null;
   let shift = false;
   const inputs = Object.keys(fields).map((id) => document.getElementById(id));
@@ -73,18 +82,28 @@ export function fieldKeyboard(box, fields, allowed = () => true) {
     field = input;
     field.classList.add("typing");
     const { rows, shift: hasShift } = kindOf(input);
-    const nodes = rows().map((chars) => el("div", { className: "keys" }, ...[...chars].map((char) => {
+    // .split är första tangenten i högra halvan, för liggande mobil där tangentbordet delas, se style.css
+    const half = (chars) => Math.ceil(chars.length / 2);
+    const nodes = rows().map((chars) => el("div", { className: "keys" }, ...[...chars].map((char, i) => {
       const button = keyButton(char);
       button.disabled = !allowed(char);
+      button.classList.toggle("split", i === half(chars));
       return button;
     })));
-    nodes.at(-1).append(keyButton("Backspace", "⌫", true));
+    nodes.at(-1).append(keyButton("Backspace", "⌫", true), ...(closes ? [closeKey()] : []));
     if (hasShift) {
       const shiftKey = keyButton("Shift", "⇧", true);
       shiftKey.setAttribute("aria-label", t("keyboard.shift"));
       nodes.at(-1).prepend(shiftKey);
-      nodes.push(el("div", { className: "keys" }, Object.assign(keyButton(" ", t("keyboard.space")), { className: "key space" })));
+      nodes.push(el("div", { className: "keys" }, Object.assign(keyButton(" ", t("keyboard.space")), { className: "key space" }), ...(closes ? [closeKey()] : [])));
     }
+    // --half är tangenterna i den längsta halvan, och --lead hur många färre radens vänstra halva har. Då kan halvorna ligga intill fältet.
+    const lefts = rows().map((chars, r, all) => half(chars) + (hasShift && r === all.length - 1 ? 1 : 0));
+    // Sudda är två tangenter bred, och stäng är en
+    const rights = rows().map((chars, r, all) => chars.length - half(chars) + (r === all.length - 1 ? 2 + closes : 0));
+    const longest = Math.max(...lefts, ...rights);
+    box.style.setProperty("--half", longest);
+    lefts.forEach((left, r) => nodes[r].style.setProperty("--lead", longest - left));
     box.classList.toggle("pad", fields[input.id] === "pin");
     box.replaceChildren(...nodes);
     box.hidden = false;
@@ -107,6 +126,10 @@ export function fieldKeyboard(box, fields, allowed = () => true) {
 
   function press(key) {
     if (key === "Shift") return setShift(!shift);
+    if (key === "Close") {
+      field.blur();
+      return hide();
+    }
     let { selectionStart: start, selectionEnd: end } = field;
     if (key === "Backspace") {
       if (start === end) start = Math.max(0, start - 1);

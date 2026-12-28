@@ -11,7 +11,7 @@
       "alone": "Juega a tu aire, a tu ritmo",
       "friends": "Compite en directo con tus amigos",
       "unlimited": "Todas las que quieras",
-      "fresh": "Aún sin jugar hoy",
+      "fresh": "Aún sin jugar",
       "going": "En curso, {n} de {max}",
       "solved": "Resuelta en {n}",
       "missed": "Sin resolver"
@@ -36,6 +36,14 @@
       "g": "en su sitio",
       "y": "en la palabra",
       "x": "no está"
+    },
+    "hint": {
+      "title": "¿Quieres ayuda?",
+      "text": "Recibes una letra que está en la palabra. Se pone amarilla en el teclado. Te quedan {n} de {max} para esta palabra.",
+      "none": "Ya has recibido {max} letras para esta palabra.",
+      "get": "Dame una letra amarilla",
+      "got": "{letter} está en la palabra",
+      "allKnown": "Ya has encontrado todas las letras"
     },
     "message": {
       "short": "La palabra es demasiado corta",
@@ -91,6 +99,7 @@
       }
     },
     "keyboard": {
+      "close": "Cerrar el teclado",
       "shift": "Mayúsculas",
       "space": "Espacio"
     },
@@ -118,16 +127,23 @@
     },
     "room": {
       "needTwo": "Hacen falta al menos dos jugadores si tú solo miras",
-      "players": "Jugadores",
+      "players": "Jugadores ({n})",
       "host": "Anfitrión",
       "hostPlays": "Juega",
       "hostWatches": "Mira",
       "waitHost": "Esperando al anfitrión",
       "sumWatch": "El anfitrión mira",
       "progress": "{n} de {total} han resuelto la palabra",
+      "more": "+{n} más",
+      "range": "{from}–{to} de {total}",
       "save": "Guardar",
       "figure": "Elige un personaje",
       "color": "Elige un color",
+      "askAbort": "¿Quieres terminar la partida?",
+      "abort": "Terminar la partida",
+      "abortText": "Todos vuelven a la sala de espera, y los puntos de la partida se pierden.",
+      "keepPlaying": "Seguir jugando",
+      "aborted": "{name} ha terminado la partida",
       "askClose": "¿Cerrar la sala?",
       "askLeave": "¿Salir de la sala?",
       "closeForAll": "Cerrar la sala para todos",
@@ -141,7 +157,9 @@
       "settings": "Ajustes",
       "lobby": "Sala de espera",
       "toLobby": "Sala de espera",
-      "handicap": "Hándicap",
+      "headStart": "Ventaja",
+      "headStartTip": "¿Tenéis niveles distintos? Con la ventaja, quien lo necesite recibe algunas letras desde el principio.",
+      "headStartGive": "Toca aquí para darle ventaja a este jugador.",
       "on": "Sí",
       "off": "No",
       "yellow": "Amarillas",

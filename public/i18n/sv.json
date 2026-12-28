@@ -11,14 +11,14 @@
       "alone": "Spela själv, i din egen takt",
       "friends": "Tävla live mot kompisar",
       "unlimited": "Hur många du vill",
-      "fresh": "Inte spelat i dag",
+      "fresh": "Inte spelat än",
       "going": "Pågår, {n} av {max}",
       "solved": "Klarat på {n}",
       "missed": "Inte klarat"
     },
     "mode": {
       "daily": "Dagens ord",
-      "random": "Slumpa nytt"
+      "random": "Slumpa"
     },
     "game": {
       "home": "Till start",
@@ -36,6 +36,14 @@
       "g": "rätt plats",
       "y": "finns i ordet",
       "x": "finns inte"
+    },
+    "hint": {
+      "title": "Vill du ha hjälp?",
+      "text": "Du får en bokstav som finns i ordet. Den blir gul på tangentbordet. Du har {n} av {max} kvar på det här ordet.",
+      "none": "Du har redan fått {max} bokstäver på det här ordet.",
+      "get": "Ge mig en gul bokstav",
+      "got": "{letter} finns i ordet",
+      "allKnown": "Du har redan hittat alla bokstäver"
     },
     "message": {
       "short": "Ordet är för kort",
@@ -79,18 +87,19 @@
       "next": "Nästa",
       "back": "Tillbaka",
       "error": {
-        "bad_username": "Användarnamnet ska ha 3–16 tecken: a–z och siffror",
+        "bad_username": "Användar\u00ADnamnet ska ha 3–16 tecken: a–z och siffror",
         "bad_name": "Skriv ett namn med minst två bokstäver",
-        "same_name": "Namnet får inte vara samma som användarnamnet",
+        "same_name": "Namnet får inte vara samma som användar\u00ADnamnet",
         "bad_pin": "Pinkoden ska ha 4 siffror",
         "weak_pin": "Välj en kod som är svårare att gissa",
-        "username_taken": "Användarnamnet är upptaget",
+        "username_taken": "Användar\u00ADnamnet är upptaget",
         "bad_login": "Fel användarnamn eller pinkod",
         "locked": "För många försök. Vänta minst en kvart.",
         "logged_out": "Du är inte längre inloggad"
       }
     },
     "keyboard": {
+      "close": "Stäng tangentbordet",
       "shift": "Skift",
       "space": "Mellanslag"
     },
@@ -118,16 +127,23 @@
     },
     "room": {
       "needTwo": "Minst två spelare behövs när du bara tittar",
-      "players": "Spelare",
+      "players": "Spelare ({n} st)",
       "host": "Värden",
       "hostPlays": "Spelar",
       "hostWatches": "Tittar",
       "waitHost": "Väntar på värden",
       "sumWatch": "Värden tittar",
       "progress": "{n} av {total} har klarat ordet",
+      "more": "+{n} till",
+      "range": "{from}–{to} av {total}",
       "save": "Spara",
       "figure": "Välj figur",
       "color": "Välj färg",
+      "askAbort": "Vill du avbryta spelet?",
+      "abort": "Avbryt spelet",
+      "abortText": "Alla kommer tillbaka till lobbyn, och poängen i matchen försvinner.",
+      "keepPlaying": "Fortsätt spela",
+      "aborted": "{name} avbröt spelet",
       "askClose": "Vill du stänga rummet?",
       "askLeave": "Vill du gå ur rummet?",
       "closeForAll": "Stäng rummet för alla",
@@ -141,7 +157,9 @@
       "settings": "Inställningar",
       "lobby": "Lobby",
       "toLobby": "Till lobbyn",
-      "handicap": "Handikapp",
+      "headStart": "Försprång",
+      "headStartTip": "Är ni olika vana? Med försprång får den som behöver några bokstäver från start.",
+      "headStartGive": "Tryck här för att ge spelaren försprång.",
       "on": "På",
       "off": "Av",
       "yellow": "Gula",

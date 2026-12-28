@@ -11,7 +11,7 @@
       "alone": "Play on your own, at your own pace",
       "friends": "Compete live with friends",
       "unlimited": "As many as you like",
-      "fresh": "Not played today",
+      "fresh": "Not played yet",
       "going": "In progress, {n} of {max}",
       "solved": "Solved in {n}",
       "missed": "Not solved"
@@ -36,6 +36,14 @@
       "g": "right spot",
       "y": "in the word",
       "x": "not in the word"
+    },
+    "hint": {
+      "title": "Want some help?",
+      "text": "You get a letter that is in the word. It turns yellow on the keyboard. You have {n} of {max} left for this word.",
+      "none": "You have already been given {max} letters for this word.",
+      "get": "Give me a yellow letter",
+      "got": "{letter} is in the word",
+      "allKnown": "You have already found every letter"
     },
     "message": {
       "short": "Word is too short",
@@ -91,6 +99,7 @@
       }
     },
     "keyboard": {
+      "close": "Close keyboard",
       "shift": "Shift",
       "space": "Space"
     },
@@ -118,16 +127,23 @@
     },
     "room": {
       "needTwo": "At least two players are needed when you only watch",
-      "players": "Players",
+      "players": "Players ({n})",
       "host": "Host",
       "hostPlays": "Plays",
       "hostWatches": "Watches",
       "waitHost": "Waiting for the host",
       "sumWatch": "Host is watching",
       "progress": "{n} of {total} have solved the word",
+      "more": "+{n} more",
+      "range": "{from}–{to} of {total}",
       "save": "Save",
       "figure": "Choose a character",
       "color": "Choose a color",
+      "askAbort": "Do you want to end the game?",
+      "abort": "End the game",
+      "abortText": "Everyone goes back to the lobby, and the points from this game are lost.",
+      "keepPlaying": "Keep playing",
+      "aborted": "{name} ended the game",
       "askClose": "Close the room?",
       "askLeave": "Leave the room?",
       "closeForAll": "Close the room for everyone",
@@ -141,7 +157,9 @@
       "settings": "Settings",
       "lobby": "Lobby",
       "toLobby": "To the lobby",
-      "handicap": "Handicap",
+      "headStart": "Head start",
+      "headStartTip": "Different skill levels? With a head start, whoever needs it gets a few letters from the start.",
+      "headStartGive": "Tap here to give this player a head start.",
       "on": "On",
       "off": "Off",
       "yellow": "Yellow",

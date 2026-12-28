@@ -30,6 +30,17 @@ För alla som arbetar i projektet, både människor och AI-assistenter. Läs [do
 - Spelspråk och andra inställningar väljs före spelet (startsidan eller lobbyn), aldrig medan man spelar.
 - Språket står först i alla adresser. Byt vy med `go`, `replace`, `stepBack` och `goHome` i `public/route.js`, aldrig direkt med `history`. Undantaget är rummets egna steg i `public/room.js`. Se [docs/features.md](docs/features.md#adresser).
 
+### Utseende
+
+- Läs [docs/design.md](docs/design.md) innan du ändrar hur något ser ut: färger, knappar och vad som gäller på varje skärm.
+- Liggande mobil har ett högerfält i stället för sidhuvud och sidfot. En låda med mycket innehåll eller med textfält är en egen vy där. Se [Liggande mobil](docs/design.md#liggande-mobil).
+- Ändras ett beslut om utseendet? Uppdatera docs/design.md i samma ändring.
+
+### Profilen och namnsidan i Disco
+
+- Man väljer namn, figur och färg på två ställen: i profilen (`/profile`, `#profile-form`) och där man skriver sitt namn i Disco (`#name-form` i `public/index.html`). **De ska se ut och fungera likadant.** Ändras den ena ska den andra ändras på samma sätt, i samma ändring och för alla skärmar: stående mobil, liggande mobil och dator.
+- Undantaget är det som bara hör till konton i profilen: statistik, Skapa konto, Logga in, Logga ut och rutan om varför man kan skaffa ett konto.
+
 ### Bygg för det som kommer
 
 - Ordlängden är en inställning i rummet. Skriv inte in siffran 5 i koden.

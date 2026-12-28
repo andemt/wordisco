@@ -43,8 +43,8 @@ export interface Settings {
   length: number;
   /** false = värden (admin) tittar på alla bräden men spelar inte själv */
   hostPlays: boolean;
-  /** Handikapp. Alla som får hjälp får lika mycket. Saknas i rum från före inställningen. */
-  handicap?: boolean;
+  /** Försprång. Alla som får hjälp får lika mycket. Saknas i rum från före inställningen. */
+  headStart?: boolean;
   /** Gula: bokstäver som finns i ordet */
   helpY?: number;
   /** Gröna: bokstäver på rätt plats */
@@ -67,7 +67,7 @@ export interface Player {
   score: number;
   /** Är med i den pågående rundan. Den som kommer in sent får vänta till nästa. */
   inRound: boolean;
-  /** Får hjälp när handikapp är på */
+  /** Får hjälp när försprång är på */
   helped?: boolean;
   /** Hjälpen i den här rundan. Visas bara för spelaren själv. */
   hint?: Hint | null;
@@ -121,9 +121,15 @@ const goneAt = (room: Room, player: Player) =>
 const gone = (room: Room, player: Player, now: number) => now >= goneAt(room, player);
 const langOf = (room: Room, player: Player) => (room.settings.langMode === "same" ? room.settings.lang : player.lang);
 
+/** Försprånget hette `handicap` till december 2026. Rum som sparades då får det nya namnet när de läses in. */
+export function upgradeRoom(room: Room): Room {
+  const { handicap, ...settings } = room.settings as Settings & { handicap?: boolean };
+  return handicap === undefined ? room : { ...room, settings: { headStart: handicap, ...settings } };
+}
+
 /** `saved` är inställningarna från förra gången, från webbläsaren. Det som inte är giltigt hoppas över. */
 export function createRoom(code: string, lang: Lang, seed: number, now: number, saved?: unknown): Room {
-  const settings: Settings = { langMode: "same", lang, rounds: 3, minutes: 3, winBy: "guesses", length: LENGTH, hostPlays: true, handicap: false, helpY: 1, helpG: 0 };
+  const settings: Settings = { langMode: "same", lang, rounds: 3, minutes: 3, winBy: "guesses", length: LENGTH, hostPlays: true, headStart: false, helpY: 1, helpG: 0 };
   return {
     code,
     settings: { ...settings, ...pickSettings(settings, saved as Partial<Settings> | undefined) },
@@ -233,7 +239,8 @@ export function act(room: Room, token: string, message: Message, now: number, wo
       return null;
     case "lobby":
       if (!isAdmin) return "not_admin";
-      if (room.phase !== "finished") return "bad_request";
+      // Efter matchen, eller mitt i den om admin avbryter. Poängen nollas när nästa match startar.
+      if (room.phase === "lobby") return "bad_request";
       room.phase = "lobby";
       return null;
     case "guess":
@@ -254,7 +261,7 @@ function pickSettings(old: Settings, raw: Partial<Settings> | undefined): Partia
   if (typeof raw?.hostPlays === "boolean") picked.hostPlays = raw.hostPlays;
   if (MINUTES.includes(raw?.minutes as number)) picked.minutes = raw!.minutes;
   if (raw?.winBy === "guesses" || raw?.winBy === "speed") picked.winBy = raw.winBy;
-  if (typeof raw?.handicap === "boolean") picked.handicap = raw.handicap;
+  if (typeof raw?.headStart === "boolean") picked.headStart = raw.headStart;
   const { helpY = old.helpY ?? 1, helpG = old.helpG ?? 0 } = raw ?? {};
   const help = helpY + helpG;
   if (HELP_COUNTS.includes(helpY) && HELP_COUNTS.includes(helpG) && help >= 1 && help <= HELP_MAX) Object.assign(picked, { helpY, helpG });
@@ -276,7 +283,7 @@ function startRound(room: Room, now: number, words: Words) {
     room.words[lang] ??= words.pick(lang, room.settings.length, room.seed, room.wordCount);
     Object.assign(player, {
       inRound: true, guesses: [], marks: [], done: false, won: false, points: 0, endsAt,
-      hint: room.settings.handicap && player.helped ? hintFor(room, room.words[lang]!.word) : null,
+      hint: room.settings.headStart && player.helped ? hintFor(room, room.words[lang]!.word) : null,
     });
   }
   room.wordCount++;
@@ -343,16 +350,46 @@ export function letOneWin(room: Room, tokens: string[], now: number) {
   const bots = tokens.map((token) => room.players[token]).filter((p) => p?.inRound);
   const winner = best(bots.filter((p) => p.won)) ?? best(bots);
   if (!winner) return;
-  if (!winner.won) {
-    const answer = room.words[langOf(room, winner)]!.word;
-    // Den som redan har gissat slut får sin sista gissning utbytt
-    const kept = Math.min(winner.guesses.length, winner.maxGuesses - 1);
-    winner.guesses = [...winner.guesses.slice(0, kept), answer];
-    winner.marks = [...winner.marks.slice(0, kept), judge(answer, answer).join("")];
-    winner.done = winner.won = true;
-    winner.points = pointsFor(room, winner, now);
-  }
+  solve(room, winner, now);
   if (tied()) winner.points += total(best(active)!) - total(winner) + 1;
+}
+
+/** Bara för testpanelen: spelaren klarar ordet, om hen inte redan har gjort det */
+function solve(room: Room, player: Player, now: number) {
+  if (player.won) return;
+  const answer = room.words[langOf(room, player)]!.word;
+  // Den som redan har gissat slut får sin sista gissning utbytt
+  const kept = Math.min(player.guesses.length, player.maxGuesses - 1);
+  player.guesses = [...player.guesses.slice(0, kept), answer];
+  player.marks = [...player.marks.slice(0, kept), judge(answer, answer).join("")];
+  player.done = player.won = true;
+  player.points = pointsFor(room, player, now);
+}
+
+/**
+ * Bara för testpanelen, se dev.ts: avslutar rundan så att spelaren hamnar på plats `place` i resultatlistan.
+ * De som ska ligga före får klara ordet, och poängen jämkas så att ingen hamnar lika med spelaren.
+ */
+export function finishAs(room: Room, token: string, place: number, now: number) {
+  const me = room.players[token];
+  if (room.phase !== "playing" || now < room.startsAt || !me?.inRound) return;
+  const active = list(room).filter((p) => p.inRound);
+  if (!Number.isInteger(place) || place < 1 || place > active.length) return;
+  const total = (p: Player) => p.score + p.points;
+  const others = active.filter((p) => p !== me).sort((a, b) => total(b) - total(a));
+
+  solve(room, me, now);
+  // Sämre än etta: så få poäng som möjligt, så att de andra inte behöver få orimligt många
+  if (place > 1) me.points = 100;
+  const below = others[place - 1];
+  if (below) me.points = Math.max(me.points, total(below) + 1 - me.score);
+  let last = me;
+  for (const p of others.slice(0, place - 1).reverse()) {
+    solve(room, p, now);
+    p.points = Math.max(p.points, total(last) + 25 - p.score);
+    last = p;
+  }
+  for (const p of active) p.done = true;
 }
 
 /** Det som händer av sig självt: tiden tar slut, alla är klara, admin har försvunnit */
@@ -420,15 +457,31 @@ export function nextWake(room: Room, now: number): number {
   return Math.min(...times);
 }
 
+/**
+ * Får `me` se brädet för `p`? Är spelarna många skickas allas bräden bara till en värd som tittar, för att
+ * spara trafik. Så är det även om värden bytte till att spela när rummet redan hade fler än vanligt.
+ */
+function sees(room: Room, me: Player, p: Player) {
+  const many = room.settings.hostPlays === false || Object.keys(room.players).length > MAX_PLAYERS;
+  const crowd = room.phase === "playing" && many && me.inRound;
+  return !crowd || p === me || p.id === room.admin;
+}
+
+/** Den senaste gissningen, för dem som redan har fått hela läget. Bara färgerna, aldrig bokstäverna. */
+export function lastGuess(room: Room, token: string, now: number) {
+  const { id, marks, done, won } = room.players[token];
+  return { type: "guess" as const, now, id, marks: marks[marks.length - 1], done, won };
+}
+
+/** Har spelaren nytta av att få veta vad `guesser` gissade? */
+export const seesGuess = (room: Room, token: string, guesser: string) =>
+  sees(room, room.players[token], room.players[guesser]);
+
 /** Det en viss spelare får se. Andras bokstäver och ordet självt är aldrig med under rundan. */
 export function viewFor(room: Room, token: string, now: number) {
   const me = room.players[token];
   const over = room.phase === "roundEnd" || room.phase === "finished";
   const lang = langOf(room, me);
-  // Är spelarna många skickas allas bräden bara till en värd som tittar, för att spara trafik.
-  // Så är det även om värden bytte till att spela när rummet redan hade fler än vanligt.
-  const many = room.settings.hostPlays === false || Object.keys(room.players).length > MAX_PLAYERS;
-  const crowd = room.phase === "playing" && many && me.inRound;
   return {
     type: "state" as const,
     now,
@@ -448,7 +501,7 @@ export function viewFor(room: Room, token: string, now: number) {
       hint: me.hint ?? null,
       ...languages[lang],
     },
-    players: list(room).filter((p) => !crowd || p === me || p.id === room.admin).map((p) => ({
+    players: list(room).filter((p) => sees(room, me, p)).map((p) => ({
       id: p.id,
       name: p.name,
       avatar: p.avatar,

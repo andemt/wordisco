@@ -3,7 +3,7 @@
 //   t("mode.daily")                texten på valt språk (nyckel under "ui" i JSON-filen)
 //   t("start.solved", { n: 3 })    {n} i texten ersätts med värdet
 //   data-i18n="mode.daily"         i HTML: sätter texten
-//   data-i18n-aria="game.home"     i HTML: sätter aria-label
+//   data-i18n-aria="game.home"     i HTML: sätter aria-label, och title på knappar
 
 import { LANGS, LOCALES } from "/site.js";
 
@@ -50,11 +50,30 @@ function setHeadLang(lang) {
   set('link[rel="manifest"]', "href", `/manifest.webmanifest?lang=${lang}`);
 }
 
+/** Texten till en knapp eller bild med bara en ikon: för skärmläsare, och som ruta när man håller musen över */
+export function setLabel(node, text) {
+  node.setAttribute("aria-label", text);
+  node.title = text;
+}
+
+// Knappar som bara ibland är en ikon, oftast på liggande mobil. style.css gömmer texten där, och då får knappen den som ruta.
+document.addEventListener("pointerover", (e) => {
+  const button = e.target.closest?.("button.primary, button.pick");
+  const text = button?.querySelector(":scope > span");
+  if (!text) return;
+  if (text.offsetWidth <= 1) button.title = button.getAttribute("aria-label") ?? text.textContent;
+  else button.removeAttribute("title");
+});
+
 /** Byter språk på alla texter i sidans HTML. Det som ritas från app.js ritas om där. */
 export function setTextLang(lang) {
   current = lang;
   document.documentElement.lang = lang;
   setHeadLang(lang);
   document.querySelectorAll("[data-i18n]").forEach((node) => { node.textContent = t(node.dataset.i18n); });
-  document.querySelectorAll("[data-i18n-aria]").forEach((node) => { node.setAttribute("aria-label", t(node.dataset.i18nAria)); });
+  document.querySelectorAll("[data-i18n-aria]").forEach((node) => {
+    const text = t(node.dataset.i18nAria);
+    if (node.matches("button")) setLabel(node, text);
+    else node.setAttribute("aria-label", text);
+  });
 }

@@ -11,7 +11,7 @@
       "alone": "Joue en solo, à ton rythme",
       "friends": "Affronte tes amis en direct",
       "unlimited": "Autant que tu veux",
-      "fresh": "Pas encore joué aujourd’hui",
+      "fresh": "Pas encore joué",
       "going": "En cours, {n} sur {max}",
       "solved": "Trouvé en {n}",
       "missed": "Pas trouvé"
@@ -36,6 +36,14 @@
       "g": "bien placée",
       "y": "dans le mot",
       "x": "absente"
+    },
+    "hint": {
+      "title": "Besoin d’aide ?",
+      "text": "Tu reçois une lettre qui est dans le mot. Elle devient jaune sur le clavier. Il t’en reste {n} sur {max} pour ce mot.",
+      "none": "Tu as déjà reçu {max} lettres pour ce mot.",
+      "get": "Donne-moi une lettre jaune",
+      "got": "{letter} est dans le mot",
+      "allKnown": "Tu as déjà trouvé toutes les lettres"
     },
     "message": {
       "short": "Le mot est trop court",
@@ -91,6 +99,7 @@
       }
     },
     "keyboard": {
+      "close": "Fermer le clavier",
       "shift": "Majuscule",
       "space": "Espace"
     },
@@ -118,16 +127,23 @@
     },
     "room": {
       "needTwo": "Il faut au moins deux joueurs quand tu ne fais que regarder",
-      "players": "Joueurs",
+      "players": "Joueurs ({n})",
       "host": "Hôte",
       "hostPlays": "Joue",
       "hostWatches": "Regarde",
       "waitHost": "En attente de l’hôte",
       "sumWatch": "L’hôte regarde",
       "progress": "{n} sur {total} ont trouvé le mot",
+      "more": "+{n} autres",
+      "range": "{from}–{to} sur {total}",
       "save": "Enregistrer",
       "figure": "Choisis un personnage",
       "color": "Choisis une couleur",
+      "askAbort": "Veux-tu arrêter la partie ?",
+      "abort": "Arrêter la partie",
+      "abortText": "Tout le monde revient dans la salle d’attente, et les points de la partie sont perdus.",
+      "keepPlaying": "Continuer à jouer",
+      "aborted": "{name} a arrêté la partie",
       "askClose": "Fermer le salon ?",
       "askLeave": "Quitter le salon ?",
       "closeForAll": "Fermer le salon pour tous",
@@ -141,7 +157,9 @@
       "settings": "Réglages",
       "lobby": "Salle d’attente",
       "toLobby": "Salle d’attente",
-      "handicap": "Handicap",
+      "headStart": "Coup de pouce",
+      "headStartTip": "Des niveaux différents ? Avec le coup de pouce, ceux qui en ont besoin reçoivent quelques lettres dès le début.",
+      "headStartGive": "Touche ici pour donner un coup de pouce à ce joueur.",
       "on": "Activé",
       "off": "Désactivé",
       "yellow": "Jaunes",

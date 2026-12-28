@@ -23,13 +23,60 @@
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+  <!-- Alla ikoner, var och en på ett ställe. Används med <use href="#i-namn"/>. Se docs/design.md. -->
+  <svg style="display: none" aria-hidden="true">
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 11.2L12 3.8l8.5 7.4M5.8 9.5v10.7h4.4v-5.7h3.6v5.7h4.4V9.5"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M4.5 12h15M13 5.5l6.5 6.5-6.5 6.5"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M19.5 12h-15M11 5.5L4.5 12l6.5 6.5"/></symbol>
+    <symbol id="i-sofa" viewBox="0 0 24 24"><path d="M5 11V8a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3M5 11a2.3 2.3 0 0 0-2.3 2.3V18h18.6v-4.7a2.3 2.3 0 0 0-4.6 0v.9H7.3v-.9A2.3 2.3 0 0 0 5 11zM5.5 18v2.2M18.5 18v2.2"/></symbol>
+    <symbol id="i-sofa-color" viewBox="1 2.5 34 34">
+      <path d="M9 29v4M27 29v4" stroke="#1f0b3d" stroke-width="3.4" stroke-linecap="round"/>
+      <g fill="#ffb627" stroke="#1f0b3d" stroke-width="2" stroke-linejoin="round">
+        <rect x="5" y="6" width="26" height="18" rx="4"/>
+        <rect x="8" y="21" width="20" height="6" rx="2"/>
+        <rect x="5" y="25.5" width="26" height="4.5"/>
+        <rect x="3.4" y="16" width="6" height="14"/><rect x="26.6" y="16" width="6" height="14"/>
+        <circle cx="6" cy="15" r="3.8"/><circle cx="30" cy="15" r="3.8"/>
+      </g>
+      <path d="M13 10.5v.01M18 10.5v.01M23 10.5v.01M15.5 14.4v.01M20.5 14.4v.01" stroke="#1f0b3d" stroke-width="2.4" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-flag" viewBox="0 0 36 36">
+      <g transform="rotate(8 18 18)">
+      <path d="M8 5.5L9.5 4.7L11 3.9L12.5 3.5L14 3.3L15.5 3.5L17 3.9L18.5 4.7L20 5.5L21.5 6.3L23 7.1L24.5 7.5L26 7.7L27.5 7.5L29 7.1L30.5 6.3L32 5.5L32 21.5L30.5 22.3L29 23.1L27.5 23.5L26 23.7L24.5 23.5L23 23.1L21.5 22.3L20 21.5L18.5 20.7L17 19.9L15.5 19.5L14 19.3L12.5 19.5L11 19.9L9.5 20.7L8 21.5z" fill="#fff1e0"/>
+      <path d="M8 5.5L9.5 4.7L11 3.9L12.5 3.5L14 3.3L14 8.6L12.5 8.8L11 9.3L9.5 10L8 10.8zM20 5.5L21.5 6.3L23 7.1L24.5 7.5L26 7.7L26 13L24.5 12.9L23 12.4L21.5 11.7L20 10.8zM14 8.6L15.5 8.8L17 9.3L18.5 10L20 10.8L20 16.2L18.5 15.3L17 14.6L15.5 14.1L14 14zM26 13L27.5 12.9L29 12.4L30.5 11.7L32 10.8L32 16.2L30.5 17L29 17.7L27.5 18.2L26 18.4zM8 16.2L9.5 15.3L11 14.6L12.5 14.1L14 14L14 19.3L12.5 19.5L11 19.9L9.5 20.7L8 21.5zM20 16.2L21.5 17L23 17.7L24.5 18.2L26 18.4L26 23.7L24.5 23.5L23 23.1L21.5 22.3L20 21.5z" fill="#1f0b3d"/>
+      <path d="M8 5.5L9.5 4.7L11 3.9L12.5 3.5L14 3.3L15.5 3.5L17 3.9L18.5 4.7L20 5.5L21.5 6.3L23 7.1L24.5 7.5L26 7.7L27.5 7.5L29 7.1L30.5 6.3L32 5.5L32 21.5L30.5 22.3L29 23.1L27.5 23.5L26 23.7L24.5 23.5L23 23.1L21.5 22.3L20 21.5L18.5 20.7L17 19.9L15.5 19.5L14 19.3L12.5 19.5L11 19.9L9.5 20.7L8 21.5z" fill="none" stroke="#1f0b3d" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M7 5v28" stroke="#1f0b3d" stroke-width="3.4" stroke-linecap="round"/>
+      <circle cx="7" cy="4" r="2.6" fill="#ffb627" stroke="#1f0b3d" stroke-width="1.6"/>
+      </g>
+    </symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M10.3 3.2h3.4l.5 2.5 1.7 1 2.4-.9 1.7 3-1.9 1.7v2l1.9 1.7-1.7 3-2.4-.9-1.7 1-.5 2.5h-3.4l-.5-2.5-1.7-1-2.4.9-1.7-3 1.9-1.7v-2L4 8.8l1.7-3 2.4.9 1.7-1z"/><circle cx="12" cy="11.5" r="2.9"/></symbol>
+    <symbol id="i-baby" viewBox="0 0 24 24"><circle cx="12" cy="14" r="7.6"/><path d="M4.4 12.6c-2.6-.2-2.6 3.8.1 3.8M19.6 12.6c2.6-.2 2.6 3.8-.1 3.8M12 6.4c-.6-2.6.8-4.6 3.4-4.4M8.7 12.8v.1M15.3 12.8v.1"/><circle cx="12" cy="17" r="1.9"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M5.5 3.5h11l4 4v11a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2zM7.5 3.5v5h8v-5M7 20.5v-7h10v7"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.8l5 5L19.5 7"/></symbol>
+    <symbol id="i-close-small" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 14.5V3.5M7.8 7.3L12 3.2l4.2 4.1M7 11H5.5v9.5h13V11H17"/></symbol>
+    <symbol id="i-sign-up" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.7"/><path d="M2.3 20c0-3.7 3-6 6.7-6s6.7 2.3 6.7 6M19 6v7M15.5 9.5h7"/></symbol>
+    <symbol id="i-log-in" viewBox="0 0 24 24"><path d="M13 3.5h4.5a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H13M3 12h11.5M10 7.5l4.5 4.5-4.5 4.5"/></symbol>
+    <symbol id="i-log-out" viewBox="0 0 24 24"><path d="M11 3.5H6.5a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3H11M10 12h11.5M17 7.5l4.5 4.5-4.5 4.5"/></symbol>
+    <symbol id="i-daily" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 2.5V6M16 2.5V6M8.5 15.2l2.4 2.3 4.6-4.5"/></symbol>
+    <symbol id="i-random" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="M8.3 8.3h.01M15.7 8.3h.01M12 12h.01M8.3 15.7h.01M15.7 15.7h.01"/></symbol>
+    <symbol id="i-about" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.3"/><path d="M12 11.2v5.6M12 7.3v.01"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><path d="M7.8 8.2a4.3 4.3 0 1 1 6.6 3.7c-1.5 1-2.4 1.8-2.4 3.6M12 20v.01"/></symbol>
+    <symbol id="i-crown" viewBox="0 0 24 24"><path d="M3.5 18.5L2.5 7.5l5.5 4 4-7 4 7 5.5-4-1 11z"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c0-4 3.3-6.5 7.5-6.5s7.5 2.5 7.5 6.5"/></symbol>
+    <symbol id="i-keyboard-close" viewBox="0 0 24 24"><rect x="2.5" y="3.5" width="19" height="11.5" rx="2"/><path d="M6.5 7.5h.01M10.2 7.5h.01M13.8 7.5h.01M17.5 7.5h.01M8 11.3h8M9 18.5l3 3 3-3"/></symbol>
+  </svg>
+
   <section id="start" hidden>
     <div id="start-top" class="band">
       <h1>Wordisco</h1>
       <div id="start-bar">
         <button type="button" id="lang" aria-haspopup="dialog">
-          <img alt="" width="27" height="20"><span></span>
-          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <img alt=""><span></span>
+          <svg width="20" height="20" aria-hidden="true"><use href="#i-chevron-down"/></svg>
         </button>
         <button type="button" id="profile" aria-haspopup="dialog"></button>
         <p id="profile-note" class="bubble up" role="status" hidden></p>
@@ -40,28 +87,28 @@
       <p data-i18n="start.friends"></p>
       <div class="pair">
         <button type="button" class="mode" id="create-room">
-          <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><circle cx="9" cy="8" r="3.7"/><path d="M2.3 20c0-3.7 3-6 6.7-6s6.7 2.3 6.7 6M19 6v7M15.5 9.5h7"/></svg>
+          <svg width="30" height="30" aria-hidden="true"><use href="#i-sign-up"/></svg>
           <b data-i18n="room.create"></b>
         </button>
         <button type="button" class="mode" id="join-room" aria-haspopup="dialog">
-          <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M13 3.5h4.5a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H13M3 12h11.5M10 7.5l4.5 4.5-4.5 4.5"/></svg>
+          <svg width="30" height="30" aria-hidden="true"><use href="#i-log-in"/></svg>
           <b data-i18n="room.join"></b>
         </button>
       </div>
       <h2 data-i18n="start.solo"></h2>
       <p data-i18n="start.alone"></p>
       <button type="button" class="mode" data-mode="daily">
-        <svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 2.5V6M16 2.5V6M8.5 15.2l2.4 2.3 4.6-4.5"/></svg>
+        <svg width="36" height="36" aria-hidden="true"><use href="#i-daily"/></svg>
         <b data-i18n="mode.daily"></b><span id="status-daily"></span>
       </button>
       <button type="button" class="mode" data-mode="random">
-        <svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="M8.3 8.3h.01M15.7 8.3h.01M12 12h.01M8.3 15.7h.01M15.7 15.7h.01"/></svg>
+        <svg width="36" height="36" aria-hidden="true"><use href="#i-random"/></svg>
         <b data-i18n="mode.random"></b><span id="status-random"></span>
       </button>
     </nav>
     <footer id="start-footer" class="step-buttons">
       <button type="button" id="about" class="secondary" aria-haspopup="dialog">
-        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="9.3"/><path d="M12 11.2v5.6M12 7.3v.01"/></svg>
+        <svg width="22" height="22" aria-hidden="true"><use href="#i-about"/></svg>
         <span data-i18n="start.about"></span>
       </button>
     </footer>
@@ -69,14 +116,18 @@
 
   <div id="game" hidden>
     <header class="band">
-      <button type="button" id="home" data-i18n-aria="game.home"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button type="button" id="home" data-i18n-aria="game.home"><svg class="arrow" width="24" height="24" aria-hidden="true"><use href="#i-chevron-left"/></svg><svg class="sofa" width="24" height="24" aria-hidden="true"><use href="#i-sofa-color"/></svg><svg class="house" width="24" height="24" aria-hidden="true"><use href="#i-home"/></svg></button>
       <div class="heading"><span class="logo" aria-hidden="true">W</span><span aria-hidden="true">/</span><h2 id="mode-title"></h2></div>
       <p id="timer" hidden></p>
+      <!-- Bara i Slumpa. Ligger där klockan är i ett rum. -->
+      <button type="button" id="ask-hint" class="icon" aria-haspopup="dialog" data-i18n-aria="hint.title" hidden>
+        <svg width="24" height="24" aria-hidden="true"><use href="#i-help"/></svg>
+      </button>
       <div id="invite" hidden>
         <span data-i18n="room.code"></span>
         <p id="room-code"></p>
         <button type="button" id="share-room" class="secondary icon" aria-haspopup="dialog" data-i18n-aria="room.share">
-          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 14.5V3.5M7.8 7.3L12 3.2l4.2 4.1M7 11H5.5v9.5h13V11H17"/></svg>
+          <svg width="24" height="24" aria-hidden="true"><use href="#i-share"/></svg>
         </button>
       </div>
     </header>
@@ -98,14 +149,16 @@
       <div class="step-buttons">
         <!-- Huset när man är på väg in i rummet, pilen när man byter namn i lobbyn -->
         <button type="button" id="name-home" class="secondary icon" data-i18n-aria="game.home">
-          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M3.5 11.2L12 3.8l8.5 7.4M5.8 9.5v10.7h4.4v-5.7h3.6v5.7h4.4V9.5"/></svg>
+          <svg width="26" height="26" aria-hidden="true"><use href="#i-home"/></svg>
         </button>
         <button type="button" id="name-back" class="secondary icon" data-i18n-aria="account.back">
-          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M19.5 12h-15M11 5.5L4.5 12l6.5 6.5"/></svg>
+          <svg width="26" height="26" aria-hidden="true"><use href="#i-back"/></svg>
         </button>
         <button class="primary to-lobby" id="name-done">
           <span></span>
-          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4.5 12h15M13 5.5l6.5 6.5-6.5 6.5"/></svg>
+          <!-- Disketten syns bara på liggande mobil, när man byter namn i lobbyn. Pilen måste ligga sist, se room.js. -->
+          <svg class="save" width="26" height="26" aria-hidden="true"><use href="#i-save"/></svg>
+          <svg width="22" height="22" aria-hidden="true"><use href="#i-next"/></svg>
         </button>
       </div>
     </form>
@@ -116,80 +169,103 @@
         <div id="settings"></div>
         <div class="step-buttons">
           <button type="button" class="secondary icon go-home" data-i18n-aria="game.home">
-            <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M3.5 11.2L12 3.8l8.5 7.4M5.8 9.5v10.7h4.4v-5.7h3.6v5.7h4.4V9.5"/></svg>
+            <svg width="26" height="26" aria-hidden="true"><use href="#i-home"/></svg>
           </button>
-          <button type="button" id="edit-handicap" class="secondary icon" data-i18n-aria="room.handicap">
-            <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 5.2a7.6 7.6 0 1 0 .01 0M12 5.2c-2.2-.6-1.9-3.4.3-3.2 1.5.2 1.6 1.9.4 2.1M4.6 11.2c-3.2-.4-3.2 4 .1 3.7M19.4 11.2c3.2-.4 3.2 4-.1 3.7M9.2 11.4v.1M14.8 11.4v.1M9.6 15.2c1.3 1.7 3.5 1.7 4.8 0"/></svg>
+          <button type="button" id="edit-head-start" class="secondary icon" data-i18n-aria="room.headStart" aria-describedby="head-start-tip-text">
+            <svg width="26" height="26" aria-hidden="true"><use href="#i-baby"/></svg>
           </button>
+          <!-- Pekar på försprångsknappen, tills man stänger den eller har varit i Försprång -->
+          <div id="head-start-tip" class="bubble" hidden>
+            <span id="head-start-tip-text" data-i18n="room.headStartTip"></span>
+            <button type="button" class="bubble-close" data-i18n-aria="room.close">
+              <svg width="18" height="18" aria-hidden="true"><use href="#i-close-small"/></svg>
+            </button>
+          </div>
           <button type="button" id="to-lobby" class="primary to-lobby">
+            <svg width="26" height="26" aria-hidden="true"><use href="#i-sofa-color"/></svg>
             <span data-i18n="room.toLobby"></span>
-            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4.5 12h15M13 5.5l6.5 6.5-6.5 6.5"/></svg>
+            <svg class="arrow" width="22" height="22" aria-hidden="true"><use href="#i-next"/></svg>
           </button>
         </div>
       </div>
 
       <!-- Öppnas från inställningarna -->
-      <div id="handicap-step">
-        <div id="handicap"></div>
+      <div id="head-start-step">
+        <div id="head-start"></div>
         <p id="help-where"></p>
         <div class="step-buttons">
           <button type="button" class="secondary icon go-home" data-i18n-aria="game.home">
-            <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M3.5 11.2L12 3.8l8.5 7.4M5.8 9.5v10.7h4.4v-5.7h3.6v5.7h4.4V9.5"/></svg>
+            <svg width="26" height="26" aria-hidden="true"><use href="#i-home"/></svg>
           </button>
-          <button type="button" id="handicap-settings" class="secondary icon" data-i18n-aria="room.edit">
-            <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M10.3 3.2h3.4l.5 2.5 1.7 1 2.4-.9 1.7 3-1.9 1.7v2l1.9 1.7-1.7 3-2.4-.9-1.7 1-.5 2.5h-3.4l-.5-2.5-1.7-1-2.4.9-1.7-3 1.9-1.7v-2L4 8.8l1.7-3 2.4.9 1.7-1z"/><circle cx="12" cy="11.5" r="2.9"/></svg>
+          <button type="button" id="head-start-settings" class="secondary icon" data-i18n-aria="room.edit">
+            <svg width="26" height="26" aria-hidden="true"><use href="#i-settings"/></svg>
           </button>
           <button type="button" class="primary to-lobby">
+            <svg width="26" height="26" aria-hidden="true"><use href="#i-sofa-color"/></svg>
             <span data-i18n="room.toLobby"></span>
-            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4.5 12h15M13 5.5l6.5 6.5-6.5 6.5"/></svg>
+            <svg class="arrow" width="22" height="22" aria-hidden="true"><use href="#i-next"/></svg>
           </button>
         </div>
       </div>
 
       <!-- Här väntar alla på start -->
       <div id="lobby-step">
-        <div id="my-lang"></div>
-        <h2 id="players-title" data-i18n="room.players"></h2>
+        <h2 id="players-title"></h2>
         <ul id="players" aria-labelledby="players-title"></ul>
-        <ul id="summary"></ul>
+        <!-- På liggande mobil en egen spalt till höger om spelarna. Annars finns rutan inte för layouten, och språkvalet står överst. -->
+        <div id="lobby-info">
+          <div id="my-lang"></div>
+          <ul id="summary"></ul>
+          <p id="lobby-wait" role="status"></p>
+        </div>
+        <!-- Pekar på bebisknappen hos den första av de andra spelarna, se placeHelpTip i room.js -->
+        <div id="help-tip" class="bubble up" role="status" hidden>
+          <span data-i18n="room.headStartGive"></span>
+          <button type="button" class="bubble-close" data-i18n-aria="room.close">
+            <svg width="18" height="18" aria-hidden="true"><use href="#i-close-small"/></svg>
+          </button>
+        </div>
         <div class="step-buttons">
           <button type="button" class="secondary icon go-home" data-i18n-aria="game.home">
-            <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M3.5 11.2L12 3.8l8.5 7.4M5.8 9.5v10.7h4.4v-5.7h3.6v5.7h4.4V9.5"/></svg>
+            <svg width="26" height="26" aria-hidden="true"><use href="#i-home"/></svg>
           </button>
           <button type="button" id="edit-settings" class="secondary icon" data-i18n-aria="room.edit">
-            <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M10.3 3.2h3.4l.5 2.5 1.7 1 2.4-.9 1.7 3-1.9 1.7v2l1.9 1.7-1.7 3-2.4-.9-1.7 1-.5 2.5h-3.4l-.5-2.5-1.7-1-2.4.9-1.7-3 1.9-1.7v-2L4 8.8l1.7-3 2.4.9 1.7-1z"/><circle cx="12" cy="11.5" r="2.9"/></svg>
+            <svg width="26" height="26" aria-hidden="true"><use href="#i-settings"/></svg>
           </button>
           <div id="start-box">
             <!-- Bubbla som pekar på knappen när det är för få spelare -->
             <p id="start-hint" class="bubble" role="status" hidden></p>
             <button type="button" id="start-match" class="primary" aria-describedby="start-hint">
               <span data-i18n="room.start"></span>
-              <svg class="flag" viewBox="0 0 36 36" width="29" height="29" aria-hidden="true">
-                <g transform="rotate(8 18 18)">
-                  <path d="M8 5.5L9.5 4.7L11 3.9L12.5 3.5L14 3.3L15.5 3.5L17 3.9L18.5 4.7L20 5.5L21.5 6.3L23 7.1L24.5 7.5L26 7.7L27.5 7.5L29 7.1L30.5 6.3L32 5.5L32 21.5L30.5 22.3L29 23.1L27.5 23.5L26 23.7L24.5 23.5L23 23.1L21.5 22.3L20 21.5L18.5 20.7L17 19.9L15.5 19.5L14 19.3L12.5 19.5L11 19.9L9.5 20.7L8 21.5z" fill="#fff1e0"/>
-                  <path d="M8 5.5L9.5 4.7L11 3.9L12.5 3.5L14 3.3L14 8.6L12.5 8.8L11 9.3L9.5 10L8 10.8zM20 5.5L21.5 6.3L23 7.1L24.5 7.5L26 7.7L26 13L24.5 12.9L23 12.4L21.5 11.7L20 10.8zM14 8.6L15.5 8.8L17 9.3L18.5 10L20 10.8L20 16.2L18.5 15.3L17 14.6L15.5 14.1L14 14zM26 13L27.5 12.9L29 12.4L30.5 11.7L32 10.8L32 16.2L30.5 17L29 17.7L27.5 18.2L26 18.4zM8 16.2L9.5 15.3L11 14.6L12.5 14.1L14 14L14 19.3L12.5 19.5L11 19.9L9.5 20.7L8 21.5zM20 16.2L21.5 17L23 17.7L24.5 18.2L26 18.4L26 23.7L24.5 23.5L23 23.1L21.5 22.3L20 21.5z" fill="#1f0b3d"/>
-                  <path d="M8 5.5L9.5 4.7L11 3.9L12.5 3.5L14 3.3L15.5 3.5L17 3.9L18.5 4.7L20 5.5L21.5 6.3L23 7.1L24.5 7.5L26 7.7L27.5 7.5L29 7.1L30.5 6.3L32 5.5L32 21.5L30.5 22.3L29 23.1L27.5 23.5L26 23.7L24.5 23.5L23 23.1L21.5 22.3L20 21.5L18.5 20.7L17 19.9L15.5 19.5L14 19.3L12.5 19.5L11 19.9L9.5 20.7L8 21.5z" fill="none" stroke="#1f0b3d" stroke-width="2" stroke-linejoin="round"/>
-                  <path d="M7 5v28" stroke="#1f0b3d" stroke-width="3.4" stroke-linecap="round"/>
-                  <circle cx="7" cy="4" r="2.6" fill="#ffb627" stroke="#1f0b3d" stroke-width="1.6"/>
-                </g>
-              </svg>
+              <svg class="flag" width="29" height="29" aria-hidden="true"><use href="#i-flag"/></svg>
             </button>
           </div>
         </div>
-        <p id="lobby-wait" role="status"></p>
       </div>
     </section>
 
     <section id="standings" hidden>
-      <h2 id="standings-title" tabindex="-1"></h2>
-      <p id="standings-words"></p>
+      <!-- På liggande mobil en egen spalt till vänster om listan. Annars finns rutan inte för layouten, och texten om att man väntar står efter listan. -->
+      <div id="standings-info">
+        <h2 id="standings-title" tabindex="-1"></h2>
+        <p id="standings-words"></p>
+        <p id="standings-wait"></p>
+      </div>
       <ol id="scores"></ol>
-      <p id="standings-wait"></p>
       <div id="standings-footer" class="step-buttons">
         <button type="button" id="standings-home" class="secondary icon go-home" data-i18n-aria="game.home">
-          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M3.5 11.2L12 3.8l8.5 7.4M5.8 9.5v10.7h4.4v-5.7h3.6v5.7h4.4V9.5"/></svg>
+          <svg width="26" height="26" aria-hidden="true"><use href="#i-home"/></svg>
         </button>
-        <button type="button" id="continue" class="primary"></button>
+        <!-- Admin avbryter matchen mellan rundorna. Under rundan sitter soffan i toppen. -->
+        <button type="button" id="standings-abort" class="secondary icon" data-i18n-aria="room.abort">
+          <svg width="26" height="26" aria-hidden="true"><use href="#i-sofa-color"/></svg>
+        </button>
+        <button type="button" id="continue" class="primary">
+          <!-- Soffan när matchen är slut och knappen går till lobbyn -->
+          <svg class="sofa" width="26" height="26" aria-hidden="true"><use href="#i-sofa-color"/></svg>
+          <span></span>
+          <svg class="arrow" width="22" height="22" aria-hidden="true"><use href="#i-next"/></svg>
+        </button>
       </div>
     </section>
 
@@ -197,6 +273,7 @@
       <div id="rivals" hidden></div>
       <p id="watch-status" role="status" hidden></p>
       <div id="watch" hidden></div>
+      <p id="watch-more" hidden></p>
       <p id="count" aria-live="assertive" hidden></p>
       <div id="board" role="group" data-i18n-aria="game.board"></div>
       <p id="legend">
@@ -205,6 +282,18 @@
         <span><i class="chip x"></i><b data-i18n="legend.x"></b></span>
       </p>
     </main>
+
+    <!-- Bara när värden tittar -->
+    <div id="watch-footer" class="step-buttons" hidden>
+      <button type="button" id="watch-abort" class="secondary icon" data-i18n-aria="room.abort">
+        <svg width="26" height="26" aria-hidden="true"><use href="#i-sofa-color"/></svg>
+      </button>
+      <p id="watch-legend">
+        <span><i class="chip g"></i><b data-i18n="legend.g"></b></span>
+        <span><i class="chip y"></i><b data-i18n="legend.y"></b></span>
+        <span><i class="chip x"></i><b data-i18n="legend.x"></b></span>
+      </p>
+    </div>
 
     <div id="keyboard"></div>
     <p id="waiting" role="status" hidden></p>
@@ -224,11 +313,13 @@
 
   <dialog id="drawer" class="panel drawer langs" aria-labelledby="drawer-title">
     <h2 id="drawer-title" data-i18n="start.language"></h2>
-    <button type="button" data-lang="sv" lang="sv"><img src="/flags/sv.svg" alt="" width="33" height="25">Svenska</button>
-    <button type="button" data-lang="en" lang="en"><img src="/flags/en.svg" alt="" width="33" height="25">English</button>
-    <button type="button" data-lang="no" lang="no"><img src="/flags/no.svg" alt="" width="33" height="25">Norsk</button>
-    <button type="button" data-lang="fr" lang="fr"><img src="/flags/fr.svg" alt="" width="33" height="25">Français</button>
-    <button type="button" data-lang="es" lang="es"><img src="/flags/es.svg" alt="" width="33" height="25">Español</button>
+    <div id="langs">
+      <button type="button" data-lang="sv" lang="sv"><img src="/flags/sv.svg" alt="">Svenska</button>
+      <button type="button" data-lang="en" lang="en"><img src="/flags/en.svg" alt="">English</button>
+      <button type="button" data-lang="no" lang="no"><img src="/flags/no.svg" alt="">Norsk</button>
+      <button type="button" data-lang="fr" lang="fr"><img src="/flags/fr.svg" alt="">Français</button>
+      <button type="button" data-lang="es" lang="es"><img src="/flags/es.svg" alt="">Español</button>
+    </div>
   </dialog>
 
   <dialog id="about-drawer" class="panel drawer" aria-labelledby="about-title">
@@ -237,6 +328,7 @@
     <button type="button" id="about-close" class="primary" data-i18n="room.close"></button>
   </dialog>
 
+  <!-- En egen sida på liggande mobil, annars en låda. Se style.css. -->
   <dialog id="join-drawer" class="panel drawer" aria-labelledby="join-title">
     <h2 id="join-title" data-i18n="room.join"></h2>
     <form id="code-form">
@@ -253,13 +345,21 @@
     </form>
     <div class="step-buttons drawer-footer">
       <button type="button" id="join-home" class="secondary icon" data-i18n-aria="game.home">
-        <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M3.5 11.2L12 3.8l8.5 7.4M5.8 9.5v10.7h4.4v-5.7h3.6v5.7h4.4V9.5"/></svg>
+        <svg width="26" height="26" aria-hidden="true"><use href="#i-home"/></svg>
       </button>
-      <button class="primary" form="code-form" data-i18n="room.enter"></button>
+      <button class="primary" id="join-enter" form="code-form">
+        <!-- Samma ikon som Gå med på startsidan. På liggande mobil syns bara den, inte texten. -->
+        <svg width="26" height="26" aria-hidden="true"><use href="#i-log-in"/></svg>
+        <span data-i18n="room.enter"></span>
+      </button>
     </div>
   </dialog>
 
+  <!-- En egen sida på liggande mobil, annars en låda. Se style.css. -->
   <dialog id="profile-drawer" class="panel drawer" aria-labelledby="profile-title">
+    <button type="button" id="profile-home" class="secondary icon" data-i18n-aria="game.home">
+      <svg width="26" height="26" aria-hidden="true"><use href="#i-home"/></svg>
+    </button>
     <h2 id="profile-title" tabindex="-1" autofocus></h2>
     <div id="profile-view">
       <form id="profile-form" class="look-form">
@@ -284,21 +384,25 @@
         <div id="profile-buttons">
           <div class="step-buttons">
             <button type="button" id="log-out" class="secondary icon" data-i18n-aria="account.logOut" hidden>
-              <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M11 3.5H6.5a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3H11M10 12h11.5M17 7.5l4.5 4.5-4.5 4.5"/></svg>
+              <svg width="26" height="26" aria-hidden="true"><use href="#i-log-out"/></svg>
             </button>
             <button type="button" id="to-signup" class="secondary icon" data-i18n-aria="account.create" aria-describedby="profile-why">
-              <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="9" cy="8" r="3.7"/><path d="M2.3 20c0-3.7 3-6 6.7-6s6.7 2.3 6.7 6M19 6v7M15.5 9.5h7"/></svg>
+              <svg width="26" height="26" aria-hidden="true"><use href="#i-sign-up"/></svg>
             </button>
             <button type="button" id="to-login" class="secondary icon" data-i18n-aria="account.logIn">
-              <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M13 3.5h4.5a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H13M3 12h11.5M10 7.5l4.5 4.5-4.5 4.5"/></svg>
+              <svg width="26" height="26" aria-hidden="true"><use href="#i-log-in"/></svg>
             </button>
-            <button class="primary" form="profile-form" data-i18n="room.save"></button>
+            <button class="primary" id="profile-save" form="profile-form">
+              <!-- Disketten syns bara på liggande mobil, i stället för texten -->
+              <svg width="26" height="26" aria-hidden="true"><use href="#i-save"/></svg>
+              <span data-i18n="room.save"></span>
+            </button>
           </div>
           <!-- Under knapparna på dator, ovanför på mobil -->
           <div id="profile-guest" class="bubble" hidden>
             <span id="profile-why" data-i18n="profile.why"></span>
             <button type="button" class="bubble-close" data-i18n-aria="room.close">
-              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg>
+              <svg width="18" height="18" aria-hidden="true"><use href="#i-close-small"/></svg>
             </button>
           </div>
         </div>
@@ -340,9 +444,14 @@
       <div id="account-keyboard" class="field-keyboard" hidden></div>
       <div id="account-buttons" class="step-buttons drawer-footer">
         <button type="button" id="account-back" class="secondary icon" data-i18n-aria="account.back">
-          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M19.5 12h-15M11 5.5L4.5 12l6.5 6.5"/></svg>
+          <svg width="26" height="26" aria-hidden="true"><use href="#i-back"/></svg>
         </button>
-        <button class="primary" id="account-submit"></button>
+        <button class="primary" id="account-submit">
+          <!-- Bocken, eller pilen när det finns fler steg, syns bara på liggande mobil i stället för texten -->
+          <svg class="check" width="28" height="28" aria-hidden="true"><use href="#i-check"/></svg>
+          <svg class="arrow" width="26" height="26" aria-hidden="true"><use href="#i-next"/></svg>
+          <span></span>
+        </button>
       </div>
     </form>
   </dialog>
@@ -361,13 +470,21 @@
     <button type="button" id="leave-stay" class="secondary" data-i18n="room.stay"></button>
   </dialog>
 
+  <!-- En gul bokstav i Slumpa, se openHint i app.js -->
+  <dialog id="hint-drawer" class="panel drawer" aria-labelledby="hint-title">
+    <h2 id="hint-title" data-i18n="hint.title"></h2>
+    <p id="hint-text"></p>
+    <button type="button" id="hint-get" class="primary" data-i18n="hint.get"></button>
+    <button type="button" id="hint-close" class="secondary" data-i18n="room.close"></button>
+  </dialog>
+
   <dialog id="share-dialog" class="panel" aria-labelledby="share-title">
     <h2 id="share-title" data-i18n="room.share"></h2>
     <div id="qr" role="img" data-i18n-aria="room.qr"></div>
     <p id="share-code"></p>
     <div class="step-buttons">
       <button type="button" id="share-close" class="secondary icon" data-i18n-aria="room.close">
-        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        <svg width="24" height="24" aria-hidden="true"><use href="#i-close"/></svg>
       </button>
       <button type="button" id="copy-link" class="primary" autofocus></button>
     </div>

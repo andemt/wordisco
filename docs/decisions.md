@@ -111,15 +111,25 @@ En lista läses in första gången den behövs och ligger sedan kvar i serverns 
 
 **Bra att veta**
 
-- Servern skickar hela läget till alla vid varje ändring. `viewFor` avgör vad en viss spelare får se. Lägg aldrig till något där som avslöjar ordet eller andras bokstäver.
+- Servern skickar hela läget till alla vid varje ändring, utom vid en gissning, se [nästa beslut](#bara-den-nya-raden-skickas-när-någon-gissar). `viewFor` avgör vad en viss spelare får se. Lägg aldrig till något där som avslöjar ordet eller andras bokstäver.
 - Webbläsaren har ett hemligt id i sin lagring. Det är så servern känner igen den som kommer tillbaka. Andra spelare ser bara ett löpnummer.
 - QR-koden ritas av `uqr` (MIT), som ligger i `public/vendor/`. Därför skickas rumskoden inte till någon annan tjänst.
 
-## Admin bestämmer handikappet, och det är lika för alla
+## Bara den nya raden skickas när någon gissar
 
-**Beslut:** admin slår på handikapp, väljer en hjälp och vilka spelare som får den. Tidigare tänkte vi att varje spelare skulle be om egen hjälp och att admin godkände.
+**Beslut:** den som gissar får hela rummets läge. De andra som får se brädet får bara den nya raden, och webbläsaren lägger in den. Hela läget skickas till alla vid allt annat: när en runda börjar eller slutar, när någon kommer eller går, och när man ansluter igen.
+
+**Varför:** förut fick alla hela läget vid varje gissning, vilket blir mycket data och processortid i stora rum.
+
+**Nackdel vi accepterar:** ett bräde skulle kunna visas fel under en runda. Poängen räknas på servern, så resultatet blir alltid rätt.
+
+## Admin bestämmer försprånget, och det är lika för alla
+
+**Beslut:** admin slår på försprång, väljer en hjälp och vilka spelare som får den. Tidigare tänkte vi att varje spelare skulle be om egen hjälp och att admin godkände.
 
 **Varför:** det är enklare att förstå och ställa in, särskilt när det är små barn som ska ha hjälpen.
+
+**Namnet:** det heter Försprång, inte Handikapp som först. Det säger vad man får, bokstäver från start, och pekar inte ut den som får hjälpen. I koden heter det `headStart`. Rum och inställningar som sparades före bytet har `handicap`, och får det nya namnet när de läses in (`upgradeRoom` i `src/room-state.ts` och `savedSettings` i `public/room.js`).
 
 **Nackdel vi accepterar:** en sexåring och en tioåring i samma rum får lika mycket hjälp.
 

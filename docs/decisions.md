@@ -61,6 +61,14 @@ En lista läses in första gången den behövs och ligger sedan kvar i serverns 
 
 **Nackdel vi accepterar:** den som vill spela på engelska får också engelska texter.
 
+## Webbläsaren får inte översätta sidan
+
+**Beslut:** automatisk översättning är avstängd för hela sidan, med `translate="no"` och `notranslate` i `public/index.html`.
+
+**Varför:** översättningen ändrar bokstäverna på brickorna (A blev "En" i LOSSA) och spelarnas namn. Språket väljs i spelet i stället.
+
+**Nackdel vi accepterar:** den som inte kan något av våra språk kan inte låta webbläsaren översätta.
+
 ## Språk och vy i adressen
 
 **Beslut:** varje vy har en egen adress med språket först, till exempel `/sv/profile`. Servern (`src/pages.ts`) skriver in delningstexten på rätt språk i sidan. Samma lösning som i Sauna Master.

@@ -25,9 +25,9 @@ export function sameOrigin(request: Request): boolean {
   return !origin || URL.parse(origin)?.host === new URL(request.url).host;
 }
 
-const fail = (error: string, headers?: HeadersInit) => {
-  const status = { bad_login: 401, logged_out: 401, username_taken: 409, locked: 429 }[error] ?? 400;
-  return Response.json({ error }, { status, headers });
+const fail = (error: string, headers?: HeadersInit, left?: number) => {
+  const status = { bad_login: 401, wrong_pin: 401, logged_out: 401, username_taken: 409, locked: 429 }[error] ?? 400;
+  return Response.json({ error, left }, { status, headers });
 };
 
 /**
@@ -35,6 +35,8 @@ const fail = (error: string, headers?: HeadersInit) => {
  * POST /api/account           skapar konto { username, pin, name, avatar, color, stats }
  * POST /api/account/login     { username, pin }
  * POST /api/account/profile   { name, avatar, color }
+ * POST /api/account/pin       { pin, newPin }
+ * POST /api/account/delete    { pin }
  * POST /api/account/logout
  */
 export async function handleAccount(request: Request, env: Env, path: string): Promise<Response> {
@@ -44,7 +46,7 @@ export async function handleAccount(request: Request, env: Env, path: string): P
     const account = token && (await accounts(env).get(token));
     return Response.json({ account: account || null }, { headers: token && !account ? forget : {} });
   }
-  if (request.method !== "POST" || !["", "login", "profile", "logout"].includes(path)) return new Response("Not found", { status: 404 });
+  if (request.method !== "POST" || !["", "login", "profile", "pin", "delete", "logout"].includes(path)) return new Response("Not found", { status: 404 });
   if (!sameOrigin(request)) return new Response("Forbidden", { status: 403 });
   if (path === "logout") {
     if (token) await accounts(env).logOut(token);
@@ -56,13 +58,19 @@ export async function handleAccount(request: Request, env: Env, path: string): P
   try { if (raw.length <= 2000) body = JSON.parse(raw); } catch { /* svarar bad_request nedan */ }
   if (typeof body !== "object" || body === null) return fail("bad_request");
 
-  if (path === "profile") {
+  if (path === "delete") {
     if (!token) return fail("logged_out");
-    const result = await accounts(env).update(token, body);
-    if ("error" in result) return fail(result.error, result.error === "logged_out" ? forget : {});
+    const refused = await accounts(env).remove(token, body);
+    if (refused) return fail(refused.error, refused.error === "logged_out" ? forget : {}, refused.left);
+    return Response.json({ ok: true }, { headers: forget });
+  }
+  if (path === "profile" || path === "pin") {
+    if (!token) return fail("logged_out");
+    const result = path === "pin" ? await accounts(env).changePin(token, body) : await accounts(env).update(token, body);
+    if ("error" in result) return fail(result.error, result.error === "logged_out" ? forget : {}, result.left);
     return Response.json({ account: result });
   }
   const result = path === "login" ? await accounts(env).logIn(body) : await accounts(env).signUp(body);
-  if ("error" in result) return fail(result.error);
+  if ("error" in result) return fail(result.error, {}, result.left);
   return Response.json({ account: result.account }, { headers: { "Set-Cookie": cookie(request, result.token, SESSION_DAYS) } });
 }

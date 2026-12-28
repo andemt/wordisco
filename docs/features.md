@@ -12,6 +12,7 @@ Rader märkta **Förslag** är inte bestämda.
 | Profil och konto med statistik | **Byggt** |
 | 3 och 4 bokstäver | 2 |
 | Försprång | **Byggt** |
+| Demo med låtsasspelare | **Byggt** |
 
 Versionsindelningen är ett förslag.
 
@@ -22,11 +23,11 @@ Versionsindelningen är ett förslag.
 - På mobil, både stående och liggande, står loggan till vänster. Till höger om den ligger profilknappen och språket, som en rund flagga utan text. I stående läge ligger flaggan under profilknappen, i liggande till vänster om den.
 - Valet gäller både orden och alla texter i spelet. Första gången används språket i adressen, annars webbläsarens om vi har det, annars engelska. Se [Adresser](#adresser).
 - Språket väljs här, aldrig inne i spelet.
-- Längst till höger finns profilknappen, som visar min figur. Se [Profil och konto](#profil-och-konto).
+- Längst till höger finns profilknappen, som visar min figur. Utan konto öppnar den profilen. Är man inloggad öppnar den en meny med **Ändra profil**, **Ändra konto** och **Logga ut**. Se [Profil och konto](#profil-och-konto).
 - **Disco** är spel med andra: knapparna **Skapa** och **Gå med** ligger bredvid varandra. Gå med öppnar en låda där man skriver rumskoden, på samma sätt som språkväljaren. På pekskärm skrivs koden med spelets eget tangentbord, alltid engelskt och med siffror. I, L och O är avstängda eftersom de aldrig finns i en kod. Knappen **Gå in** ligger i en sidfot som är kvar längst ner, med ett hus till vänster som stänger lådan. Finns inte rummet står det i lådan, så att man kan rätta koden direkt.
 - **Solo** är spel för en: **Dagens ord** och **Slumpa**. På liggande mobil ligger de bredvid varandra.
 - På liggande mobil är toppen och innehållet bredare än på andra skärmar. Varje spelläge är en rad, med rubrik och beskrivning till vänster om knapparna.
-- Längst ner ligger en sidfot som är kvar när man scrollar, med knappen **Om** till höger. Den öppnar en låda med spelets korta beskrivning (samma text som vid delning), en skärmdump, och det vi vill lyfta fram: upp till 50 spelare, försprång och språken. Under skärmdumpen står ”Skapat av emperium.se”, med länk. På mobil, både stående och liggande, står bara ”emperium.se”. Längst ner finns en dela-knapp. Den öppnar samma dialog som i lobbyn, med QR-kod och en knapp som kopierar länken, men till startsidan på språket som gäller. Adressen står där rumskoden annars är. På liggande mobil är Om en egen vy. På liggande mobil är sidfoten bara ett rundat hörn runt knappen, längst ner till höger på skärmen, med staplar både längs överkanten och vänsterkanten.
+- Längst ner ligger en sidfot som är kvar när man scrollar, med knappen **Om** till höger. Den öppnar en låda med spelets korta beskrivning (samma text som vid delning), en skärmdump, och det vi vill lyfta fram: upp till 50 spelare, försprång och språken. Under skärmdumpen står ”Skapat av emperium.se”, med länk. På mobil, både stående och liggande, står bara ”emperium.se”. Längst ner finns en dela-knapp. Den öppnar samma dialog som i lobbyn, med QR-kod och en knapp som kopierar länken, men till startsidan på språket som gäller. Adressen står där rumskoden annars är, i ett fält som ser ut som adressfältet i en webbläsare. På liggande mobil är Om en egen vy. På liggande mobil är sidfoten bara ett rundat hörn runt knappen, längst ner till höger på skärmen, med staplar både längs överkanten och vänsterkanten.
 
 ## Adresser
 
@@ -38,8 +39,11 @@ Språket står först i alla adresser, som i Sauna Master: `/sv/profile`, `/en/d
 | `/sv/daily`, `/sv/random` | Dagens ord, Slumpa |
 | `/sv/K7PX` | Rummet med den koden |
 | `/sv/create` | Namn och inställningar innan ett rum skapas |
+| `/sv/demo` | [Demon](#demo) |
 | `/sv/join`, `/sv/language`, `/sv/about` | Lådorna Gå med, Språk och Om |
+| `/sv/share` | Dela spelet, som en låda. Samma innehåll som dela-knappen i Om öppnar. Ingen knapp leder hit |
 | `/sv/profile`, `/sv/login`, `/sv/signup` | Lådan med profilen, Logga in och Skapa konto |
+| `/sv/account`, `/sv/change-pin`, `/sv/delete-account` | Lådan med Ändra konto, Byt pinkod och Radera konto. Utan konto kommer man till Logga in |
 
 - Laddar man om sidan är man kvar, även i en låda. Den är då framme direkt, utan att glida upp. Det man hunnit skriva i fälten försvinner.
 - Bakåtknappen stänger lådan, eller går från Logga in till profilen. Den som redan är inloggad kommer från `/login` och `/signup` till profilen.
@@ -63,27 +67,31 @@ Språket står först i alla adresser, som i Sauna Master: `/sv/profile`, `/en/d
 - Ett konto har:
   - **användarnamn:** 3–16 tecken, a–z och siffror. Används bara för att logga in och visas aldrig för andra.
   - **namn som andra ser:** högst 14 tecken. Bokstäver (även å, é och ñ), siffror, mellanslag och `! ? & ( ) - .` går att använda, och minst två av tecknen ska vara bokstäver. Spelets eget tangentbord har bara bokstäver, siffror och mellanslag. Andra tecken, som emojier, försvinner direkt när man skriver, och servern tar också bort dem. Samma regel gäller utan konto och i rummen, se `nameChars` i `public/site.js`. Namnet får inte vara samma som användarnamnet.
-  - **pinkod:** 4 siffror. De enklaste, som 1234 och 0000, går inte att välja. Den skrivs i fyra rutor, och markören hoppar vidare till nästa. Siffran syns i knappt en sekund och blir sedan en stjärna.
+  - **pinkod:** 4 siffror. De enklaste går inte att välja: fyra lika (0000), följder uppåt och nedåt (1234, 9876, 7890), upprepade par (1212), två dubbletter (1122) och några andra vanliga, som 2580 och 1984. Listan står i `isWeak` i `src/account-store.ts`. Den som redan har en sådan kod kan fortfarande logga in. Den skrivs i fyra rutor, och markören hoppar vidare till nästa. Siffran syns i knappt en sekund och blir sedan en stjärna.
   - figur, färg och statistik.
 - Ändrar man namn eller figur i ett rum ändras det också på kontot.
-- Fem fel pinkoder i rad låser inloggningen i en kvart. Fortsätter det blir det dubbelt så länge varje gång, högst ett dygn. Rätt kod nollställer räkningen. Den som redan är inloggad märker inget.
+- Fem fel pinkoder i rad låser inloggningen i en kvart. Fortsätter det blir det dubbelt så länge varje gång, högst ett dygn. Rätt kod nollställer räkningen. När tre försök eller färre är kvar står antalet efter felet. Den som redan är inloggad märker inget.
 - Utan konto visar en ruta i profilen varför man kan skaffa ett. Den ligger ovanför knapparna, försvinner efter 6 sekunder och kommer tillbaka nästa gång lådan öppnas. Stänger man den med krysset visas den inte igen i den webbläsaren, förrän någon loggar ut.
-- Har man ändrat namn, figur eller färg och lämnar profilen på annat sätt än med Spara, kommer en fråga med tre val: lämna och spara, lämna utan att spara eller fortsätta redigera. Går det inte att spara, till exempel för att namnet saknas, är man kvar och ser felet. Det gäller huset, ett tryck utanför lådan, Esc, webbläsarens knappar, Logga in och Logga ut. Skapa konto frågar inte, för dit följer ändringarna med. Namnsidan i Disco frågar på samma sätt. Laddar man om eller stänger fliken kommer ingen fråga.
-- När man är inloggad står användarnamnet, med en ikon framför, till höger i profilens rubrik. Det tar högst 40 % av bredden och kortas annars av med tre punkter.
+- Har man ändrat namn, figur eller färg och lämnar profilen på annat sätt än med Spara, kommer en fråga med tre val: lämna och spara, lämna utan att spara eller fortsätta redigera. Går det inte att spara, till exempel för att namnet saknas, är man kvar och ser felet. Det gäller huset, ett tryck utanför lådan, Esc, webbläsarens knappar och Logga in. Skapa konto frågar inte, för dit följer ändringarna med. Namnsidan i Disco frågar på samma sätt. Laddar man om eller stänger fliken kommer ingen fråga.
+- När man är inloggad finns ett hus till vänster om Spara i profilens sidfot, som går till startsidan. På liggande mobil ligger det överst i fältet till höger, som på andra sidor.
+- När man är inloggad står användarnamnet, med en ikon framför, till höger i profilens rubrik. Det tar högst 40 % av bredden. Får det inte plats glider det fram och tillbaka.
 - Logga in och Skapa konto har samma sidfot, som ligger kvar längst ner: en pil för Tillbaka till vänster, och knappen som går vidare.
 - När man har skapat ett konto kommer man till startsidan. När man har loggat in kommer man till profilen.
 - På mobil står P, I och N i pinkodens tre första rutor, i både Logga in och Skapa konto, tills man skriver. På dator står etiketten ovanför. Beskrivningen i Skapa konto står ovanför rutorna, och på liggande mobil under dem med mindre text.
 - I Skapa konto är autofyll avstängt i alla fält. I Logga in får webbläsaren och lösenordshanterare fylla i.
-- Man är inloggad i ett år. Logga ut är knappen med en dörr, till vänster om Spara i profilens sidfot. När man loggar ut nollställs profilen i webbläsaren, så att nästa person kan börja om. En inforuta under profilknappen säger att man är utloggad och försvinner efter 4 sekunder.
+- Man är inloggad i ett år. Logga ut finns i menyn på startsidans profilknapp. När man loggar ut nollställs profilen i webbläsaren, så att nästa person kan börja om. En inforuta under profilknappen säger att man är utloggad och försvinner efter 4 sekunder.
 - På mobil är Skapa konto tre steg: användarnamn, publikt namn och pinkod. Rubriken visar vilket steg man är på, till exempel 1/3. I liggande läge står det i fältet till höger, ovanför knapparna. Tillbaka, både pilen och webbläsarens knapp, går ett steg i taget, och det man har skrivit är kvar. Är användarnamnet upptaget märks det först när man skapar kontot, och då kommer man tillbaka till det steget. Laddar man om sidan börjar man om. På dator syns alla fält samtidigt.
-- På pekskärm, och i fönster smalare än 600 px, skriver man med spelets eget tangentbord, på samma sätt som rumskoden. Ett vanligt tangentbord fungerar också. Koden finns i `public/fields.js`.
+- På pekskärm, och i fönster smalare än 600 px, skriver man med spelets eget tangentbord, på samma sätt som rumskoden. Ett vanligt tangentbord fungerar också. I profilen och på namnsidan i Disco fälls det ut när man trycker i namnfältet, och ihop när man stänger det. Är det delat glider halvorna i stället in från var sin sida, medan fältet blir smalare och det under glider till sin nya plats. Koden finns i `public/fields.js`.
 - På liggande mobil är Logga in två steg på samma sätt: användarnamn och pinkod. I stående läge visas båda fälten samtidigt.
 - Test: i pinkodens steg på liggande mobil, i både Skapa konto och Logga in, ligger sifferknapparna till vänster och rutorna till höger.
 - Test: i profilen, namnsidan i Disco, Skapa konto, Logga in och Gå med på liggande mobil är tangentbordet delat, med en halva på var sida om namnfältet och mellanslag under det. I Gå med står rutorna för rumskoden under varandra mellan halvorna. Den gula tangenten som stänger tangentbordet ligger längst ner till höger. I stående läge ligger den till höger om mellanslag. Bara profilen och namnfältet i rummen har en sådan tangent.
-- På liggande mobil har inställningarna, försprånget och lobbyn samma fält till höger som profilen, i stället för topp och sidfot. Huset ligger överst, dela-knappen under det och resten av knapparna längst ner. Rumskoden syns inte där, utan i dialogen som dela-knappen öppnar.
+- På liggande mobil har inställningarna, försprånget och lobbyn samma fält till höger som profilen, i stället för topp och sidfot. Huset ligger överst och resten av knapparna längst ner, med dela-knappen ovanför de andra. I lobbyn ligger rumskoden ovanför infon om inställningarna. I inställningarna och försprånget syns koden bara i dialogen som dela-knappen öppnar.
 - På liggande mobil är profilen, Skapa konto, Logga in och Gå med en egen sida i stället för en låda, med ett fält till höger i stället för topp och sidfot: ett hus överst, som går till startsidan, och knapparna längst ner. Det är samma `dialog` i koden, och bara `public/style.css` skiljer dem åt.
 - I profilen och där man skriver sitt namn i Disco står man direkt i namnfältet, med tangentbordet öppet, om man saknar namn. Har man redan ett namn får fältet inget fokus, varken på dator eller mobil. Tangentbordet öppnas först när man trycker i fältet, så att figurerna syns. På mobil står frågan inne i det tomma fältet.
-- **Förslag:** byta pinkod, radera konto och återställa en glömd pinkod. Inget av det går i dag.
+- **Ändra konto** har två val, Byt pinkod och Radera konto. Båda kräver pinkoden man har, och fel kod räknas mot samma låsning som vid inloggning.
+  - **Byt pinkod** har två fält: den nuvarande koden och den nya. På dator syns de samtidigt. På mobil är de två steg, som i Skapa konto. Är den nuvarande fel märks det först i sista steget, och då kommer man tillbaka till det första. Båda fälten töms, så att man skriver om båda koderna. Den nya koden får inte vara samma som den nuvarande. Det räknas inte som ett försök. Alla andra enheter loggas ut. Efteråt kommer man till startsidan, och en inforuta säger att koden är bytt.
+  - **Radera konto** frågar en gång till innan det sker. Konto, statistik och inloggningar försvinner direkt och användarnamnet blir ledigt. Webbläsaren nollställs som när man loggar ut.
+- **Förslag:** återställa en glömd pinkod. Det går inte i dag.
 
 ### Statistik
 
@@ -124,7 +132,7 @@ Språket står först i alla adresser, som i Sauna Master: `/sv/profile`, `/en/d
 ### Inställningar och lobby
 
 - Admin börjar på sidan **Inställningar** och går sedan vidare till **lobbyn**. Kompisarna kommer direkt till lobbyn.
-- Rumskoden och en dela-knapp finns i lobbyn, och i inställningarna när rummet är skapat. Dela-knappen öppnar en dialog med QR-kod och en knapp som kopierar länken.
+- Rumskoden och en dela-knapp finns i lobbyn, och i inställningarna när rummet är skapat. Dela-knappen öppnar en dialog med QR-kod, rumskoden och en knapp som kopierar länken. På knappen står det i 5 sekunder att länken är kopierad. Om på startsidan delar hela spelet med samma dialog.
 - I lobbyn ser alla vilka som är med och vilka inställningar som gäller. Är spelarna många scrollar bara listan, inte hela sidan. Admin kan gå tillbaka och ändra dem.
 - Admin kan starta när minst en kompis är inne.
 - Knapparna i Inställningar, Försprång, lobbyn och på resultatet ligger alltid kvar längst ner på skärmen. Sidfoten får en skugga uppåt när det finns mer att scrolla fram under den. Det gäller alla sidfötter, även i lådorna.
@@ -154,8 +162,8 @@ För konferenser och klassrum: värden startar spelet från scenen och låter g�
 - Värden syns varken i spelarlistan i lobbyn eller i resultatlistan.
 - Det behövs minst två spelare utöver värden för att starta.
 - Upp till 50 får spela, mot annars 10. Värden räknas inte in. Då ser spelarna bara sitt eget bräde under rundan.
-- Är 50 med går det inte att byta till att värden spelar. Är de färre går det, även om de är fler än 10. Då kommer ingen ny in, och alla ser fortfarande bara sitt eget bräde.
-- Tappar värden anslutningen dröjer det 3 minuter innan någon annan tar över. Den som tar över spelar vidare.
+- Är fler än 10 i rummet, värden inräknad, går det inte att byta till att värden spelar. Annars skulle man komma runt gränsen på 10.
+- Tappar värden anslutningen dröjer det 3 minuter innan någon annan tar över. Den som tar över spelar vidare. Är de då fler än 10 får alla vara kvar, men ingen ny kommer in och alla ser bara sitt eget bräde.
 
 ### Figur och färg
 
@@ -171,15 +179,30 @@ För konferenser och klassrum: värden startar spelet från scenen och låter g�
 - 3 rundor om admin inte väljer något annat.
 - Nedräkning 3-2-1, sedan börjar tiden för alla samtidigt.
 - Klockan blir gul när 20 sekunder är kvar. De sista 10 blir den rosa och ringer: den skakar till varje sekund och ringar sprids runt den. Den som redan är klar får ingen sådan varning, men en värd som tittar ser den.
+- På dator och stående mobil tonas motståndarnas bräden och klockan längst ner bort när 15 sekunder är kvar, och en stor klocka tonas in på motståndarnas plats. Det gäller även den som är klar. Utan motståndare ligger klockan kvar längst ner. Liggande mobil och en värd som tittar har klockan på samma plats hela rundan.
 - **Poäng**, där admin väljer vad som avgör. Inget klarat ord ger 0.
   - **Minst gissningar** (förvalt): 600 för rätt på första gissningen, 500 på andra och så vidare ner till 100 på sjätte. Tiden ger högst 99 till, så den skiljer bara dem som behövde lika många.
   - **Snabbast:** bara tiden räknas, från 600 när rundan börjar ner till 100 när den är slut.
 - Rundan är slut när alla är klara eller tiden är ute. Den som varit borta i 30 sekunder väntar vi inte på.
 - Ordet och poängen visas först när rundan är slut. Min egen rad har en ljus ram. Resultatlistan börjar som efter förra rundan, räknar upp poängen och låter spelarna glida till sina nya platser. Admin startar nästa.
 - Efter sista rundan visas en prispall med de tre bästa: en stor dialog på dator, en låda på stående mobil och en egen vy på liggande, två sekunder efter att poängen räknats klart. Går admin till lobbyn i förväg får de andra se klart och följer med när de stänger den. Laddar man om sidan innan man har sett den visas den då. Trycker man någonstans på skärmen kommer mer konfetti. Knappen stänger den, så att man ser resultatlistan igen. Knappen kommer när ettan står på pallen. Trycker man på rubriken om vem som vann visas prispallen igen.
-- När matchen är slut finns ett hus till vänster i sidfoten i stället för pilen i toppen. Mellan rundorna är pilen kvar.
-- Den som kommer in mitt i en runda hamnar i lobbyn. Där står att spelet pågår, och hen är med från nästa runda. Är det sista rundan är hen med i nästa spel.
+- När matchen är slut finns ett hus till vänster i sidfoten i stället för pilen i toppen. Mellan rundorna är pilen kvar. Huset och knappen till lobbyn visas först när prispallen har öppnats, så att de är på plats när man stänger den. Visas ingen prispall kommer de två sekunder efter att poängen räknats klart.
+- **Den som kommer in mitt i en runda** får titta på de andra till rundan är slut, i samma vy som [en värd som tittar](#värden-tittar): de 10 bästa bräden, bara färgerna, och klockan. Där står att hen är med från nästa runda, eller i nästa spel om det är den sista. I stället för soffan finns pilen som lämnar rummet. Tar hen över som admin blir den en soffa. Hen räknas som en vanlig spelare, även mot gränsen på 10 eller 50.
+- Den som kommer in mellan två rundor ser resultatlistan.
 - Inget ord upprepas i samma rum.
+
+## Demo
+
+På `/demo` provar man Disco själv, med låtsasspelare. Inget på startsidan leder dit än.
+
+- Man hamnar direkt i lobbyn som admin, med slumpat namn och slumpad figur. Allt går att ändra, även inställningar och försprång.
+- Slumpade spelare kommer in en i taget: 9 när man spelar själv, så att man blir 10, och 20 när värden tittar, och då fyra gånger så snabbt. Byter värden tillbaka till att spela när fler än 10 är med går de som kom sist. Man kan starta så fort en har kommit, eller två när värden tittar. De gissar själva, i olika takt och olika bra.
+- Under rundan finns en knapp med ett öga som säger vad ordet är. När man är klar och väntar på de andra byts den mot en spolknapp. Den finns hela rundan när värden tittar, i stället för ögat. Den gör att 5 sekunder är kvar. De andra hinner ändå göra sina gissningar, och minst hälften av dem klarar ordet. Klockan ringer de sista 10 sekunderna även för den som är klar, till skillnad från i ett riktigt rum.
+- Rumskoden är DEMO, och dela-knappen är borta eftersom ingen kan gå med.
+- Lämnar man rummet är frågan ”Avsluta demo?”, och sedan kommer man till startsidan.
+- Allt sparas i webbläsarens `sessionStorage`, skilt från det riktiga: namn, figur, inställningar och själva rummet. Laddar man om är man kvar. Stänger man fliken är allt borta. Konto och statistik rörs aldrig, och den som är inloggad är utan konto i demon.
+
+Hur den är byggd står i [decisions.md](decisions.md#demon-har-inget-rum-på-servern).
 
 ## Språk
 
@@ -230,6 +253,6 @@ Gör att till exempel ett yngre barn kan spela på riktigt mot vuxna. I koden he
 
 ## Tema
 
-Brädet är ett dansgolv som börjar blinka när man löser ordet.
+Brädet är ett dansgolv som börjar blinka när man löser ordet. Samtidigt glider tangentbordet ner ur skärmen.
 
 **Förslag:** i multiplayer är admin DJ och vinnaren får discokulan.

@@ -35,7 +35,7 @@ test("felaktiga uppgifter", async () => {
   assert.equal(await attempt({ name: "  " }), "bad_name");
   assert.equal(await attempt({ name: "ANNA 7" }), "same_name");
   for (const pin of ["482", "48291", "482a", 4829]) assert.equal(await attempt({ pin }), "bad_pin");
-  for (const pin of ["0000", "1234", "9876", "7890"]) assert.equal(await attempt({ pin }), "weak_pin");
+  for (const pin of ["0000", "1234", "9876", "7890", "1212", "1122", "2580"]) assert.equal(await attempt({ pin }), "weak_pin");
   assert.equal(await attempt({}), undefined);
   assert.equal(await attempt({ username: "ANNA7" }), "username_taken");
 });
@@ -104,4 +104,49 @@ test("låsningen blir aldrig längre än ett dygn", async () => {
   db.exec("UPDATE accounts SET fails = 499");
   assert.equal(((await store.logIn({ username: "anna7", pin: "1122" }, 0)) as any).error, "locked");
   assert.equal(db.prepare("SELECT locked_until FROM accounts").get()!.locked_until, 24 * 60 * MINUTE);
+});
+
+test("byta pinkod", async () => {
+  const { store } = setup();
+  const { token }: any = await store.signUp(anna, 0);
+  const other: any = await store.logIn(anna, 0);
+  const change = async (pin: unknown, newPin: unknown, by = token) => ((await store.changePin(by, { pin, newPin }, 1)) as any).error;
+  assert.equal(await change("4829", "123"), "bad_pin");
+  assert.equal(await change("4829", "1234"), "weak_pin");
+  for (let i = 0; i < 6; i++) assert.equal(await change("4829", "4829"), "same_pin", "räknas inte mot låsningen");
+  assert.equal(await change("1122", "5830"), "wrong_pin");
+  assert.equal(await change(undefined, "5830"), "wrong_pin");
+  assert.equal(await change("4829", "5830", "fel"), "logged_out");
+  assert.equal(await change("4829", "5830"), undefined);
+  assert.ok(await store.get(token, 1), "man är kvar inloggad");
+  assert.equal(await store.get(other.token, 1), null, "andra enheter loggas ut");
+  assert.equal(((await store.logIn(anna, 1)) as any).error, "bad_login");
+  assert.ok(((await store.logIn({ ...anna, pin: "5830" }, 1)) as any).token);
+});
+
+test("fel pinkod låser även för den som är inloggad", async () => {
+  const { store } = setup();
+  const { token }: any = await store.signUp(anna, 0);
+  for (const left of [4, 3, 2, 1]) assert.deepEqual(await store.remove(token, { pin: "1122" }, 0), { error: "wrong_pin", left });
+  assert.deepEqual(await store.remove(token, { pin: "1122" }, 0), { error: "locked" });
+  assert.deepEqual(await store.changePin(token, { pin: "4829", newPin: "5830" }, 0), { error: "locked" });
+  assert.ok(await store.get(token, 0), "kontot är kvar");
+});
+
+test("radera konto", async () => {
+  const { db, store } = setup();
+  const { token }: any = await store.signUp(anna, 0);
+  const bo: any = await store.signUp({ ...anna, username: "bo77", name: "Discobo" }, 0);
+  const [annasId, bosId] = await Promise.all([token, bo.token].map((t) => store.accountId(t, 0)));
+  const match = [{ account: annasId!, won: true }, { account: bosId!, won: false }];
+  await store.recordDisco(match, "K7PX:1");
+  assert.equal(await store.remove(token, { pin: "4829" }, 0), null);
+  // Matchen hon var med i räknas bara för den andra
+  await store.recordDisco(match, "K7PX:2");
+  assert.equal(await store.get(token, 0), null);
+  for (const [table, column] of [["accounts", "id"], ["sessions", "account_id"], ["stats", "account_id"]]) {
+    assert.deepEqual(db.prepare(`SELECT DISTINCT ${column} AS id FROM ${table}`).all().map((row: any) => row.id), [bosId], table);
+  }
+  assert.equal((await store.get(bo.token, 0))!.stats.disco.played, 2);
+  assert.ok(((await store.signUp(anna, 0)) as any).token, "användarnamnet blir ledigt");
 });

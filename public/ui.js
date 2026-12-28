@@ -13,16 +13,38 @@ export const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 export const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
 // Webbläsaren kan neka lagring. Då går det ändå att spela, men inget sparas.
-export const store = {
-  get(key) { try { return JSON.parse(localStorage.getItem(`wordisco:${key}`)); } catch { return null; } },
-  set(key, value) { try { localStorage.setItem(`wordisco:${key}`, JSON.stringify(value)); } catch {} },
-};
+const openStore = (storage, prefix) => ({
+  get(key) { try { return JSON.parse(storage().getItem(prefix + key)); } catch { return null; } },
+  set(key, value) { try { storage().setItem(prefix + key, JSON.stringify(value)); } catch {} },
+});
+export const store = openStore(() => localStorage, "wordisco:");
+/** Demons egen lagring, så att den aldrig rör det riktiga. Försvinner när fliken stängs. */
+export const demoStore = openStore(() => sessionStorage, "wordisco-demo:");
+
+/**
+ * En meny som öppnas från en knapp. Stängs när man väljer något, trycker utanför, går därifrån med Tab eller trycker Esc.
+ * style.css visar den efter knappens aria-expanded. Med `blur` släpper knappen fokus när menyn stängs.
+ */
+export function dropdown(toggle, menu, { blur = false } = {}) {
+  const isOpen = () => toggle.getAttribute("aria-expanded") === "true";
+  const close = () => {
+    if (!isOpen()) return;
+    toggle.setAttribute("aria-expanded", "false");
+    if (blur) toggle.blur();
+  };
+  menu.addEventListener("click", (e) => e.target.closest("button") && close());
+  for (const event of ["pointerdown", "focusin"]) {
+    document.addEventListener(event, (e) => !menu.contains(e.target) && !toggle.contains(e.target) && close());
+  }
+  document.addEventListener("keydown", (e) => e.key === "Escape" && close());
+  return { close, toggle: () => (isOpen() ? close() : toggle.setAttribute("aria-expanded", "true")) };
+}
 
 export async function api(path, body) {
   const options = body && { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) };
   const response = await fetch(path, options || undefined);
   const data = await response.json();
-  if (!response.ok) throw Object.assign(new Error(data.error), { code: data.error });
+  if (!response.ok) throw Object.assign(new Error(data.error), { code: data.error, left: data.left });
   return data;
 }
 

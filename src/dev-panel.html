@@ -320,7 +320,7 @@ root.addEventListener("mousedown", (e) => e.preventDefault());
 
 /** Följer med in i och ut ur rum. Laddar man om sidan kommer samma spelare tillbaka. */
 function follow() {
-  const inRoom = document.body.classList.contains("in-room");
+  const inRoom = document.body.classList.contains("in-room") && !document.body.classList.contains("demo");   // demon har egna låtsasspelare
   // Panelen syns bara i lobbyn och i spelet. Inte i inställningarna eller försprånget, och inte när man skriver sitt namn, för den som går med först blir admin, och det ska vara du.
   root.host.hidden = !inRoom || !document.getElementById("name-form").hidden
     || ["setup-step", "head-start-step"].some((id) => document.getElementById(id).offsetHeight > 0);

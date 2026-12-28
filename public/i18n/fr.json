@@ -82,6 +82,7 @@
       "countdown": "Prochain mot dans {time}"
     },
     "profile": {
+      "edit": "Modifier le profil",
       "title": "Ton profil",
       "heading": "Profil",
       "name": "Nom visible par les autres",
@@ -96,6 +97,7 @@
       "stay": "Continuer à modifier"
     },
     "account": {
+      "edit": "Modifier le compte",
       "create": "Créer un compte",
       "logIn": "Se connecter",
       "logOut": "Se déconnecter",
@@ -109,17 +111,39 @@
       "pinHint": "Note-le bien, il est impossible de le récupérer.",
       "next": "Suivant",
       "back": "Retour",
+      "changePin": "Changer le code PIN",
+      "pinChanged": "Ton code PIN est changé",
+      "oldPin": "Code PIN actuel",
+      "oldPinHint": "Écris ton code PIN actuel.",
+      "newPin": "Nouveau code PIN",
+      "newPinHint": "Choisis un nouveau code PIN. Note-le bien, il est impossible de le récupérer.",
+      "delete": "Supprimer le compte",
+      "deleteHint": "Écris ton code PIN pour supprimer le compte.",
+      "deleteTitle": "Supprimer ton compte ?",
+      "deleteText": "Ton profil et toutes tes statistiques disparaîtront. C’est définitif.",
+      "keep": "Garder le compte",
+      "deleted": "Ton compte est supprimé",
+      "triesLeft": "Essais restants : {n}",
       "error": {
         "bad_username": "L’identifiant doit avoir 3 à 16 caractères : a–z et chiffres",
         "bad_name": "Écris un nom avec au moins deux lettres",
         "same_name": "Ton nom ne peut pas être identique à ton identifiant",
         "bad_pin": "Le code PIN doit avoir 4 chiffres",
         "weak_pin": "Choisis un code plus difficile à deviner",
+        "same_pin": "Le nouveau code PIN est identique à l’actuel",
+        "wrong_pin": "Code PIN incorrect",
         "username_taken": "Cet identifiant est déjà pris",
         "bad_login": "Identifiant ou code PIN incorrect",
         "locked": "Trop de tentatives. Attends au moins un quart d’heure.",
         "logged_out": "Tu n’es plus connecté"
       }
+    },
+    "demo": {
+      "askEnd": "Quitter la démo ?",
+      "end": "Quitter la démo",
+      "peek": "Voir le mot",
+      "skip": "Avance rapide",
+      "word": "Le mot est {word}"
     },
     "keyboard": {
       "close": "Fermer le clavier",
@@ -215,7 +239,7 @@
       "title": "Salon {code}",
       "share": "Inviter des amis",
       "copyLink": "Copier le lien",
-      "linkCopied": "Lien copié",
+      "linkCopied": "Copié !",
       "qr": "Code QR du salon",
       "you": "toi",
       "admin": "admin",
@@ -249,8 +273,8 @@
       "round": "Manche {n} sur {max}",
       "solvedWait": "Trouvé ! En attente des autres.",
       "lostWait": "Plus d’essais. En attente des autres.",
-      "late": "Partie en cours, manche {n} sur {max}. Tu joueras dès la prochaine manche.",
-      "lateLast": "Partie en cours, dernière manche. Tu joueras la prochaine partie.",
+      "late": "Tu joueras dès la prochaine manche.",
+      "lateLast": "Dernière manche. Tu joueras la prochaine partie.",
       "wonBy": "{name} a gagné !",
       "youWon": "Tu as gagné !",
       "draw": "Égalité !",

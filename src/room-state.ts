@@ -119,7 +119,7 @@ const watches = (room: Room, player: Player) => room.settings.hostPlays === fals
 const goneAt = (room: Room, player: Player) =>
   player.offlineAt === null ? Infinity : player.offlineAt + (watches(room, player) ? HOST_GRACE : GRACE);
 const gone = (room: Room, player: Player, now: number) => now >= goneAt(room, player);
-const langOf = (room: Room, player: Player) => (room.settings.langMode === "same" ? room.settings.lang : player.lang);
+export const langOf = (room: Room, player: Player) => (room.settings.langMode === "same" ? room.settings.lang : player.lang);
 
 /** Försprånget hette `handicap` till december 2026. Rum som sparades då får det nya namnet när de läses in. */
 export function upgradeRoom(room: Room): Room {
@@ -206,8 +206,8 @@ export function act(room: Room, token: string, message: Message, now: number, wo
     case "settings": {
       if (!isAdmin) return "not_admin";
       if (room.phase !== "lobby") return "bad_request";
-      // Är publiken full får värden inte plats som spelare
-      if (message.settings?.hostPlays && Object.keys(room.players).length > MAX_AUDIENCE) return "bad_request";
+      // Annars skulle man komma runt gränsen genom att titta medan alla går med
+      if (message.settings?.hostPlays && Object.keys(room.players).length > MAX_PLAYERS) return "bad_request";
       room.settings = { ...room.settings, ...pickSettings(room.settings, message.settings) };
       return null;
     }
@@ -418,7 +418,7 @@ export function advance(room: Room, now: number) {
   }
 }
 
-/** Testpanelens inloggade låtsasspelare. Inget riktigt konto, så det räknas aldrig i statistiken. */
+/** Testpanelens och demons inloggade låtsasspelare. Inget riktigt konto, så det räknas aldrig i statistiken. */
 export const BOT_ACCOUNT = -1;
 
 export interface MatchResult { account: number; won: boolean }

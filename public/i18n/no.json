@@ -82,6 +82,7 @@
       "countdown": "Neste ord om {time}"
     },
     "profile": {
+      "edit": "Endre profil",
       "title": "Profilen din",
       "heading": "Profil",
       "name": "Navn som andre ser",
@@ -96,6 +97,7 @@
       "stay": "Fortsett å redigere"
     },
     "account": {
+      "edit": "Endre konto",
       "create": "Opprett konto",
       "logIn": "Logg inn",
       "logOut": "Logg ut",
@@ -109,17 +111,39 @@
       "pinHint": "Skriv den ned, den kan ikke gjenopprettes.",
       "next": "Neste",
       "back": "Tilbake",
+      "changePin": "Bytt PIN-kode",
+      "pinChanged": "PIN-koden er byttet",
+      "oldPin": "Nåværende PIN-kode",
+      "oldPinHint": "Skriv PIN-koden du har nå.",
+      "newPin": "Ny PIN-kode",
+      "newPinHint": "Velg en ny PIN-kode. Skriv den ned, den kan ikke gjenopprettes.",
+      "delete": "Slett konto",
+      "deleteHint": "Skriv PIN-koden din for å slette kontoen.",
+      "deleteTitle": "Vil du slette kontoen?",
+      "deleteText": "Profilen og all statistikk forsvinner. Det kan ikke angres.",
+      "keep": "Behold kontoen",
+      "deleted": "Kontoen er slettet",
+      "triesLeft": "Forsøk igjen: {n}",
       "error": {
         "bad_username": "Brukernavnet må ha 3–16 tegn: a–z og sifre",
         "bad_name": "Skriv et navn med minst to bokstaver",
         "same_name": "Navnet kan ikke være det samme som brukernavnet",
         "bad_pin": "PIN-koden må ha 4 sifre",
         "weak_pin": "Velg en kode som er vanskeligere å gjette",
+        "same_pin": "Den nye PIN-koden er den samme som den nåværende",
+        "wrong_pin": "Feil PIN-kode",
         "username_taken": "Brukernavnet er opptatt",
         "bad_login": "Feil brukernavn eller PIN-kode",
         "locked": "For mange forsøk. Vent minst et kvarter.",
         "logged_out": "Du er ikke lenger logget inn"
       }
+    },
+    "demo": {
+      "askEnd": "Avslutte demoen?",
+      "end": "Avslutt demoen",
+      "peek": "Vis ordet",
+      "skip": "Spol frem",
+      "word": "Ordet er {word}"
     },
     "keyboard": {
       "close": "Lukk tastaturet",
@@ -215,7 +239,7 @@
       "title": "Rom {code}",
       "share": "Inviter venner",
       "copyLink": "Kopier lenken",
-      "linkCopied": "Lenken er kopiert",
+      "linkCopied": "Kopiert!",
       "qr": "QR-kode til rommet",
       "you": "deg",
       "admin": "admin",
@@ -249,8 +273,8 @@
       "round": "Runde {n} av {max}",
       "solvedWait": "Klart! Venter på de andre.",
       "lostWait": "Ingen forsøk igjen. Venter på de andre.",
-      "late": "Spillet pågår, runde {n} av {max}. Du er med fra neste runde.",
-      "lateLast": "Spillet pågår, siste runde. Du er med i neste spill.",
+      "late": "Du er med fra neste runde.",
+      "lateLast": "Siste runde. Du er med i neste spill.",
       "wonBy": "{name} vant!",
       "youWon": "Du vant!",
       "draw": "Uavgjort!",

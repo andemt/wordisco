@@ -4,33 +4,46 @@
 import { avatar, avatarsFor, COLORS, swatch, validLook } from "/avatars.js";
 import { charBoxes, fieldKeyboard } from "/fields.js";
 import { langName, setLabel, t } from "/i18n.js";
-import { go, replace, stepBack } from "/route.js";
-import { isName, LANGS, nameChars } from "/site.js";
-import { $, api, el, flag, store } from "/ui.js";
+import { go, replace, route, stepBack } from "/route.js";
+import { DEMO_NAMES, isName, LANGS, nameChars } from "/site.js";
+import { $, api, demoStore, dropdown, el, flag, store } from "/ui.js";
 
 /** { username, stats } när man är inloggad. Själva inloggningen ligger i en kaka som koden inte kommer åt. */
 let account = store.get("account");
 // Första gången får man en figur på måfå
 let look = validLook(store.get("look"), !!account);
 store.set("look", look);
-let accountForm = "login";     // eller "signup"
+let demo = false;
+let memory = store;            // var namnet och utseendet sparas
+/** I demon är ingen inloggad, så att inget där når kontot */
+const loggedIn = () => !!account && !demo;
+let accountForm = "login";     // eller "signup", "change-pin" eller "delete-account", som i adressen
 let sending = false;
 
 /** Ett namn från före regeln om tecken kan innehålla annat, som emojier */
-export const myName = () => nameChars(store.get("name") ?? "").trim();
+export const myName = () => nameChars(memory.get("name") ?? "").trim();
 export const myLook = () => look;
 /** Användarnamnet är hemligt för andra, så det får inte vara det namn man visar */
-export const isUsername = (name) => !!account && name.toLowerCase().replace(/\s/g, "") === account.username;
+export const isUsername = (name) => loggedIn() && name.toLowerCase().replace(/\s/g, "") === account.username;
 
 function setLocal(name, newLook) {
-  store.set("name", name);
-  store.set("look", look = validLook(newLook, !!account));
+  memory.set("name", name);
+  memory.set("look", look = validLook(newLook, loggedIn()));
   drawButton();
+}
+
+/** Byter till demons egen profil, eller tillbaka till den riktiga. Första gången slumpas både namn och figur. */
+export function setDemo(on) {
+  demo = on;
+  memory = on ? demoStore : store;
+  look = validLook(memory.get("look"), loggedIn());
+  if (on) setLocal(myName() || DEMO_NAMES[Math.floor(Math.random() * DEMO_NAMES.length)], look);
 }
 
 function setAccount(data) {
   account = data && { username: data.username, stats: data.stats };
   store.set("account", account);
+  if (demo) return;            // ett sent svar får inte ändra demons profil
   // Utan konto byts en figur som bara inloggade får ha
   if (data) setLocal(data.name, data);
   else setLocal(myName(), look);
@@ -39,7 +52,7 @@ function setAccount(data) {
 /** Sparar i webbläsaren, och på kontot om man har ett. Ger en felkod om servern sa nej. */
 export async function saveProfile(name, newLook) {
   setLocal(name, newLook);
-  if (!account) return null;
+  if (!loggedIn()) return null;
   try {
     setAccount((await api("/api/account/profile", { name, ...look })).account);
     return null;
@@ -107,7 +120,7 @@ export function lookPicker(form) {
         setLabel(button, label);
         return button;
       };
-      figures.replaceChildren(...avatarsFor(!!account).map((name) => choice("avatar", name, t(`avatar.${name}`))));
+      figures.replaceChildren(...avatarsFor(loggedIn()).map((name) => choice("avatar", name, t(`avatar.${name}`))));
       colors.replaceChildren(...COLORS.map((name) => choice("color", name, t(`color.${name}`), swatch(name))));
       draw();
     },
@@ -156,8 +169,8 @@ $("unsaved-save").addEventListener("click", async () => {
 
 const drawer = $("profile-drawer");
 const picker = lookPicker($("profile-form"));
-const profileKeys = fieldKeyboard($("profile-keyboard"), { "profile-name": "name" });
-const accountKeys = fieldKeyboard($("account-keyboard"), { handle: "username", "shown-as": "name", pin: "pin" }, { closes: false });
+const profileKeys = fieldKeyboard($("profile-keyboard"), { "profile-name": "name" }, { slides: true });
+const accountKeys = fieldKeyboard($("account-keyboard"), { handle: "username", "shown-as": "name", "old-pin": "pin", pin: "pin" }, { closes: false });
 
 let startName = "";            // namnet som stod i fältet från början
 
@@ -185,6 +198,10 @@ drawer.addEventListener("cancel", (e) => {
 export function drawButton() {
   $("profile").replaceChildren(avatar(look));
   setLabel($("profile"), [t("profile.title"), myName()].filter(Boolean).join(": "));
+  // Med konto öppnar knappen en meny, annars profilen
+  const [set, unset, value] = account ? ["aria-expanded", "aria-haspopup", "false"] : ["aria-haspopup", "aria-expanded", "dialog"];
+  $("profile").removeAttribute(unset);
+  if (!$("profile").hasAttribute(set)) $("profile").setAttribute(set, value);
 }
 
 let noteTimer;
@@ -201,7 +218,7 @@ function hideNote() {
 }
 
 const errorText = (code) => {
-  const known = ["bad_username", "bad_name", "same_name", "bad_pin", "weak_pin", "username_taken", "bad_login", "locked", "logged_out"];
+  const known = ["bad_username", "bad_name", "same_name", "bad_pin", "weak_pin", "same_pin", "wrong_pin", "username_taken", "bad_login", "locked", "logged_out"];
   return known.includes(code) ? t(`account.error.${code}`) : t("message.offline");
 };
 
@@ -227,9 +244,13 @@ $("profile-guest").querySelector("button").addEventListener("click", () => {
   $("to-signup").focus();      // knappen man stod på försvinner
 });
 
+/** Lådan har tre vyer, och en i taget syns */
+function showView(id) {
+  for (const view of ["profile-view", "account-view", "account-form"]) $(view).hidden = view !== id;
+}
+
 function showProfile() {
-  $("profile-view").hidden = false;
-  $("account-form").hidden = true;
+  showView("profile-view");
   $("profile-name").value = startName = myName();
   $("profile-error").textContent = "";
   profileKeys.hide();
@@ -242,18 +263,28 @@ function showProfile() {
   drawer.scrollTop = 0;
 }
 
+/** Ändra konto: byta pinkod eller radera */
+function showAccount() {
+  showView("account-view");
+  $("profile-title").replaceChildren(t("account.edit"), usernameTag(account.username));
+  $("profile-title").focus();
+  drawer.scrollTop = 0;
+}
+
 function usernameTag(username) {
   const tag = el("span", { className: "username", title: username });
   tag.innerHTML = '<svg width="20" height="20" aria-hidden="true"><use href="#i-user"/></svg>';
-  tag.append(el("span", { textContent: username }));
+  const fit = el("span", { className: "glide-fit" }, el("span", { className: "glide" }, el("span", { textContent: username })));
+  fit.dataset.text = username;
+  tag.append(fit);
   return tag;
 }
 
 function drawAccount() {
   drawTip();
   $("to-signup").hidden = $("to-login").hidden = !!account;
-  $("log-out").hidden = !account;
-  // Användarnamnet står till höger i rubriken. Får det inte plats kortas det av, och då finns hela i title.
+  $("profile-start").hidden = !account;
+  // Användarnamnet står till höger i rubriken. Får det inte plats glider det fram och tillbaka, se .glide i style.css. Hela finns också i title.
   $("profile-title").replaceChildren(t("profile.title"),
     ...(account ? [usernameTag(account.username)] : []));
   // Med konto finns också ett användarnamn, så då måste det framgå vilket namn andra ser
@@ -275,43 +306,72 @@ function drawAccount() {
   );
 }
 
-let pinLength = 0;
-let visibleDigit = -1;         // rutan där siffran ännu syns
-let pinTimer;
-
-/** Pinkodens fyra rutor. Den senaste siffran syns en kort stund och blir sedan en stjärna. */
-function drawPin() {
-  const { value } = $("pin");
-  if (value.length !== pinLength) {
-    clearTimeout(pinTimer);
-    // Klistrar man in flera siffror på en gång visas de inte alls
-    visibleDigit = value.length === pinLength + 1 ? pinLength : -1;
-    pinLength = value.length;
-    if (visibleDigit >= 0) pinTimer = setTimeout(() => { visibleDigit = -1; drawPin(); }, 800);
+/** Pinkodens fyra rutor. Den senaste siffran syns en kort stund och blir sedan en stjärna. Ger en funktion som ritar om. */
+function pinBoxes(input) {
+  let length = 0;
+  let visible = -1;            // rutan där siffran ännu syns
+  let timer;
+  const drawBoxes = charBoxes(input, (digit, i) => (i === visible ? digit : "★"));
+  function draw() {
+    const { value } = input;
+    if (value.length !== length) {
+      clearTimeout(timer);
+      // Klistrar man in flera siffror på en gång visas de inte alls
+      visible = value.length === length + 1 ? length : -1;
+      length = value.length;
+      if (visible >= 0) timer = setTimeout(() => { visible = -1; drawBoxes(); }, 800);
+    }
+    drawBoxes();
   }
-  drawPinBoxes();
+  input.addEventListener("input", draw);
+  return draw;
 }
-const drawPinBoxes = charBoxes($("pin"), (digit, i) => (i === visibleDigit ? digit : "★"));
-$("pin").addEventListener("input", drawPin);
+/** Bara Byt pinkod har `old-pin`. De andra formulären använder `pin`. */
+const PINS = { "old-pin": pinBoxes($("old-pin")), pin: pinBoxes($("pin")) };
+function clearPin(id) {
+  $(id).value = "";
+  PINS[id]();
+}
 
-// På mobil är Skapa konto ett fält i taget, och på liggande mobil även Logga in. Varje steg är ett steg i historiken,
+// På mobil är Skapa konto och Byt pinkod ett fält i taget, och på liggande mobil även Logga in. Varje steg är ett steg i historiken,
 // så att bakåtknappen fungerar.
-const FIELDS = ["handle", "shown-as", "pin"];
+const FIELDS = ["handle", "shown-as", "old-pin", "pin"];
 const landscape = matchMedia("(max-height: 500px) and (orientation: landscape)");
 /** Fälten i ordning när de visas ett i taget, annars null */
-const formSteps = () => (accountForm === "signup" ? phone.matches && FIELDS : landscape.matches && ["handle", "pin"]) || null;
+const formSteps = () => ((accountForm === "login" ? landscape : phone).matches && formFields().length > 1 ? formFields() : null);
+const formFields = () => ({
+  signup: ["handle", "shown-as", "pin"],
+  login: ["handle", "pin"],
+  "change-pin": ["old-pin", "pin"],
+  "delete-account": ["pin"],
+})[accountForm];
 let step = 0;
 let errorStep = 0;             // steget som felet hör till
 
+const formTitle = () => ({
+  signup: t("account.create"),
+  login: t("account.logIn"),
+  "change-pin": t("account.changePin"),
+  "delete-account": t("account.delete"),
+})[accountForm];
+
+/** Etiketten och beskrivningen vid pinkoden. På mobil syns bara beskrivningen. */
+const pinTexts = () => {
+  if (accountForm === "delete-account") return [t("account.pin"), t("account.deleteHint")];
+  if (accountForm === "change-pin") return [t("account.newPin"), t("account.newPinHint")];
+  return [t("account.pin"), t("account.pinHint")];
+};
+
 function drawStep() {
   if ($("account-form").hidden) return;
-  const signup = accountForm === "signup";
   const steps = formSteps();
-  $("profile-title").replaceChildren(signup ? t("account.create") : t("account.logIn"),
+  $("profile-title").replaceChildren(formTitle(),
     ...(steps ? [el("span", { textContent: `${step + 1}/${steps.length}` })] : []));
-  for (const id of FIELDS) $(`${id}-field`).hidden = steps ? id !== steps[step] : id === "shown-as" && !signup;
+  for (const id of FIELDS) $(`${id}-field`).hidden = !(steps ? steps[step] === id : formFields().includes(id));
+  [$("pin-field").querySelector("label").textContent, $("pin-hint").textContent] = pinTexts();
+  $("old-pin-hint").hidden = !steps;   // annars står samma sak i etiketten
   const next = !!steps && step < steps.length - 1;
-  $("account-submit").querySelector("span").textContent = next ? t("account.next") : signup ? t("account.create") : t("account.logIn");
+  $("account-submit").querySelector("span").textContent = next ? t("account.next") : formTitle();
   // För liggande mobil, där rubriken inte syns och knappen är en ikon
   $("account-submit").classList.toggle("next", next);
   $("account-buttons").dataset.step = steps ? `${step + 1}/${steps.length}` : "";
@@ -324,21 +384,29 @@ function showStep(to) {
   if (step !== errorStep) $("account-error").textContent = "";
   drawStep();
   drawer.scrollTop = 0;
-  accountKeys.focus($(formSteps()?.[step] ?? "handle"));
+  accountKeys.focus($(formSteps()?.[step] ?? formFields()[0]));
 }
+
+const pinError = (id) => (/^\d{4}$/.test($(id).value) ? null : "bad_pin");
 
 /** Felet i steget man är på, innan man får gå vidare. Servern kontrollerar allt igen. */
 function stepError() {
+  if (accountForm === "change-pin") return pinError("old-pin");
   const username = $("handle").value;
   if (step === 0) return /^[a-z0-9]{3,16}$/.test(username) ? null : "bad_username";
   const name = $("shown-as").value.toLowerCase().replace(/\s/g, "");
   return !isName(name) ? "bad_name" : name === username ? "same_name" : null;
 }
 
-function showAccountError(code) {
-  const field = { bad_username: "handle", username_taken: "handle", bad_name: "shown-as", same_name: "shown-as" }[code] ?? "pin";
+function errorField(code) {
+  if (accountForm === "change-pin" && ["wrong_pin", "locked"].includes(code)) return "old-pin";
+  return { bad_username: "handle", username_taken: "handle", bad_name: "shown-as", same_name: "shown-as" }[code] ?? "pin";
+}
+
+/** `field` är fältet med felet. Annars väljs det efter felkoden. */
+function showAccountError(code, field = errorField(code)) {
   const steps = formSteps();
-  errorStep = (steps ?? FIELDS).indexOf(field);
+  errorStep = formFields().indexOf(field);
   $(`${field}-field`).append($("account-error"));
   $("account-error").textContent = errorText(code);
   // Felet gäller ett tidigare steg, till exempel ett upptaget användarnamn
@@ -354,20 +422,20 @@ function leaveAccountForm() {
 }
 
 /**
- * Skapa konto: webbläsaren och lösenordshanterare ska inte föreslå eller fylla i något. Därför
+ * Skapa konto, Byt pinkod och Radera konto: webbläsaren och lösenordshanterare ska inte föreslå eller fylla i något. Därför
  * innehåller fältens id inte heller "name". Logga in: då är sparade uppgifter till hjälp.
  */
-function setAutofill(signup) {
-  const saved = { handle: "username", "shown-as": "off", pin: "current-password" };
+function setAutofill(off) {
+  const saved = { handle: "username", "shown-as": "off", "old-pin": "off", pin: "current-password" };
   for (const [id, value] of Object.entries(saved)) {
-    $(id).autocomplete = signup ? "off" : value;
+    $(id).autocomplete = off ? "off" : value;
     // 1Password, LastPass, Bitwarden och Dashlane bryr sig inte om autocomplete
     for (const [name, ignore] of [["data-1p-ignore", ""], ["data-lpignore", "true"], ["data-bwignore", ""], ["data-form-type", "other"]]) {
-      if (signup) $(id).setAttribute(name, ignore);
+      if (off) $(id).setAttribute(name, ignore);
       else $(id).removeAttribute(name);
     }
   }
-  $("account-form").autocomplete = signup ? "off" : "on";
+  $("account-form").autocomplete = off ? "off" : "on";
 }
 
 function showAccountForm(kind, opening) {
@@ -376,25 +444,30 @@ function showAccountForm(kind, opening) {
   if (!opening && !$("account-form").hidden && accountForm === kind) return showStep(to);
   accountForm = kind;
   const signup = kind === "signup";
-  $("profile-view").hidden = true;
-  $("account-form").hidden = false;
-  $("account-form").classList.toggle("login", !signup);
-  $("handle-hint").hidden = $("pin-hint").hidden = !signup;
+  const login = kind === "login";
+  showView("account-form");
+  $("account-form").dataset.kind = kind;     // ger knappen rätt ikon, se style.css
+  $("handle-hint").hidden = !signup;
+  $("pin-hint").hidden = login;
   $("shown-as").value = myName();
-  $("handle").value = $("pin").value = $("account-error").textContent = "";
+  $("handle").value = $("account-error").textContent = "";
   // Som vanlig text föreslår mobilen inget eget lösenord när man väljer kod. Rutorna döljer siffrorna.
-  $("pin").type = signup ? "text" : "password";
-  setAutofill(signup);
-  drawPin();
+  $("pin").type = login ? "password" : "text";
+  setAutofill(!login);
+  Object.keys(PINS).forEach(clearPin);
   showStep(0);
   // Efter en omladdning är fälten tomma, så då börjar man om från första steget
   if (to) history.go(-to);
 }
 
-/** Visar lådan på /profile, /login eller /signup */
+/** Adresserna som bara finns med konto */
+const needsAccount = (path) => ["/account", "/change-pin", "/delete-account"].includes(path);
+
+/** Visar lådan på /profile, /login, /signup, /account, /change-pin eller /delete-account */
 export async function openDrawer(path) {
   // Är man redan inloggad finns inget att logga in på
-  if (account && path !== "/profile") return replace("/profile");
+  if (account && (path === "/login" || path === "/signup")) return replace("/profile");
+  if (!account && needsAccount(path)) return replace("/login", 0);
   const opening = !drawer.open;
   if (opening) {
     hideNote();
@@ -402,19 +475,34 @@ export async function openDrawer(path) {
     drawer.showModal();
   }
   if (path === "/profile") showProfile();
+  else if (path === "/account") showAccount();
   else showAccountForm(path.slice(1), opening);
   if (!opening) return;
   // Statistiken kan ha ändrats sedan sist. Det man håller på att skriva rörs inte.
   const had = account;
   await refresh();
-  if (!drawer.open || $("profile-view").hidden) return;
+  if (!drawer.open) return;
+  if (had && !account && needsAccount(route().path)) return replace("/login", 0);
+  if ($("profile-view").hidden) return;
   if (had && !account) {
     $("profile-error").textContent = errorText("logged_out");
     picker.reset();
   }
   drawAccount();
 }
-$("profile").addEventListener("click", () => go("/profile"));
+
+// Med konto: Ändra profil, Ändra konto och Logga ut. Utan konto går knappen direkt till profilen.
+const profileMenu = dropdown($("profile"), $("profile-menu"));
+$("profile").addEventListener("click", () => {
+  hideNote();
+  if (account) profileMenu.toggle();
+  else go("/profile");
+});
+$("edit-profile").addEventListener("click", () => go("/profile"));
+$("edit-account").addEventListener("click", () => go("/account"));
+$("to-change-pin").addEventListener("click", () => go("/change-pin"));
+$("to-delete").addEventListener("click", () => go("/delete-account"));
+$("account-close").addEventListener("click", () => drawer.close());
 
 profileKeys.closeOutside(drawer);
 
@@ -461,9 +549,9 @@ $("to-signup").addEventListener("click", () => {
   go("/signup");
 });
 $("to-login").addEventListener("click", () => leaveProfile(() => go("/login")));
-$("account-back").addEventListener("click", () => stepBack("/profile"));
-// Huset, när profilen är en egen sida. Lådans close går till startsidan, se app.js.
-$("profile-home").addEventListener("click", closeProfile);
+$("account-back").addEventListener("click", () => stepBack(needsAccount(route().path) ? "/account" : "/profile"));
+// Husen: i sidfoten, och överst i fältet när profilen är en egen sida. Lådans close går till startsidan, se app.js.
+for (const id of ["profile-home", "profile-start"]) $(id).addEventListener("click", closeProfile);
 
 $("account-form").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -472,8 +560,11 @@ $("account-form").addEventListener("submit", async (e) => {
   const steps = formSteps();
   if (steps && step < steps.length - 1) {
     const error = stepError();
-    return error ? showAccountError(error) : go(`/${accountForm}`, step + 1);
+    if (error) return showAccountError(error, steps[step]);
+    return go(`/${accountForm}`, step + 1);
   }
+  if (accountForm === "change-pin") return changePin();
+  if (accountForm === "delete-account") return pinError("pin") ? showAccountError("bad_pin") : $("delete-drawer").showModal();
   sending = $("account-submit").disabled = true;
   const body = { username: $("handle").value, pin: $("pin").value };
   try {
@@ -486,25 +577,67 @@ $("account-form").addEventListener("submit", async (e) => {
     // Den som är ny vill spela. Lådans close går till startsidan, förbi alla steg, se app.js.
     if (drawer.open) signup ? drawer.close() : leaveAccountForm();
   } catch (error) {
-    showAccountError(error.code);
-    if (error.code === "bad_login") {
-      $("pin").value = "";
-      $("pin").focus();
-      drawPin();
-    }
+    refuse(error);
   }
   sending = $("account-submit").disabled = false;
 });
 
-$("log-out").addEventListener("click", () => leaveProfile(logOut));
-async function logOut() {
-  try { await api("/api/account/logout", {}); } catch { return void ($("profile-error").textContent = errorText()); }
+/** Servern sa nej. Dög inte pinkoden skriver man den från början. `left` är försöken som är kvar innan kontot låses. */
+function refuse({ code, left }) {
+  showAccountError(code);
+  if (left <= 3) $("account-error").textContent += `. ${t("account.triesLeft", { n: left })}`;
+  if (!["bad_login", "wrong_pin", "weak_pin", "same_pin"].includes(code)) return;
+  const field = errorField(code);
+  clearPin(field);
+  if (code === "wrong_pin") clearPin("pin");   // i Byt pinkod skrivs båda om, som i Sauna Master
+  $(field).focus();
+}
+
+/** Byt pinkod och Radera konto. `done` körs när servern har svarat ja. */
+async function sendPin(path, body, done) {
+  if (sending) return;
+  sending = $("account-submit").disabled = true;
+  try {
+    done(await api(path, body));
+  } catch (error) {
+    if (error.code === "logged_out") setAccount(null);
+    refuse(error);
+  }
+  sending = $("account-submit").disabled = false;
+}
+
+function changePin() {
+  // På dator syns båda fälten samtidigt
+  for (const id of ["old-pin", "pin"]) {
+    if (!pinError(id)) continue;
+    showAccountError("bad_pin", id);
+    return $(id).focus();
+  }
+  return sendPin("/api/account/pin", { pin: $("old-pin").value, newPin: $("pin").value }, ({ account: data }) => {
+    setAccount(data);
+    drawer.close();
+    showNote(t("account.pinChanged"));
+  });
+}
+
+$("delete-keep").addEventListener("click", () => $("delete-drawer").close());
+$("delete-go").addEventListener("click", () => {
+  $("delete-drawer").close();   // går det inte står felet i formuläret
+  sendPin("/api/account/delete", { pin: $("pin").value }, () => forget(t("account.deleted")));
+});
+
+$("log-out").addEventListener("click", async () => {
+  try { await api("/api/account/logout", {}); } catch { return showNote(errorText()); }
+  forget(t("account.loggedOut"));
+});
+
+/** Utloggad eller raderad: nästa person vid samma skärm börjar från början. `note` visas på startsidan. */
+function forget(note) {
   setAccount(null);
-  // Nästa person vid samma skärm börjar från början
   setLocal("", null);
   store.set("account-tip-closed", null);
   drawer.close();
-  showNote(t("account.loggedOut"));
+  showNote(note);
 }
 
 for (const id of ["profile-form", "account-form"]) {

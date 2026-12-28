@@ -15,7 +15,7 @@ För alla som arbetar i projektet, både människor och AI-assistenter. Läs [do
 
 ### Servern bestämmer
 
-- Lösningsordet får inte skickas till webbläsaren förrän rundan är slut.
+- Lösningsordet får inte skickas till webbläsaren förrän rundan är slut. Undantaget är [demon](docs/decisions.md#demon-har-inget-rum-på-servern).
 - Listan med lösningsord får aldrig ligga i `public/`.
 - Rättning, klocka och poäng sköts på servern.
 - Motståndare får bara se **färgerna** på en gissning, inte bokstäverna.
@@ -39,7 +39,12 @@ För alla som arbetar i projektet, både människor och AI-assistenter. Läs [do
 ### Profilen och namnsidan i Disco
 
 - Man väljer namn, figur och färg på två ställen: i profilen (`/profile`, `#profile-form`) och där man skriver sitt namn i Disco (`#name-form` i `public/index.html`). **De ska se ut och fungera likadant.** Ändras den ena ska den andra ändras på samma sätt, i samma ändring och för alla skärmar: stående mobil, liggande mobil och dator.
-- Undantaget är det som bara hör till konton i profilen: statistik, Skapa konto, Logga in, Logga ut och rutan om varför man kan skaffa ett konto.
+- Undantaget är det som bara hör till konton i profilen: statistik, Skapa konto, Logga in och rutan om varför man kan skaffa ett konto.
+
+### Dela rummet och dela spelet
+
+- Man delar på tre ställen: rummet i lobbyn (`#share-room`), hela spelet i Om på startsidan (`#about-share`) och hela spelet på `/share`. Allt använder **samma innehåll** i koden: `#share-body` i `public/index.html`, som visas med `openShare` i `public/room.js`. I lobbyn och Om ligger det i en dialog (`#share-dialog`) och på `/share` i en låda (`#share-drawer`). En ändring gäller därför alla tre. Gör ingen egen variant för ett av dem, och kontrollera att ändringen passar på alla ställen och skärmar.
+- Det enda som skiljer är rubriken, länken och det som står vid QR-koden: "Rumskod" och koden i rutor för rummet, och adressen i ett fält som i en webbläsare för spelet.
 
 ### Bygg för det som kommer
 

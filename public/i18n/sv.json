@@ -82,6 +82,7 @@
       "countdown": "Nästa ord om {time}"
     },
     "profile": {
+      "edit": "Ändra profil",
       "title": "Din profil",
       "heading": "Profil",
       "name": "Namn som andra ser",
@@ -96,6 +97,7 @@
       "stay": "Fortsätt redigera"
     },
     "account": {
+      "edit": "Ändra konto",
       "create": "Skapa konto",
       "logIn": "Logga in",
       "logOut": "Logga ut",
@@ -109,17 +111,39 @@
       "pinHint": "Skriv upp den, den går inte att återställa.",
       "next": "Nästa",
       "back": "Tillbaka",
+      "changePin": "Byt pinkod",
+      "pinChanged": "Pinkoden är bytt",
+      "oldPin": "Nuvarande pinkod",
+      "oldPinHint": "Skriv pinkoden du har nu.",
+      "newPin": "Ny pinkod",
+      "newPinHint": "Välj en ny pinkod. Skriv upp den, den går inte att återställa.",
+      "delete": "Radera konto",
+      "deleteHint": "Skriv din pinkod för att radera kontot.",
+      "deleteTitle": "Vill du radera kontot?",
+      "deleteText": "Profilen och all statistik försvinner. Det går inte att ångra.",
+      "keep": "Behåll kontot",
+      "deleted": "Kontot är raderat",
+      "triesLeft": "Försök kvar: {n}",
       "error": {
         "bad_username": "Användar\u00ADnamnet ska ha 3–16 tecken: a–z och siffror",
         "bad_name": "Skriv ett namn med minst två bokstäver",
         "same_name": "Namnet får inte vara samma som användar\u00ADnamnet",
         "bad_pin": "Pinkoden ska ha 4 siffror",
         "weak_pin": "Välj en kod som är svårare att gissa",
+        "same_pin": "Den nya pinkoden är samma som den nuvarande",
+        "wrong_pin": "Fel pinkod",
         "username_taken": "Användar\u00ADnamnet är upptaget",
         "bad_login": "Fel användarnamn eller pinkod",
         "locked": "För många försök. Vänta minst en kvart.",
         "logged_out": "Du är inte längre inloggad"
       }
+    },
+    "demo": {
+      "askEnd": "Avsluta demo?",
+      "end": "Avsluta demo",
+      "peek": "Visa ordet",
+      "skip": "Spola fram",
+      "word": "Ordet är {word}"
     },
     "keyboard": {
       "close": "Stäng tangentbordet",
@@ -215,7 +239,7 @@
       "title": "Rum {code}",
       "share": "Bjud in kompisar",
       "copyLink": "Kopiera länken",
-      "linkCopied": "Länken är kopierad",
+      "linkCopied": "Kopierad!",
       "qr": "QR-kod till rummet",
       "you": "du",
       "admin": "admin",
@@ -249,8 +273,8 @@
       "round": "Runda {n} av {max}",
       "solvedWait": "Klarat! Väntar på de andra.",
       "lostWait": "Inga gissningar kvar. Väntar på de andra.",
-      "late": "Spelet pågår, runda {n} av {max}. Du är med från nästa runda.",
-      "lateLast": "Spelet pågår, sista rundan. Du är med i nästa spel.",
+      "late": "Du är med från nästa runda.",
+      "lateLast": "Sista rundan. Du är med i nästa spel.",
       "wonBy": "{name} vann!",
       "youWon": "Du vann!",
       "draw": "Oavgjort!",

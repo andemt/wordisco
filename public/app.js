@@ -6,7 +6,7 @@ import { closeProfile, drawButton, leaveProfile, openDrawer as openProfile, refr
 import * as room from "/room.js";
 import { go, goHome, onRoute, replace, route, syncAddress } from "/route.js";
 import { codeFrom, langFrom, LANGS, splitPath, withLang } from "/site.js";
-import { $, api, colorKeys, drawBoard, drawKeyboard, drawRow, el, flag, party, revealRow, setActiveRow, shakeRow, store, toast, typeLetter } from "/ui.js";
+import { $, api, colorKeys, drawBoard, drawKeyboard, drawRow, dropdown, el, flag, party, revealRow, setActiveRow, shakeRow, store, toast, typeLetter } from "/ui.js";
 
 // Spelspråket. Texterna följer med när man byter, se chooseLang. Det man själv har valt går före
 // språket i adressen, som går före webbläsarens.
@@ -15,7 +15,7 @@ if (!LANGS.includes(lang)) lang = splitPath(location.pathname).lang ?? langFrom(
 const loadedLang = lang;       // språket när sidan laddades, se show()
 
 let keepResult = true;         // laddar man om sidan ser man resultatet i Slumpa igen, annars börjar ett nytt ord
-let mode = null;               // null = startsidan, annars "daily", "random", "create" eller "room"
+let mode = null;               // null = startsidan, annars "daily", "random", "create", "demo" eller "room"
 let date, info, game;          // info kommer från servern, game sparas i webbläsaren
 let current = "";
 let busy = true;
@@ -44,10 +44,14 @@ const newRandom = (previous) => ({
 const DRAWERS = {
   "/language": { id: "drawer", open: openLanguages },
   "/about": { id: "about-drawer", open: openAbout },
+  "/share": { id: "share-drawer", open: () => shareGame("share-drawer") },
   "/join": { id: "join-drawer", open: openJoin },
   "/profile": { id: "profile-drawer", open: openProfile },
   "/login": { id: "profile-drawer", open: openProfile },
   "/signup": { id: "profile-drawer", open: openProfile },
+  "/account": { id: "profile-drawer", open: openProfile },
+  "/change-pin": { id: "profile-drawer", open: openProfile },
+  "/delete-account": { id: "profile-drawer", open: openProfile },
 };
 
 /** Visar vyn som adressen står på, se route.js */
@@ -64,6 +68,7 @@ function show(event) {
     history.go(ahead ? -1 : 1);
     return leave(() => history.go(ahead ? 1 : -1));
   }
+  if (path === "/demo" && room.inDemo()) return room.onStep();
   // Webbläsarens bakåtknapp har redan lämnat rummet. Gå tillbaka dit och fråga först.
   if (!code && room.needsConfirm()) {
     restoring = true;
@@ -73,7 +78,7 @@ function show(event) {
   // Ett steg bakåt eller framåt inne i samma rum, till exempel från lobbyn till inställningarna
   if (code && code === room.activeCode()) return room.onStep();
   if (path === "/create" && room.drafting()) return room.onStep();
-  mode = code ? "room" : ["/daily", "/random", "/create"].includes(path) ? path.slice(1) : null;
+  mode = code ? "room" : ["/daily", "/random", "/create", "/demo"].includes(path) ? path.slice(1) : null;
   const wanted = DRAWERS[path];
   document.querySelectorAll(".drawer").forEach((drawer) => drawer.id !== wanted?.id && drawer.close());
   room.exit();
@@ -92,6 +97,7 @@ function show(event) {
   busy = true;
   info = game = undefined;
   if (mode === "room") return room.enter(code, lang, goHome);
+  if (mode === "demo") return room.enterDemo(lang, goHome);
   if (mode === "create") return room.draft(lang, goHome, createRoom);
   drawStart();
   wanted?.open(path);
@@ -122,7 +128,7 @@ function goBack() {
   room.leaveName(stepAway);
 }
 function stepAway() {
-  if (mode === "room" && room.canStepBack()) history.back();
+  if ((mode === "room" || mode === "demo") && room.canStepBack()) history.back();
   else if (room.needsConfirm()) room.askBack();
   else goHome();
 }
@@ -252,14 +258,12 @@ function restart() {
   load();
 }
 
+// blur: annars öppnar Enter menyn i stället för att gissa
+const menu = dropdown($("menu-toggle"), $("menu"), { blur: true });
 /** Menyn i Slumpa på mobil, se .menu i style.css. När ordet är klart ligger huset och play-knappen framme i stället. */
 function drawMenu(inMenu) {
-  closeMenu();
+  menu.close();
   document.body.classList.toggle("menu", inMenu);
-}
-function closeMenu() {
-  $("menu-toggle").setAttribute("aria-expanded", "false");
-  $("menu-toggle").blur();     // annars öppnar Enter menyn i stället för att gissa
 }
 
 function showEnd(focus = false) {
@@ -348,8 +352,11 @@ function openJoin() {
 
 $("lang").addEventListener("click", () => go("/language"));
 $("about").addEventListener("click", () => go("/about"));
-$("about-share").addEventListener("click", () =>
-  room.openShare({ path: withLang(lang, "/"), title: t("about.share"), qrLabel: t("about.qr") }));
+/** Dela hela spelet: som dialog ovanpå Om, eller som låda på /share */
+function shareGame(id) {
+  return room.openShare({ path: withLang(lang, "/"), title: t("about.share"), qrLabel: t("about.qr"), id });
+}
+$("about-share").addEventListener("click", () => shareGame());
 for (const id of ["about-home", "about-close"]) $(id).addEventListener("click", () => $("about-drawer").close());
 $("drawer").addEventListener("click", (e) => {
   const choice = e.target.closest("[data-lang]");
@@ -446,13 +453,7 @@ $("code-form").addEventListener("submit", async (e) => {
   $("code").focus();
 });
 $("next").addEventListener("click", load);
-$("menu-toggle").addEventListener("click", () => {
-  if ($("menu-toggle").getAttribute("aria-expanded") === "true") closeMenu();
-  else $("menu-toggle").setAttribute("aria-expanded", "true");
-});
-$("menu").addEventListener("click", (e) => e.target.closest("button") && closeMenu());
-document.addEventListener("pointerdown", (e) => !e.target.closest("#menu, #menu-toggle") && closeMenu());
-document.addEventListener("keydown", (e) => e.key === "Escape" && closeMenu());
+$("menu-toggle").addEventListener("click", menu.toggle);
 $("ask-hint").addEventListener("click", openHint);
 $("restart").addEventListener("click", () => !busy && $("restart-drawer").showModal());
 $("restart-go").addEventListener("click", restart);
@@ -464,7 +465,7 @@ $("hint-close").addEventListener("click", () => $("hint-drawer").close());
 $("hint-drawer").addEventListener("close", () => $("ask-hint").blur());
 for (const id of ["home", "name-home", "name-back"]) $(id).addEventListener("click", goBack);
 onRoute(show);
-const pressKey = (key) => (mode === "room" ? room.press(key) : press(key));
+const pressKey = (key) => (mode === "room" || mode === "demo" ? room.press(key) : press(key));
 // Safari på iPhone visar :active, alltså nertryckta tangenter, bara om sidan lyssnar på touchstart
 document.addEventListener("touchstart", () => {}, { passive: true });
 $("keyboard").addEventListener("click", (e) => {

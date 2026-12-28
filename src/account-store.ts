@@ -28,7 +28,8 @@ export interface Account {
   stats: Record<string, Stats>;
 }
 type Fields = Record<string, unknown>;
-type Failure = { error: string };
+/** `left` är hur många försök som är kvar innan kontot låses, efter en fel pinkod */
+type Failure = { error: string; left?: number };
 type SignedIn = { token: string; account: Account };
 
 const DAY = 86_400_000;
@@ -59,8 +60,12 @@ const cleanUsername = (value: unknown) => {
   return /^[a-z0-9]{3,16}$/.test(username) ? username : null;
 };
 const isPin = (value: unknown): value is string => typeof value === "string" && /^\d{4}$/.test(value);
-/** 0000, 1234 och liknande är det första någon provar */
-const isWeak = (pin: string) => [0, 1, 9].some((step) => [...pin].every((n, i) => !i || +n === (+pin[i - 1] + step) % 10));
+/** Vanliga koder som inte följer något av mönstren i isWeak */
+const COMMON_PINS = ["1004", "2000", "2001", "2002", "2580", "0852", "2468", "1357", "1990", "1998", "1999", "1984"];
+/** Det första någon provar: 0000, 1234, 9876, 7890, 1212, 1122 och COMMON_PINS */
+const isWeak = (pin: string) =>
+  [0, 1, 9].some((step) => [...pin].every((n, i) => !i || +n === (+pin[i - 1] + step) % 10)) ||
+  /^(\d\d)\1$|^(\d)\2(\d)\3$/.test(pin) || COMMON_PINS.includes(pin);
 /** Användarnamnet är halva inloggningen, så det får inte visas för andra som namn */
 const reveals = (name: string, username: string) => name.toLowerCase().replace(/\s/g, "") === username;
 
@@ -96,20 +101,71 @@ export class AccountStore {
 
   async logIn(body: Fields, now = Date.now()): Promise<SignedIn | Failure> {
     const username = cleanUsername(body.username);
-    if (!username || !isPin(body.pin)) return { error: "bad_login" };
+    if (!username) return { error: "bad_login" };
+    const checked = await this.checkPin(username, body.pin, now);
+    if ("error" in checked) return checked;
+    return this.signIn(checked.id, now, [this.unlock(checked.id)]);
+  }
+
+  /** Rätt pinkod? Fel räknas mot låsningen. Den som får ett id ska också köra `unlock`, som nollställer räkningen. */
+  private async checkPin(username: string, pin: unknown, now: number): Promise<{ id: number } | Failure> {
+    if (!isPin(pin)) return { error: "bad_login" };
     // Räkna försöket innan koden kontrolleras, och i samma fråga som låsningen, så att
     // många samtidiga försök inte slinker igenom. Låstiden dubblas, men 2^7 räcker till ett dygn.
     const account = await this.sql(
       `UPDATE accounts SET fails = fails + 1, locked_until = CASE WHEN (fails + 1) % ?1 = 0
          THEN ?2 + min(?3, ?4 * (1 << min(7, (fails + 1) / ?1 - 1))) ELSE 0 END
-       WHERE username = ?5 AND locked_until <= ?2 RETURNING id, salt, pin_hash, locked_until`,
+       WHERE username = ?5 AND locked_until <= ?2 RETURNING id, salt, pin_hash, locked_until, fails`,
       MAX_FAILS, now, DAY, LOCK, username).first();
     if (!account) {
       const exists = await this.sql("SELECT id FROM accounts WHERE username = ?", username).first();
       return { error: exists ? "locked" : "bad_login" };
     }
-    if ((await hashPin(body.pin, account.salt)) !== account.pin_hash) return { error: account.locked_until ? "locked" : "bad_login" };
-    return this.signIn(account.id, now, [this.sql("UPDATE accounts SET fails = 0, locked_until = 0 WHERE id = ?", account.id)]);
+    if ((await hashPin(pin, account.salt)) !== account.pin_hash) {
+      return account.locked_until ? { error: "locked" } : { error: "bad_login", left: MAX_FAILS - account.fails % MAX_FAILS };
+    }
+    return { id: account.id };
+  }
+
+  private unlock(id: number) {
+    return this.sql("UPDATE accounts SET fails = 0, locked_until = 0 WHERE id = ?", id);
+  }
+
+  /** Den som är inloggad måste också kunna pinkoden för att byta den eller radera kontot */
+  private async confirm(token: string, pin: unknown, now: number): Promise<{ id: number } | Failure> {
+    const account = await this.sql(
+      `SELECT username FROM accounts
+       WHERE id = (SELECT account_id FROM sessions WHERE token_hash = ? AND expires_at > ?)`, await hashToken(token), now).first();
+    if (!account) return { error: "logged_out" };
+    const checked = await this.checkPin(account.username, pin, now);
+    return "error" in checked && checked.error === "bad_login" ? { ...checked, error: "wrong_pin" } : checked;
+  }
+
+  /** Byter pinkod från `pin` till `newPin`. Alla andra enheter loggas ut, för någon kan ha kommit in med den gamla. */
+  async changePin(token: string, body: Fields, now = Date.now()): Promise<Account | Failure> {
+    if (!isPin(body.newPin)) return { error: "bad_pin" };
+    if (isWeak(body.newPin)) return { error: "weak_pin" };
+    if (body.newPin === body.pin) return { error: "same_pin" };   // före kontrollen, så att det inte räknas som ett försök
+    const checked = await this.confirm(token, body.pin, now);
+    if ("error" in checked) return checked;
+    const salt = randomHex(16);
+    return this.view(checked.id, [
+      this.unlock(checked.id),
+      this.sql("UPDATE accounts SET salt = ?, pin_hash = ? WHERE id = ?", salt, await hashPin(body.newPin, salt), checked.id),
+      this.sql("DELETE FROM sessions WHERE account_id = ? AND token_hash <> ?", checked.id, await hashToken(token)),
+    ]);
+  }
+
+  /** Raderar kontot med statistik och inloggningar. Det går inte att ångra. Ger null när det är gjort. */
+  async remove(token: string, body: Fields, now = Date.now()): Promise<Failure | null> {
+    const checked = await this.confirm(token, body.pin, now);
+    if ("error" in checked) return checked;
+    await this.db.batch([
+      this.sql("DELETE FROM stats WHERE account_id = ?", checked.id),
+      this.sql("DELETE FROM sessions WHERE account_id = ?", checked.id),
+      this.sql("DELETE FROM accounts WHERE id = ?", checked.id),
+    ]);
+    return null;
   }
 
   async logOut(token: string) {
@@ -158,10 +214,12 @@ export class AccountStore {
   /**
    * Räknar ett färdigt spel. `game` är dagens nummer eller något annat som skiljer spelet
    * från det förra, så att samma spel inte räknas två gånger. En missad dag bryter raden.
+   * Ett konto som har raderats mitt i en match räknas inte.
    */
   private count(id: number, mode: Mode, lang: string, won: boolean, game: string) {
     return this.sql(
-      `INSERT INTO stats (account_id, mode, lang, played, won, streak, last) VALUES (?1, ?2, ?3, 1, ?4, ?4, ?5)
+      `INSERT INTO stats (account_id, mode, lang, played, won, streak, last)
+       SELECT ?1, ?2, ?3, 1, ?4, ?4, ?5 WHERE EXISTS (SELECT 1 FROM accounts WHERE id = ?1)
        ON CONFLICT (account_id, mode, lang) DO UPDATE SET
          played = played + 1,
          won = won + ?4,

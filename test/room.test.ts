@@ -146,6 +146,12 @@ test("den som kommer in sent får vänta, och admin kan lämna", () => {
   play(room, anna, { type: "start" }, 0);
   join(room, "cia", "Cia", "sv", 4000);
   assert.equal(play(room, "cia", guess("MUSIK"), 5000), "round_over");
+  // Under tiden tittar hen på de andra, men ser bara färgerna
+  play(room, bo, guess("KAFFE"), 5000);
+  const late = viewFor(room, "cia", 5000);
+  assert.deepEqual([late.me.watches, late.players[1].marks.length, late.players[2].inRound], [false, 1, false]);
+  assert.ok(!/KAFFE|MUSIK/i.test(JSON.stringify(late)));
+  assert.equal(seesGuess(room, "cia", bo), true, "får varje ny gissning");
   play(room, anna, { type: "leave" }, 6000);
   assert.equal(room.admin, 2);
   play(room, bo, guess("MUSIK"), 7000);
@@ -235,13 +241,24 @@ test("figur och färg", () => {
   assert.equal(room.players[bo].avatar, "viking");
 });
 
-test("värden byter till att spela i ett stort rum", () => {
+test("värden kan bara byta till att spela om högst 10 är med", () => {
+  const room = setup({ hostPlays: false });
+  for (let i = 0; i < 9; i++) join(room, `g${i}`, `Gg${i}`, "sv", 0);
+  const hostPlays: Message = { type: "settings", settings: { hostPlays: true } };
+  assert.equal(play(room, anna, hostPlays, 0), "bad_request", "11 med värden");
+  assert.equal(room.settings.hostPlays, false);
+  play(room, "g8", { type: "leave" }, 0);
+  assert.equal(play(room, anna, hostPlays, 0), null, "10 med värden");
+});
+
+test("någon tar över efter en tittande värd i ett stort rum", () => {
   const room = setup({ hostPlays: false });
   for (let i = 0; i < 20; i++) join(room, `g${i}`, `Gg${i}`, "sv", 0);
-  assert.equal(play(room, anna, { type: "settings", settings: { hostPlays: true } }, 0), null);
+  play(room, anna, { type: "leave" }, 0);
+  assert.deepEqual([room.admin, room.settings.hostPlays], [2, true]);
   assert.equal(join(room, "ny", "Xx", "sv", 0), "room_full");
-  play(room, anna, { type: "start" }, 0);
-  assert.ok(viewFor(room, bo, 4000).players.length <= 2, "alla ser bara sitt eget bräde, och värdens");
+  play(room, bo, { type: "start" }, 0);
+  assert.ok(viewFor(room, "g0", 4000).players.length <= 2, "alla ser bara sitt eget bräde, och värdens");
 });
 
 test("namn och antal spelare", () => {

@@ -1,4 +1,5 @@
 import { handleAccount } from "./accounts.ts";
+import { handleDemo } from "./demo.ts";
 import { addPanel, asGuest, finishAs, isDev, letBotWin, pickGuess, shortenRound } from "./dev.ts";
 import { handleManifest, handlePage } from "./pages.ts";
 import { connect, createRoom, findRoom } from "./rooms.ts";
@@ -57,6 +58,8 @@ export default {
         return guess(request, env);
       case "POST /api/solo/hint":
         return hint(request);
+      case "POST /api/demo":
+        return handleDemo(request);
       case "POST /api/rooms":
         return createRoom(request, env);
     }

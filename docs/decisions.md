@@ -105,6 +105,8 @@ En lista läses in första gången den behövs och ligger sedan kvar i serverns 
 
 - Pinkoden sparas som ett saltat avtryck (PBKDF2, 20 000 varv som i Sauna Master, så att det ryms i gratisplanens 10 ms processortid). Fyra siffror är ändå bara 10 000 möjligheter, så den som kommer åt själva databasen kan räkna ut dem. Skyddet mot gissningar är låsningen efter fem fel, som blir längre för varje gång.
 - Inloggningen är en slumpad nyckel i en kaka som sidans kod inte kan läsa. Databasen har bara ett avtryck av den.
+- För att byta pinkod eller radera kontot måste man skriva pinkoden, även när man är inloggad. Annars kan den som lånar en olåst telefon ta över kontot. Byter man loggas alla andra enheter ut. Bytet räknar ut två avtryck i samma anrop.
+- Ett raderat konto tas bort helt, med statistik och inloggningar. En match som pågår räknas bara för konton som finns kvar.
 - Vi sparar ingen e-post. Därför går en glömd pinkod inte att återställa.
 - Vem som helst kan låsa inloggningen till ett konto, som längst ett dygn i taget, genom att gissa fel, om hen kan användarnamnet. Därför visas användarnamnet aldrig för andra.
 - Det finns ingen gräns för hur många konton en person kan skapa.
@@ -122,6 +124,17 @@ En lista läses in första gången den behövs och ligger sedan kvar i serverns 
 - Servern skickar hela läget till alla vid varje ändring, utom vid en gissning, se [nästa beslut](#bara-den-nya-raden-skickas-när-någon-gissar). `viewFor` avgör vad en viss spelare får se. Lägg aldrig till något där som avslöjar ordet eller andras bokstäver.
 - Webbläsaren har ett hemligt id i sin lagring. Det är så servern känner igen den som kommer tillbaka. Andra spelare ser bara ett löpnummer.
 - QR-koden ritas av `uqr` (MIT), som ligger i `public/vendor/`. Därför skickas rumskoden inte till någon annan tjänst.
+
+## Demon har inget rum på servern
+
+**Beslut:** demon på `/demo` använder varken Durable Objects, WebSockets eller databasen. Hela låtsasrummet ligger i webbläsaren och skickas med till `POST /api/demo`, som räknar ut nästa läge med samma regler som ett riktigt rum. Svaret innehåller också allt som låtsasspelarna gör sedan, med tider.
+
+**Varför:** reglerna och skärmarna finns bara på ett ställe, så demon följer med när spelet ändras. Eftersom allt är bestämt i förväg räcker ett anrop när man själv gör något, så den tar lite av gratiskvoten.
+
+**Bra att veta**
+
+- `src/demo-state.ts` är låtsasspelarna och `src/demo.ts` anropet. `public/demo.js` ser ut som en WebSocket för `public/room.js`.
+- **Undantag från regeln om lösningsordet:** i demon finns ordet i webbläsaren. Ögat ska kunna visa det, och där finns ingen att fuska mot.
 
 ## Bara den nya raden skickas när någon gissar
 

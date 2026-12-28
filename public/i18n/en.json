@@ -82,6 +82,7 @@
       "countdown": "Next word in {time}"
     },
     "profile": {
+      "edit": "Edit profile",
       "title": "Your profile",
       "heading": "Profile",
       "name": "Name others see",
@@ -96,6 +97,7 @@
       "stay": "Keep editing"
     },
     "account": {
+      "edit": "Edit account",
       "create": "Create account",
       "logIn": "Log in",
       "logOut": "Log out",
@@ -109,17 +111,39 @@
       "pinHint": "Write it down, it can't be recovered.",
       "next": "Next",
       "back": "Back",
+      "changePin": "Change PIN",
+      "pinChanged": "Your PIN is changed",
+      "oldPin": "Current PIN",
+      "oldPinHint": "Enter the PIN you have now.",
+      "newPin": "New PIN",
+      "newPinHint": "Choose a new PIN. Write it down, it can't be recovered.",
+      "delete": "Delete account",
+      "deleteHint": "Enter your PIN to delete the account.",
+      "deleteTitle": "Delete your account?",
+      "deleteText": "Your profile and all your stats will be gone. This can't be undone.",
+      "keep": "Keep account",
+      "deleted": "Your account is deleted",
+      "triesLeft": "Attempts left: {n}",
       "error": {
         "bad_username": "The username needs 3–16 characters: a–z and digits",
         "bad_name": "Enter a name with at least two letters",
         "same_name": "Your name can't be the same as your username",
         "bad_pin": "The PIN needs 4 digits",
         "weak_pin": "Choose a code that is harder to guess",
+        "same_pin": "The new PIN is the same as the current one",
+        "wrong_pin": "Wrong PIN",
         "username_taken": "That username is taken",
         "bad_login": "Wrong username or PIN",
         "locked": "Too many attempts. Wait at least 15 minutes.",
         "logged_out": "You are no longer logged in"
       }
+    },
+    "demo": {
+      "askEnd": "End the demo?",
+      "end": "End demo",
+      "peek": "Show the word",
+      "skip": "Fast-forward",
+      "word": "The word is {word}"
     },
     "keyboard": {
       "close": "Close keyboard",
@@ -215,7 +239,7 @@
       "title": "Room {code}",
       "share": "Invite friends",
       "copyLink": "Copy the link",
-      "linkCopied": "Link copied",
+      "linkCopied": "Copied!",
       "qr": "QR code for the room",
       "you": "you",
       "admin": "admin",
@@ -249,8 +273,8 @@
       "round": "Round {n} of {max}",
       "solvedWait": "Solved! Waiting for the others.",
       "lostWait": "No guesses left. Waiting for the others.",
-      "late": "Game in progress, round {n} of {max}. You join from the next round.",
-      "lateLast": "Game in progress, last round. You join the next game.",
+      "late": "You join from the next round.",
+      "lateLast": "Last round. You join the next game.",
       "wonBy": "{name} won!",
       "youWon": "You won!",
       "draw": "It's a draw!",

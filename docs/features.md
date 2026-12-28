@@ -48,7 +48,7 @@ Språket står först i alla adresser, som i Sauna Master: `/sv/profile`, `/en/d
 - `/se` leder till `/sv`, och `/gb` och `/us` till `/en`, `/nb` och `/nn` till `/no` och `/mx` till `/es`. Språk vi inte har, till exempel `/fi`, leder till `/en`.
 - Byter man språk laddas startsidan om, så att en ikon på hemskärmen får det nya språket.
 - Lägger man spelet på hemskärmen får det beskrivning på språket som gäller och startar på det, till exempel `/fr`. Har man valt ett annat språk går det före, som för länkar. Texten är samma som vid delning.
-- Delar man en länk är texten i förhandsvisningen på adressens språk, och på engelska om språk saknas. Texten är densamma för alla sidor och finns under `share` i språkfilerna.
+- Delar man en länk är texten i förhandsvisningen på adressens språk, och på engelska om språk saknas. Texten är densamma för alla sidor och finns under `share` i språkfilerna. Bilden är också på adressens språk, `public/og/<språk>.png`, och görs av `tools/og-image.html`. Ett nytt språk behöver en egen bild.
 - Rummets länk och QR-kod har språket som den som delar använder.
 
 **Nytt språk:** lägg till det i `public/site.js`, `src/languages.ts`, `src/words.ts`, `src/pages.ts` och språklådan i `public/index.html`. Det behöver också en textfil i `public/i18n/`, en flagga i `public/flags/` (ritad i 4:3, se [design.md](design.md#flaggor)), en färg till den runda flaggans kant (`data-flag` i `public/style.css`), två ordlistor i `src/words/`, med källan i `src/words/LICENSES.md`, och en skärmdump till Om i `public/screens/`.

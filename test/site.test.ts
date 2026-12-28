@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { test } from "node:test";
 import { codeFrom, isName, isPage, langFrom, LANGS, LOCALES, nameChars, splitPath, VIEWS, withLang } from "../public/site.js";
 
@@ -41,6 +42,10 @@ test("ingen vy kan förväxlas med ett språk eller en rumskod", () => {
 
 test("alla språk har en og:locale", () => {
   assert.deepEqual(Object.keys(LOCALES).sort(), [...LANGS].sort());
+});
+
+test("alla språk har en delningsbild", () => {
+  for (const lang of LANGS) assert.ok(existsSync(new URL(`../public/og/${lang}.png`, import.meta.url)), lang);
 });
 
 test("tecken i namn", () => {

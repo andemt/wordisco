@@ -1,0 +1,36 @@
+<!doctype html>
+<!-- Delningsbilden, 1200 × 630, en per språk: public/og/<språk>.png. Hör inte till spelet och publiceras inte.
+     Starta python3 -m http.server i projektets rot, öppna /tools/og-image.html?lang=sv och spara sidan
+     som bild i 1200 × 630. Texten är start.friends i språkfilen. -->
+<meta charset="utf-8">
+<link rel="stylesheet" href="/public/style.css">
+<style>
+  @font-face { font-family: Shrikhand; src: url(/public/fonts/shrikhand.woff2); }
+  @font-face { font-family: "Familjen Grotesk"; src: url(/public/fonts/familjen-grotesk.woff2); font-weight: 400 700; }
+  body { position: relative; display: block; width: 1200px; max-width: none; height: 630px; min-height: 0; margin: 0; padding: 0; overflow: hidden; text-align: center; }
+  #top { position: absolute; inset: 0 0 auto; height: 400px; background: var(--top); }
+  #top::after { content: ""; position: absolute; top: calc(100% - 1px); left: 0; right: 0; height: 19px; background: var(--top);
+    -webkit-mask: var(--bars) repeat-x 50% -18px / 1600px 36px; mask: var(--bars) repeat-x 50% -18px / 1600px 36px; }
+  h1 { position: absolute; top: 46px; left: -8px; width: 1200px; margin: 0; font-size: 218px; line-height: 1.1; }
+  p { position: absolute; top: 300px; width: 100%; margin: 0; font-size: 50px; font-weight: 700; line-height: 1.2; }
+  #floor { position: absolute; top: 455px; left: 0; right: 0; display: flex; justify-content: center; gap: 22px; --size: 128px; }
+  #floor > * { flex: none; width: 128px; height: 128px; }
+  .tile { border-radius: 16px; font-size: 84px; }
+  .tile.y { border-radius: 50%; }
+</style>
+<div id="top"></div>
+<h1>Wordisco</h1>
+<p></p>
+<div id="floor"></div>
+<script type="module">
+  import { avatar } from "/public/avatars.js";
+  const lang = new URLSearchParams(location.search).get("lang") ?? "sv";
+  const texts = await (await fetch(`/public/i18n/${lang}.json`)).json();
+  document.querySelector("p").textContent = texts.ui.start.friends;
+  const tile = (letter, kind) => Object.assign(document.createElement("span"), { className: `tile ${kind}`, textContent: letter });
+  document.querySelector("#floor").append(
+    avatar({ avatar: "unicorn", color: "sky" }), tile("W", "g"), avatar({ avatar: "dinosaur", color: "pink" }), tile("O", "y"),
+    avatar({ avatar: "penguin", color: "cream" }), tile("W", "g"), avatar({ avatar: "ghost", color: "violet" }));
+  await document.fonts.ready;
+  document.body.dataset.ready = "";
+</script>

@@ -139,7 +139,7 @@ const figures = {
     dot(32, 44, 1.9, 1.3, "#8a5230") + line("M27 49q5 4 10 0", 2.4),
 };
 
-const colors = { pink: "#ff6f91", amber: "#ffb627", green: "#3ddc97", sky: "#6fd6ff", violet: "#a77bff", cream: "#fff1e0" };
+const colors = { pink: "#ff6f91", orange: "#ff8a3d", amber: "#ffb627", lime: "#c8f04b", green: "#3ddc97", sky: "#6fd6ff", violet: "#a77bff", cream: "#fff1e0" };
 
 /** Erbjuds bara den som är inloggad */
 export const ACCOUNT_AVATARS = ["viking", "alien", "heart", "speed110", "bigfoot", "panda", "ninja", "glasses"];

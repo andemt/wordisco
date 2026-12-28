@@ -16,6 +16,15 @@
       "solved": "Klart på {n}",
       "missed": "Ikke klart"
     },
+    "about": {
+      "madeBy": "Laget av",
+      "shot": "Skjermbilde: et ord gjettes i Disco, med brettene til tre venner øverst",
+      "players": "Opptil {max} spillere samtidig",
+      "playersText": "Lag et rom og inviter med en lenke eller QR-kode. Opptil {few} konkurrerer mot hverandre, eller {max} når verten bare ser på. Perfekt for fest, klasserom og konferanse.",
+      "headStartText": "Ulik erfaring? Gi barn og nybegynnere noen bokstaver fra start, så blir det jevnere.",
+      "langs": "{n} språk",
+      "langsText": "Spill på samme språk alle sammen, eller la hver og en velge sitt."
+    },
     "mode": {
       "daily": "Dagens ord",
       "random": "Tilfeldig ord"
@@ -135,7 +144,9 @@
     },
     "color": {
       "pink": "Rosa",
+      "orange": "Oransje",
       "amber": "Gul",
+      "lime": "Limegrønn",
       "green": "Grønn",
       "sky": "Blå",
       "violet": "Lilla",

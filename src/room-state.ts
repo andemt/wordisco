@@ -21,7 +21,7 @@ export const ACCOUNT_AVATARS = ["viking", "alien", "heart", "speed110", "bigfoot
 /** Figuren om man får ha den, annars undefined */
 export const pickAvatar = (value: unknown, loggedIn: boolean) =>
   (loggedIn ? [...AVATARS, ...ACCOUNT_AVATARS] : AVATARS).find((a) => a === value);
-export const COLORS = ["pink", "amber", "green", "sky", "violet", "cream"];
+export const COLORS = ["pink", "orange", "amber", "lime", "green", "sky", "violet", "cream"];
 const LENGTH = 5;
 const MAX_GUESSES = 6;
 const COUNTDOWN = 3_000;

@@ -16,6 +16,15 @@
       "solved": "Resuelta en {n}",
       "missed": "Sin resolver"
     },
+    "about": {
+      "madeBy": "Creado por",
+      "shot": "Captura de pantalla: adivinando una palabra en Disco, con los tableros de tres amigos arriba",
+      "players": "Hasta {max} jugadores a la vez",
+      "playersText": "Crea una sala e invita con un enlace o un código QR. Compiten hasta {few}, o {max} cuando el anfitrión solo mira. Perfecto para fiestas, clases y conferencias.",
+      "headStartText": "¿Niveles distintos? Da algunas letras desde el principio a niños y principiantes para igualar la partida.",
+      "langs": "{n} idiomas",
+      "langsText": "Jugad todos en el mismo idioma o dejad que cada uno elija el suyo."
+    },
     "mode": {
       "daily": "Palabra del día",
       "random": "Palabra al azar"
@@ -135,7 +144,9 @@
     },
     "color": {
       "pink": "Rosa",
+      "orange": "Naranja",
       "amber": "Amarillo",
+      "lime": "Lima",
       "green": "Verde",
       "sky": "Azul",
       "violet": "Morado",

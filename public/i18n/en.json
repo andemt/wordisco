@@ -16,6 +16,15 @@
       "solved": "Solved in {n}",
       "missed": "Not solved"
     },
+    "about": {
+      "madeBy": "Made by",
+      "shot": "Screenshot: guessing a word in Disco, with three friends’ boards at the top",
+      "players": "Up to {max} players at once",
+      "playersText": "Create a room and invite people with a link or QR code. Up to {few} can compete, or {max} when the host just watches. Perfect for parties, classrooms and conferences.",
+      "headStartText": "Different skill levels? Give kids and beginners a few letters from the start to even things out.",
+      "langs": "{n} languages",
+      "langsText": "Play in the same language, or let everyone pick their own."
+    },
     "mode": {
       "daily": "Daily word",
       "random": "Random word"
@@ -135,7 +144,9 @@
     },
     "color": {
       "pink": "Pink",
+      "orange": "Orange",
       "amber": "Yellow",
+      "lime": "Lime",
       "green": "Green",
       "sky": "Blue",
       "violet": "Purple",

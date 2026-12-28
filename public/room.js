@@ -185,7 +185,8 @@ const inLobby = (state) => state.phase === "lobby" || (state.phase === "playing"
 export const canStepBack = () => !!view && inLobby(view) && (history.state?.depth ?? 0) > 0;
 
 export function goTo(next) {
-  if (next === step()) return;
+  // Historiken kan redan stå på steget fast lobbyn visas, till exempel om man laddade om sidan medan man bytte namn
+  if (next === step()) return onStep();
   if (history.state?.from === next) return history.back();
   const { fromStart, depth = 0 } = history.state ?? {};
   history.pushState({ fromStart, depth: depth + 1, step: next, from: step() }, "", location.href);
@@ -335,8 +336,8 @@ function showNameForm() {
   nameKeys.hide();
   picker.reset();
   screen("name-form");
-  // Har man redan ett namn väntar tangentbordet på pekskärm, för det knuffar ner figurerna
-  if (!$("name").value || matchMedia("(pointer: fine)").matches) nameKeys.focus($("name"));
+  // Namnfältet får bara fokus om det är tomt. Samma regel som i profilen, se profile.js.
+  if (!$("name").value) nameKeys.focus($("name"));
 }
 
 /** Inställningarna från förra gången. Servern kontrollerar dem när rummet skapas. */
@@ -575,8 +576,8 @@ async function drawQr() {
 /** Så många gula och gröna får det bli tillsammans, samma som i src/room-state.ts */
 const HELP_MAX = 4;
 /** Så många får spela när värden tittar, samma som i src/room-state.ts */
-const MAX_AUDIENCE = 50;
-const MAX_PLAYERS = 10;
+export const MAX_AUDIENCE = 50;
+export const MAX_PLAYERS = 10;
 /** Samma former som på brädet: gul cirkel och grön fyrkant */
 const chip = (mark) => el("i", { className: `chip ${mark}` });
 

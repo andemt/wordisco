@@ -26,7 +26,7 @@ Versionsindelningen är ett förslag.
 - **Disco** är spel med andra: knapparna **Skapa** och **Gå med** ligger bredvid varandra. Gå med öppnar en låda där man skriver rumskoden, på samma sätt som språkväljaren. På pekskärm skrivs koden med spelets eget tangentbord, alltid engelskt och med siffror. I, L och O är avstängda eftersom de aldrig finns i en kod. Knappen **Gå in** ligger i en sidfot som är kvar längst ner, med ett hus till vänster som stänger lådan. Finns inte rummet står det i lådan, så att man kan rätta koden direkt.
 - **Solo** är spel för en: **Dagens ord** och **Slumpa**. På liggande mobil ligger de bredvid varandra.
 - På liggande mobil är toppen och innehållet bredare än på andra skärmar. Varje spelläge är en rad, med rubrik och beskrivning till vänster om knapparna.
-- Längst ner ligger en sidfot som är kvar när man scrollar, med knappen **Om** till höger. Den öppnar en låda med spelets korta beskrivning, samma text som vid delning. På liggande mobil är sidfoten bara ett rundat hörn runt knappen, längst ner till höger på skärmen, med staplar både längs överkanten och vänsterkanten.
+- Längst ner ligger en sidfot som är kvar när man scrollar, med knappen **Om** till höger. Den öppnar en låda med spelets korta beskrivning (samma text som vid delning), en skärmdump, och det vi vill lyfta fram: upp till 50 spelare, försprång och språken. Under skärmdumpen står ”Skapat av emperium.se”, med länk. På mobil, både stående och liggande, står bara ”emperium.se”. På liggande mobil är Om en egen vy. På liggande mobil är sidfoten bara ett rundat hörn runt knappen, längst ner till höger på skärmen, med staplar både längs överkanten och vänsterkanten.
 
 ## Adresser
 
@@ -51,7 +51,9 @@ Språket står först i alla adresser, som i Sauna Master: `/sv/profile`, `/en/d
 - Delar man en länk är texten i förhandsvisningen på adressens språk, och på engelska om språk saknas. Texten är densamma för alla sidor och finns under `share` i språkfilerna.
 - Rummets länk och QR-kod har språket som den som delar använder.
 
-**Nytt språk:** lägg till det i `public/site.js`, `src/languages.ts`, `src/words.ts`, `src/pages.ts` och språklådan i `public/index.html`. Det behöver också en textfil i `public/i18n/`, en flagga i `public/flags/` (ritad i 4:3, se [design.md](design.md#flaggor)), en färg till den runda flaggans kant (`data-flag` i `public/style.css`) och två ordlistor i `src/words/`, med källan i `src/words/LICENSES.md`.
+**Nytt språk:** lägg till det i `public/site.js`, `src/languages.ts`, `src/words.ts`, `src/pages.ts` och språklådan i `public/index.html`. Det behöver också en textfil i `public/i18n/`, en flagga i `public/flags/` (ritad i 4:3, se [design.md](design.md#flaggor)), en färg till den runda flaggans kant (`data-flag` i `public/style.css`), två ordlistor i `src/words/`, med källan i `src/words/LICENSES.md`, och en skärmdump till Om i `public/screens/`.
+
+**Skärmdumparna i Om:** en per språk, i `public/screens/<språk>.webp`. De är tagna i en runda i Disco med låtsasspelare, på en stående mobil på 360 × 640 px i dubbel upplösning. Ta om dem när spelet ser annorlunda ut.
 
 **Ny vy:** lägg till den i `public/site.js`, som både webbläsaren och servern läser. Den behöver också visas i `show` i `public/app.js`. `pnpm test` säger till om en vy kan förväxlas med ett språk eller en rumskod.
 
@@ -70,16 +72,17 @@ Språket står först i alla adresser, som i Sauna Master: `/sv/profile`, `/en/d
 - När man är inloggad står användarnamnet, med en ikon framför, till höger i profilens rubrik. Det tar högst 40 % av bredden och kortas annars av med tre punkter.
 - Logga in och Skapa konto har samma sidfot, som ligger kvar längst ner: en pil för Tillbaka till vänster, och knappen som går vidare.
 - När man har skapat ett konto kommer man till startsidan. När man har loggat in kommer man till profilen.
-- På mobil står P, I och N i pinkodens tre första rutor i Logga in, tills man skriver. På dator står etiketten ovanför.
+- På mobil står P, I och N i pinkodens tre första rutor, i både Logga in och Skapa konto, tills man skriver. På dator står etiketten ovanför. Beskrivningen i Skapa konto står ovanför rutorna, och på liggande mobil under dem med mindre text.
 - I Skapa konto är autofyll avstängt i alla fält. I Logga in får webbläsaren och lösenordshanterare fylla i.
 - Man är inloggad i ett år. Logga ut är knappen med en dörr, till vänster om Spara i profilens sidfot. När man loggar ut nollställs profilen i webbläsaren, så att nästa person kan börja om. En inforuta under profilknappen säger att man är utloggad och försvinner efter 4 sekunder.
 - På mobil är Skapa konto tre steg: användarnamn, publikt namn och pinkod. Rubriken visar vilket steg man är på, till exempel 1/3. I liggande läge står det i fältet till höger, ovanför knapparna. Tillbaka, både pilen och webbläsarens knapp, går ett steg i taget, och det man har skrivit är kvar. Är användarnamnet upptaget märks det först när man skapar kontot, och då kommer man tillbaka till det steget. Laddar man om sidan börjar man om. På dator syns alla fält samtidigt.
 - På pekskärm, och i fönster smalare än 600 px, skriver man med spelets eget tangentbord, på samma sätt som rumskoden. Ett vanligt tangentbord fungerar också. Koden finns i `public/fields.js`.
 - På liggande mobil är Logga in två steg på samma sätt: användarnamn och pinkod. I stående läge visas båda fälten samtidigt.
+- Test: i pinkodens steg på liggande mobil, i både Skapa konto och Logga in, ligger sifferknapparna till vänster och rutorna till höger.
 - Test: i profilen, namnsidan i Disco, Skapa konto, Logga in och Gå med på liggande mobil är tangentbordet delat, med en halva på var sida om namnfältet och mellanslag under det. I Gå med står rutorna för rumskoden under varandra mellan halvorna. Den gula tangenten som stänger tangentbordet ligger längst ner till höger. I stående läge ligger den till höger om mellanslag. Bara profilen och namnfältet i rummen har en sådan tangent.
 - På liggande mobil har inställningarna, försprånget och lobbyn samma fält till höger som profilen, i stället för topp och sidfot. Huset ligger överst, dela-knappen under det och resten av knapparna längst ner. Rumskoden syns inte där, utan i dialogen som dela-knappen öppnar.
 - På liggande mobil är profilen, Skapa konto, Logga in och Gå med en egen sida i stället för en låda, med ett fält till höger i stället för topp och sidfot: ett hus överst, som går till startsidan, och knapparna längst ner. Det är samma `dialog` i koden, och bara `public/style.css` skiljer dem åt.
-- I profilen och där man skriver sitt namn i Disco står man direkt i namnfältet, med tangentbordet öppet, om man saknar namn. Har man redan ett namn öppnas tangentbordet först när man trycker i fältet, så att figurerna syns. På mobil står frågan inne i det tomma fältet.
+- I profilen och där man skriver sitt namn i Disco står man direkt i namnfältet, med tangentbordet öppet, om man saknar namn. Har man redan ett namn får fältet inget fokus, varken på dator eller mobil. Tangentbordet öppnas först när man trycker i fältet, så att figurerna syns. På mobil står frågan inne i det tomma fältet.
 - **Förslag:** byta pinkod, radera konto och återställa en glömd pinkod. Inget av det går i dag.
 
 ### Statistik
@@ -95,7 +98,7 @@ Språket står först i alla adresser, som i Sauna Master: `/sv/profile`, `/en/d
 - Inget ord upprepas för samma spelare och språk förrän alla lösningsord har varit med.
 - Orden kommer ur samma lista som dagens ord, så ett slumpat ord kan också dyka upp som dagens.
 - Har egen statistik, skild från dagens ord.
-- **Hjälp:** ett frågetecken till höger om huset (på liggande mobil i [menyn](design.md#liggande-mobil), som Börja ny) öppnar en låda där man kan be om en gul bokstav, högst tre per ord. Lådan stängs med ett kryss till vänster om knappen. Man får en bokstav som finns i ordet och som man inte redan har hittat. Den blir gul på tangentbordet, som i [Försprång](#försprång), och är kvar om man laddar om sidan. Ordet räknas som vanligt i statistiken. Dagens ord har ingen hjälp, eftersom det är lika för alla.
+- **Hjälp:** ett frågetecken till höger om huset (på mobil i [menyn](design.md#skärmar), som Börja ny) öppnar en låda där man kan be om en gul bokstav, högst tre per ord. Lådan stängs med ett kryss till vänster om knappen. Man får en bokstav som finns i ordet och som man inte redan har hittat. Den blir gul på tangentbordet, som i [Försprång](#försprång), och är kvar om man laddar om sidan. Ordet räknas som vanligt i statistiken. Dagens ord har ingen hjälp, eftersom det är lika för alla.
 - Laddar man om sidan när ordet är klart ser man resultatet igen. Ett nytt ord börjar med play-knappen till höger om huset, eller när man öppnar Slumpa från startsidan.
 - **Börja ny:** en knapp med en snurrad pil byter till ett nytt ord mitt i spelet. Den frågar först, för man kan inte komma tillbaka till ordet. Ordet räknas inte i statistiken och bryter inte raden. Knappen är inaktiv tills man har gissat en gång, och borta när ordet är klart. Då finns play-knappen där i stället.
 
@@ -156,7 +159,7 @@ För konferenser och klassrum: värden startar spelet från scenen och låter g�
 
 ### Figur och färg
 
-- Där man skriver sitt namn väljer man också figur: skelett, spöke, enhörning, hund, pingvin, bil, gurka eller dinosaurie. Bakgrunden har sex färger.
+- Där man skriver sitt namn väljer man också figur: skelett, spöke, enhörning, hund, pingvin, bil, gurka eller dinosaurie. Bakgrunden har åtta färger: rosa, orange, gul, limegrön, grön, blå, lila och vit. Figurerna och färgerna ligger fyra per rad på stående mobil och åtta per rad på liggande mobil och dator.
 - Den som är inloggad kan också välja viking, utomjording, hjärta, den svenska hastighetsskylten med 110, Bigfoot, panda, ninja eller en person med stora glasögon. De syns i väljaren både i profilen och i lobbyn, och alla i rummet ser dem. Servern godtar dem bara med konto. Loggas man ut slumpas en av de vanliga figurerna.
 - Man kan ändra sig i lobbyn genom att trycka på sin egen rad, som har en ram runt. Det är samma namn och figur som i [profilen](#profil-och-konto).
 - Figuren syns i lobbyn, vid motståndarnas bräden och i resultatet. Flera kan ha samma.

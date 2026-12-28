@@ -16,6 +16,15 @@
       "solved": "Trouvé en {n}",
       "missed": "Pas trouvé"
     },
+    "about": {
+      "madeBy": "Créé par",
+      "shot": "Capture d’écran : un mot à deviner en mode Disco, avec les grilles de trois amis en haut",
+      "players": "Jusqu’à {max} joueurs à la fois",
+      "playersText": "Crée un salon et invite tes amis avec un lien ou un QR code. Jusqu’à {few} joueurs s’affrontent, ou {max} quand l’hôte se contente de regarder. Parfait pour une fête, une classe ou une conférence.",
+      "headStartText": "Des niveaux différents ? Donne quelques lettres dès le début aux enfants et aux débutants pour équilibrer la partie.",
+      "langs": "{n} langues",
+      "langsText": "Jouez tous dans la même langue, ou laissez chacun choisir la sienne."
+    },
     "mode": {
       "daily": "Mot du jour",
       "random": "Mot au hasard"
@@ -135,7 +144,9 @@
     },
     "color": {
       "pink": "Rose",
+      "orange": "Orange",
       "amber": "Jaune",
+      "lime": "Vert citron",
       "green": "Vert",
       "sky": "Bleu",
       "violet": "Violet",

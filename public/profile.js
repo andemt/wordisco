@@ -236,8 +236,8 @@ function showProfile() {
   picker.reset();
   drawAccount();
   startTip();
-  // Har man redan ett namn väntar tangentbordet på pekskärm, för det knuffar ner figurerna. Samma regel som i Disco, se room.js.
-  if (!$("profile-name").value || matchMedia("(pointer: fine)").matches) profileKeys.focus($("profile-name"));
+  // Namnfältet får bara fokus om det är tomt. Samma regel som i Disco, se room.js.
+  if (!$("profile-name").value) profileKeys.focus($("profile-name"));
   else $("profile-title").focus();
   drawer.scrollTop = 0;
 }

@@ -251,7 +251,7 @@ function restart() {
   load();
 }
 
-/** Menyn i Slumpa på liggande mobil, se body.menu i style.css. När ordet är klart ligger huset och play-knappen framme i stället. */
+/** Menyn i Slumpa på mobil, se .menu i style.css. När ordet är klart ligger huset och play-knappen framme i stället. */
 function drawMenu(inMenu) {
   closeMenu();
   document.body.classList.toggle("menu", inMenu);
@@ -328,6 +328,12 @@ function openLanguages() {
 
 function openAbout() {
   $("about-text").textContent = description();
+  $("about-shot").src = `/screens/${lang}.webp`;
+  $("about-shot").alt = t("about.shot");
+  $("about-players").textContent = t("about.players", { max: room.MAX_AUDIENCE });
+  $("about-players-text").textContent = t("about.playersText", { few: room.MAX_PLAYERS, max: room.MAX_AUDIENCE });
+  $("about-langs").textContent = t("about.langs", { n: LANGS.length });
+  $("about-flags").replaceChildren(...LANGS.map((it) => Object.assign(flag(it), { alt: langName(it), title: langName(it) })));
   if (!$("about-drawer").open) $("about-drawer").showModal();
 }
 
@@ -341,7 +347,7 @@ function openJoin() {
 
 $("lang").addEventListener("click", () => go("/language"));
 $("about").addEventListener("click", () => go("/about"));
-$("about-close").addEventListener("click", () => $("about-drawer").close());
+for (const id of ["about-home", "about-close"]) $(id).addEventListener("click", () => $("about-drawer").close());
 $("drawer").addEventListener("click", (e) => {
   const choice = e.target.closest("[data-lang]");
   if (choice) chooseLang(choice.dataset.lang);
@@ -370,7 +376,7 @@ const footers = [...document.querySelectorAll(".step-buttons, .drawer-footer, #k
   .filter((footer) => !footer.parentElement.closest(".drawer-footer, dialog:not(.drawer)"));
 // På liggande mobil finns ingen sidfot. Där tonar innehållet i stället ut uppe och nere när det finns mer åt det hållet,
 // se .edges i style.css. Lobbyn, inställningarna och resultatet scrollar med sidan, de andra scrollar själva.
-const pages = ["profile-drawer", "join-drawer", "name-form", "lobby", "standings"].map((id) => {
+const pages = ["profile-drawer", "join-drawer", "about-drawer", "name-form", "lobby", "standings"].map((id) => {
   const edges = Object.assign(document.createElement("div"), { className: "edges" });
   edges.setAttribute("aria-hidden", "true");
   $(id).append(edges);

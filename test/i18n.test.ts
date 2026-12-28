@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { LANGS } from "../public/site.js";
 import { languages } from "../src/languages.ts";
@@ -29,6 +29,10 @@ test("språkfilerna har samma nycklar och samma {värden}", () => {
 
 test("alla språk har en text för delning", () => {
   for (const lang of LANGS) assert.ok(JSON.parse(read(`i18n/${lang}.json`)).share.description, lang);
+});
+
+test("alla språk har en skärmdump till Om", () => {
+  for (const lang of LANGS) assert.ok(existsSync(new URL(`../public/screens/${lang}.webp`, import.meta.url)), lang);
 });
 
 test("alla texter som används finns", () => {

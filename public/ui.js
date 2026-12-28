@@ -114,15 +114,18 @@ export const keyButton = (key, text = key, wide = false) => {
 
 export function drawKeyboard(keyboard) {
   const last = keyboard.length - 1;
-  // För liggande mobil, där tangentbordet delas, på samma sätt som i fields.js: --half är tangenterna i den längsta halvan
-  // och --lead hur många färre radens vänstra halva har. Sudda är en tangent bred och Gissa två.
+  // För liggande mobil, där tangentbordet delas: --lefts och --rights är tangenterna i den längsta raden på var sida,
+  // och --lead hur många färre radens vänstra halva har. De ligger på #game, för brädet och motståndarna räknar också med dem.
   const lefts = keyboard.map((letters) => Math.ceil(letters.length / 2));
-  const rights = keyboard.map((letters, r) => letters.length - lefts[r] + (r === last ? 3 : 0));
-  const half = Math.max(...lefts, ...rights);
-  $("keyboard").style.setProperty("--half", half);
+  const right = Math.max(...keyboard.slice(0, last).map((letters, r) => letters.length - lefts[r]));
+  // Sista raden delas så att Sudda (en tangent bred) och Gissa (två) inte sticker ut utanför raderna ovanför
+  lefts[last] = keyboard[last].length - (right - 3);
+  const left = Math.max(...lefts);
+  $("game").style.setProperty("--lefts", left);
+  $("game").style.setProperty("--rights", right);
   $("keyboard").replaceChildren(...keyboard.map((letters, r) => {
     const row = el("div", { className: "keys" });
-    row.style.setProperty("--lead", half - lefts[r]);
+    row.style.setProperty("--lead", left - lefts[r]);
     row.append(...[...letters].map((letter) => keyButton(letter)));
     row.children[lefts[r]].dataset.split = "";   // första tangenten i högra halvan. Inte en klass, för colorKeys skriver över dem.
     if (r === last) {

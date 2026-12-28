@@ -31,6 +31,8 @@ export async function handlePage(request: Request, env: Env, url: URL): Promise<
     ...others.map((other) => `<meta property="og:locale:alternate" content="${LOCALES[other]}">`),
   ].join("");
   const html = new HTMLRewriter()
+    // Kommentarerna i index.html är till för oss och ska inte skickas till spelarna.
+    .onDocument({ comments(comment) { comment.remove(); } })
     .on("html", set("lang", lang))
     .on('meta[name="description"], meta[property="og:description"]', set("content", share[lang].description))
     .on('meta[property="og:locale"]', set("content", LOCALES[lang]))

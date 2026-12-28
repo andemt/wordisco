@@ -16,6 +16,15 @@
       "solved": "Klarat på {n}",
       "missed": "Inte klarat"
     },
+    "about": {
+      "madeBy": "Skapat av",
+      "shot": "Skärmdump: ett ord gissas i Disco, med tre kompisars bräden överst",
+      "players": "Upp till {max} spelare samtidigt",
+      "playersText": "Skapa ett rum och bjud in med en länk eller QR-kod. Upp till {few} tävlar mot varandra, eller {max} när värden bara tittar. Perfekt för fest, klassrum och konferens.",
+      "headStartText": "Olika vana? Ge barn och nybörjare några bokstäver från start, så blir det jämnare.",
+      "langs": "{n} språk",
+      "langsText": "Spela på samma språk allihop, eller låt var och en välja sitt."
+    },
     "mode": {
       "daily": "Dagens ord",
       "random": "Slumpa"
@@ -135,7 +144,9 @@
     },
     "color": {
       "pink": "Rosa",
+      "orange": "Orange",
       "amber": "Gul",
+      "lime": "Limegrön",
       "green": "Grön",
       "sky": "Blå",
       "violet": "Lila",

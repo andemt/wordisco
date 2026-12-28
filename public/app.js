@@ -77,6 +77,7 @@ function show(event) {
   const wanted = DRAWERS[path];
   document.querySelectorAll(".drawer").forEach((drawer) => drawer.id !== wanted?.id && drawer.close());
   room.exit();
+  $("share-dialog").close();   // den kan ligga ovanpå Om när man backar
   $("start").hidden = !!mode;
   $("game").hidden = !mode;
   document.body.classList.toggle("daily", mode === "daily"); // huset ligger till höger på liggande mobil, se style.css
@@ -347,6 +348,8 @@ function openJoin() {
 
 $("lang").addEventListener("click", () => go("/language"));
 $("about").addEventListener("click", () => go("/about"));
+$("about-share").addEventListener("click", () =>
+  room.openShare({ path: withLang(lang, "/"), title: t("about.share"), qrLabel: t("about.qr") }));
 for (const id of ["about-home", "about-close"]) $(id).addEventListener("click", () => $("about-drawer").close());
 $("drawer").addEventListener("click", (e) => {
   const choice = e.target.closest("[data-lang]");

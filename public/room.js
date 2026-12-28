@@ -461,8 +461,6 @@ function buildLobby() {
   if (code) {
     $("room-code").replaceChildren(...[...code].map((letter) => el("span", { textContent: letter })));
     $("room-code").setAttribute("aria-label", t("room.title", { code }));
-    $("share-code").textContent = code;
-    drawQr();
   }
 
   const setting = (name, label, options) => {
@@ -562,15 +560,28 @@ function setSetting(name, value) {
 }
 
 let origin = location.origin;
-const roomLink = () => origin + withLang(startLang, `/${code}`);
+let sharePath = "/";
+const shareLink = () => origin + sharePath;
 
 /** På localhost skulle länken leda mobilen till sig själv. Då används datorns adress på wifi. */
-async function drawQr() {
+async function findOrigin() {
   if (["localhost", "127.0.0.1"].includes(location.hostname) && origin === location.origin) {
     const { address } = await api("/api/lan").catch(() => ({}));
     if (address) origin = `http://${address}:${location.port}`;
   }
-  $("qr").innerHTML = renderSVG(roomLink(), { border: 2, whiteColor: "#fff1e0", blackColor: "#1f0b3d" });
+}
+
+/** Dialogen med QR-kod och länk, för rummet i lobbyn och för hela spelet i Om. Utan `roomCode` visas adressen i stället för koden. */
+export async function openShare({ path, title, qrLabel, roomCode }) {
+  await findOrigin();
+  sharePath = path;
+  $("share-title").textContent = title;
+  $("qr").setAttribute("aria-label", qrLabel);
+  $("qr").innerHTML = renderSVG(shareLink(), { border: 2, whiteColor: "#fff1e0", blackColor: "#1f0b3d" });
+  $("share-code").textContent = roomCode ?? new URL(origin).host;
+  $("share-code").classList.toggle("address", !roomCode);
+  $("copy-link").textContent = t("room.copyLink");
+  if (!$("share-dialog").open) $("share-dialog").showModal();
 }
 
 /** Så många gula och gröna får det bli tillsammans, samma som i src/room-state.ts */
@@ -782,14 +793,12 @@ $("head-start-tip").querySelector("button").addEventListener("click", () => {
 $("head-start-settings").addEventListener("click", () => goTo("settings"));
 $("edit-settings").addEventListener("click", () => goTo("settings"));
 $("start-match").addEventListener("click", () => send({ type: "start" }));
-$("share-room").addEventListener("click", () => {
-  $("copy-link").textContent = t("room.copyLink");
-  $("share-dialog").showModal();
-});
+$("share-room").addEventListener("click", () =>
+  openShare({ path: withLang(startLang, `/${code}`), title: t("room.share"), qrLabel: t("room.qr"), roomCode: code }));
 $("copy-link").addEventListener("click", async () => {
   // Svaret visas på knappen, eftersom meddelanden hamnar bakom dialogen
   try {
-    await copy(roomLink());
+    await copy(shareLink());
     $("copy-link").textContent = t("room.linkCopied");
   } catch { $("copy-link").textContent = t("message.shareFail"); }
 });

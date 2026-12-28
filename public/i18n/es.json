@@ -17,6 +17,8 @@
       "missed": "Sin resolver"
     },
     "about": {
+      "share": "Compartir el juego",
+      "qr": "Código QR del juego",
       "madeBy": "Creado por",
       "shot": "Captura de pantalla: adivinando una palabra en Disco, con los tableros de tres amigos arriba",
       "players": "Hasta {max} jugadores a la vez",

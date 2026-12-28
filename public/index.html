@@ -371,6 +371,9 @@
       </ul>
     </div>
     <div class="step-buttons drawer-footer">
+      <button type="button" id="about-share" class="secondary icon" aria-haspopup="dialog" data-i18n-aria="about.share">
+        <svg width="26" height="26" aria-hidden="true"><use href="#i-share"/></svg>
+      </button>
       <button type="button" id="about-close" class="primary" data-i18n="room.close"></button>
     </div>
   </dialog>
@@ -536,9 +539,9 @@
   </dialog>
 
   <dialog id="share-dialog" class="panel" aria-labelledby="share-title">
-    <h2 id="share-title" data-i18n="room.share"></h2>
+    <h2 id="share-title"></h2>
     <div id="share-body">
-      <div id="qr" role="img" data-i18n-aria="room.qr"></div>
+      <div id="qr" role="img"></div>
       <p id="share-code"></p>
       <div class="step-buttons">
         <button type="button" id="share-close" class="secondary icon" data-i18n-aria="room.close">

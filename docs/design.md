@@ -73,7 +73,7 @@ Alla ikoner ritas på ett ställe: i listan överst i `<body>` i `public/index.h
 | `save` | Lila diskett med etikett | Spara |
 | `close` | Kryss | Stänger en dialog |
 | `close-small` | Fetare kryss | Stänger en bubbla |
-| `share` | Pil upp ur en låda | Dela rummet |
+| `share` | Pil upp ur en låda | Dela rummet, och spelet i Om |
 | `user` | Person | Användarnamnet i profilen |
 | `sign-up` | Person med plus | Skapa rum, och Skapa konto i mörka knappar |
 | `sign-up-color` | Samma linjer som `sign-up`, med gräddvitt huvud och gräddvit kropp | Skapa konto, i fyllda knappar. Står före texten, på mobil på sista steget. På liggande mobil syns bara ikonen |
@@ -132,7 +132,7 @@ På dator och stående mobil ligger spelets tangentbord i en sidfot med staplar,
 Höjden är det som är ont om, så använd bredden.
 
 - **Högerfält i stället för sidhuvud och sidfot.** Huset (eller Tillbaka) ligger överst och resten av knapparna längst ner, med den viktigaste nederst.
-- **En låda med mycket innehåll är en egen vy**, med högerfält. Det gäller också lådor med textfält, eftersom det delade tangentbordet behöver hela bredden. Exempel: profilen, Skapa konto, Logga in, Gå med och Om. I Om finns bara huset i fältet. Skärmdumpen står högst upp till vänster och är kvar när texten till höger scrollar. Den är alltid lika stor och klipps nertill om skärmen är låg. Prispallen är också en egen vy, men utan högerfält: den har bara en knapp, mitt på högerkanten.
+- **En låda med mycket innehåll är en egen vy**, med högerfält. Det gäller också lådor med textfält, eftersom det delade tangentbordet behöver hela bredden. Exempel: profilen, Skapa konto, Logga in, Gå med och Om. I Om finns huset och dela-knappen i fältet. Skärmdumpen står högst upp till vänster och är kvar när texten till höger scrollar. Den är alltid lika stor och klipps nertill om skärmen är låg. Prispallen är också en egen vy, men utan högerfält: den har bara en knapp, mitt på högerkanten.
 - **En låda kan vara kvar som låda** om innehållet går att lägga på bredden så att det får plats, och den inte har några textfält. Exempel: språkväljaren, som har språken i tre kolumner.
 - **Innehållet står mitt på höjden** i profilen, namnsidan i Disco, Skapa konto, Logga in och Gå med. Får det inte plats börjar det uppifrån och scrollar.
 - **Textfält har delat tangentbord**, med en halva på var sida om fältet. Behövs flera fält visas de ett i taget, som steg.

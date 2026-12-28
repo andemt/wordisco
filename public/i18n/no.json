@@ -17,6 +17,8 @@
       "missed": "Ikke klart"
     },
     "about": {
+      "share": "Del spillet",
+      "qr": "QR-kode til spillet",
       "madeBy": "Laget av",
       "shot": "Skjermbilde: et ord gjettes i Disco, med brettene til tre venner øverst",
       "players": "Opptil {max} spillere samtidig",

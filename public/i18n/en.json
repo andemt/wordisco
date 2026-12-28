@@ -17,6 +17,8 @@
       "missed": "Not solved"
     },
     "about": {
+      "share": "Share the game",
+      "qr": "QR code for the game",
       "madeBy": "Made by",
       "shot": "Screenshot: guessing a word in Disco, with three friends’ boards at the top",
       "players": "Up to {max} players at once",

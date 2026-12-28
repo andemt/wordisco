@@ -17,6 +17,8 @@
       "missed": "Inte klarat"
     },
     "about": {
+      "share": "Dela spelet",
+      "qr": "QR-kod till spelet",
       "madeBy": "Skapat av",
       "shot": "Skärmdump: ett ord gissas i Disco, med tre kompisars bräden överst",
       "players": "Upp till {max} spelare samtidigt",

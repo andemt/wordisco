@@ -17,6 +17,8 @@
       "missed": "Pas trouvé"
     },
     "about": {
+      "share": "Partager le jeu",
+      "qr": "QR code du jeu",
       "madeBy": "Créé par",
       "shot": "Capture d’écran : un mot à deviner en mode Disco, avec les grilles de trois amis en haut",
       "players": "Jusqu’à {max} joueurs à la fois",

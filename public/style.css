@@ -604,10 +604,10 @@ p.hint { margin: -3px 0 12px; font-size: 15px; line-height: 1.3; color: #d6c6ec;
   .drawer h2, .drawer-footer { margin-inline: -18px; }
   .drawer .look-form, #code-form, #profile-account { padding-inline: 0; }
   #leave-text, #hint-text, #unsaved-text, #restart-text { margin-inline: 0; }
-  /* Bara skärmdumpens högra halva syns, som om den fortsatte utanför skärmens vänsterkant. 9 / 32 är halva bredden av 9 / 16. */
+  /* Bara skärmdumpens högra halva syns, som om den fortsatte utanför skärmens vänsterkant. Höjden är fast. På smala skärmar syns lite mindre än halva, så att bilden inte krymper. */
   #about-view { display: flow-root; padding-inline: 0; }
-  #about-figure { float: left; width: 130px; margin: 4px 16px 8px -18px; }
-  #about-shot { aspect-ratio: 9 / 32; object-position: right; border-left: 0; border-radius: 0 18px 18px 0; }
+  #about-figure { float: left; width: min(130px, 30vw); margin: 4px 16px 8px -18px; }
+  #about-shot { height: 462px; aspect-ratio: auto; object-position: right; border-left: 0; border-radius: 0 18px 18px 0; }
   #about-figure figcaption span { display: none; } /* bara emperium.se, så att det får plats på en rad */
   #about-features, #about-features li { display: block; }
   #about-features li { margin-top: 18px; }
@@ -960,6 +960,8 @@ main { position: relative; }
   #lang { justify-content: center; width: 44px; min-height: 44px; margin: 0; padding: 0; border-radius: 50%; }
   /* Ytterst en kant i en av flaggans färger, och innanför den samma mörka ring som på figuren */
   #lang img { width: 38px; height: 38px; border: 3px solid var(--edge, var(--light)); border-radius: 50%; }
+  /* Korset sitter till vänster i flaggan. 3,4 px åt höger, så att det hamnar närmare mitten av cirkeln men fortfarande till vänster. */
+  #lang:is([data-flag="sv"], [data-flag="no"]) img { object-position: calc(50% + 3.4px) 50%; }
   #lang[data-flag="sv"] { --edge: #fecc02; }
   #lang[data-flag="es"] { --edge: #f1bf00; }
   #lang[data-flag="en"] { --edge: #c8102e; }

@@ -105,7 +105,7 @@ Varje språk har en flagga i `public/flags/`. Alla ställen visar samma fil.
 | Liten | 20 × 15 px | Lobbyn, resultatet, statistiken i profilen och före rubriken i Dagens ord och Slumpa |
 | Mellan | 28 × 21 px | Språkknappen på startsidan, på dator, och språken i Om |
 | Stor | 32 × 24 px | Språklådorna |
-| Rund | 38 × 38 px | Språkknappen på startsidan, på mobil. Här beskärs sidorna. |
+| Rund | 38 × 38 px | Språkknappen på startsidan, på mobil. Här beskärs sidorna. Svenska och norska flaggan är flyttade 3,4 px åt höger, så att korset hamnar närmare mitten men fortfarande till vänster. |
 
 ## Skärmar
 
@@ -125,7 +125,7 @@ På dator och stående mobil ligger spelets tangentbord i en sidfot med staplar,
 - I Dagens ord och Slumpa ligger rubriken till höger och huset till vänster, även på dator. I Slumpa på dator har huset frågetecknet och Börja ny direkt till höger om sig, alla tre som ikoner. På stående mobil ligger de i stället i en meny längst ner till vänster, med ikon och text på varje rad. Den öppnas uppåt, med en pil mot knappen. När ordet är klart är menyn borta, och huset och play-knappen ligger där i stället.
 - Startsidan har loggan till vänster. Till höger ligger profilknappen med språket under, som en rund flagga.
 - Rubriken står inne i det tomma textfältet, så att lådorna blir lägre.
-- I Om syns bara skärmdumpens högra halva, kant i kant med skärmens vänsterkant, och texten flyter runt den.
+- I Om syns bara skärmdumpens högra halva, kant i kant med skärmens vänsterkant och högst 30 % av skärmens bredd. Höjden är alltid densamma, så på smala skärmar syns lite mindre än halva. Texten flyter runt den.
 
 ### Liggande mobil
 

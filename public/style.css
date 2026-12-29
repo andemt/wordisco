@@ -525,7 +525,7 @@ body:has(#board.party) { overflow-y: clip; } /* så att sidan inte går att scro
   body:not(.in-room) #game:not([hidden]) .row { --tile: var(--room); }
   body:not(.in-room) #game:not([hidden]) .row.active { --tile: var(--top); } /* mörkast, så att den syns mest */
 }
-#start-match:disabled { --color: var(--floor); color: #b9a5d6; cursor: default; }
+:is(#start-match, #continue):disabled { --color: var(--floor); color: #b9a5d6; cursor: default; }
 #start-match, #continue, .to-lobby, .look-form .primary { width: 100%; }
 .look-form { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 20px; width: 100%; max-width: var(--padded); margin: 0 auto; padding: 14px 10px 16px; }
 #name-form { flex: 1; display: flex; flex-direction: column; padding-bottom: 0; }
@@ -880,10 +880,17 @@ symbol { overflow: visible; } /* så att inget klipps i kanten, till exempel på
 .setting.off > :first-child { opacity: .5; } /* rubriken på en avstängd rad */
 #help-where { margin: 0; text-align: center; color: #d6c6ec; }
 /* Admins bebisknapp på varje rad i lobbyn. Ljus när spelaren får hjälp, som andra val. */
-.help-toggle { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-left: auto; padding: 0; border-radius: 6px; background: var(--room); color: var(--off-text); }
+.help-toggle, .remove-bot { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-left: auto; padding: 0; border-radius: 6px; background: var(--room); color: var(--off-text); }
 .help-toggle[aria-pressed="true"] { background: var(--light); color: var(--ink); }
-.help-toggle svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-#players li:not(.me):has(.help-toggle) { padding-right: 4px; }
+.help-toggle svg, .remove-bot svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#players li:not(.me):has(.help-toggle, .remove-bot) { padding-right: 4px; }
+/* Ordet "bot" står längst till höger, före admins kryss */
+#players .bot small { margin-left: auto; }
+.bot .remove-bot { margin-left: 0; }
+/* Sista raden för admin: lägg till en bot. Samma ram som min egen rad, men streckad. */
+#players .add-bot { padding: 0; background: none; }
+.add-bot button { flex: 1; min-width: 0; min-height: 48px; padding: 4px 12px; border: 2px dashed #7a55b3; border-radius: 6px; background: none; color: var(--off-text); font-weight: 700; }
+@media (hover: hover) and (pointer: fine) { .add-bot button:hover { border-color: var(--sky); color: var(--light); } }
 #players .me .help-toggle { margin-right: 4px; background: var(--floor); }
 #players .me .help-toggle[aria-pressed="true"] { background: var(--light); }
 /* Ligger ovanpå listan. --x, --y och --half är bebisknappens mitt och halva storlek, från room.js. Pilen är 12 px hög och sitter 26 px från bubblans högerkant. */
@@ -1423,8 +1430,8 @@ main { position: relative; }
   /* Rubriken står på högkant till vänster om listan och läses nerifrån och upp. 8 px till listan i stället för 24. */
   #players-title { grid-area: 1 / 1; margin: 0 -16px 0 0; font-size: 17px; white-space: nowrap; writing-mode: vertical-rl; rotate: 180deg; }
   #players { grid-area: 1 / 2; min-height: 0; max-height: none; }
-  #players li, #players .me button:not(.help-toggle) { min-height: 40px; }
-  .help-toggle { width: 40px; height: 40px; }
+  #players li, #players .me button:not(.help-toggle), .add-bot button { min-height: 40px; }
+  .help-toggle, .remove-bot { width: 40px; height: 40px; }
   #lobby-step .lang-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* bara flaggan */
   /* Bara spelarna scrollar. Rubriken och inställningarna står kvar, ovanpå skuggorna i .edges. */
   #lobby-info { grid-area: 1 / 3; display: block; }

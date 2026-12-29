@@ -137,13 +137,23 @@ const figures = {
     `<g fill="#e8f8ff" stroke="#ff5a4f" stroke-width="3"><circle cx="20.5" cy="33" r="9.8"/><circle cx="43.5" cy="33" r="9.8"/></g>` +
     dot(22, 34, 3.6, 4.4) + dot(42, 34, 3.6, 4.4) + dot(23.2, 32.2, 1.2, 1.4, "#fff") + dot(43.2, 32.2, 1.2, 1.4, "#fff") +
     dot(32, 44, 1.9, 1.3, "#8a5230") + line("M27 49q5 4 10 0", 2.4),
+
+  robot:
+    line("M32 15V8") + `<circle cx="32" cy="6" r="4" fill="#ff5a4f"/>` +
+    `<rect x="4" y="27" width="9" height="15" rx="3" fill="#ffb627"/><rect x="51" y="27" width="9" height="15" rx="3" fill="#ffb627"/>` +
+    `<rect x="10" y="15" width="44" height="41" rx="9" fill="#b9c4da"/>` +
+    `<rect x="15.5" y="22" width="33" height="16" rx="7" fill="${INK}"/>` +
+    dot(24, 30, 3.8, 4.4, "#7df0ff") + dot(40, 30, 3.8, 4.4, "#7df0ff") + dot(25.2, 28.4, 1.2, 1.4, "#fff") + dot(41.2, 28.4, 1.2, 1.4, "#fff") +
+    `<rect x="21" y="43.5" width="22" height="7.5" rx="2.5" fill="${CREAM}" stroke-width="2.2"/>` + line("M26.5 43.5v7.5M32 43.5v7.5M37.5 43.5v7.5", 2),
 };
 
 const colors = { pink: "#ff6f91", orange: "#ff8a3d", amber: "#ffb627", lime: "#c8f04b", green: "#3ddc97", sky: "#6fd6ff", violet: "#a77bff", cream: "#fff1e0" };
 
 /** Erbjuds bara den som är inloggad */
 export const ACCOUNT_AVATARS = ["viking", "alien", "heart", "speed110", "bigfoot", "panda", "ninja", "glasses"];
-export const AVATARS = Object.keys(figures).filter((name) => !ACCOUNT_AVATARS.includes(name));
+/** Bara för bottar i Disco. Går inte att välja. */
+export const BOT_AVATAR = "robot";
+export const AVATARS = Object.keys(figures).filter((name) => name !== BOT_AVATAR && !ACCOUNT_AVATARS.includes(name));
 export const avatarsFor = (loggedIn) => (loggedIn ? [...AVATARS, ...ACCOUNT_AVATARS] : AVATARS);
 export const COLORS = Object.keys(colors);
 

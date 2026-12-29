@@ -1,9 +1,10 @@
 import { LANGS } from "../public/site.js";
-import { playDemo, type DemoWords, type Request as DemoRequest } from "./demo-state.ts";
+import { playDemo, type Request as DemoRequest } from "./demo-state.ts";
 import { isLang, type Lang } from "./languages.ts";
+import type { Words } from "./room-state.ts";
 import { isValidWord, randomSolution, solutionWords } from "./words.ts";
 
-const words: DemoWords = { pick: randomSolution, isValid: isValidWord, solutions: solutionWords };
+const words: Words = { pick: randomSolution, isValid: isValidWord, solutions: solutionWords };
 /** Läget är ungefär 10 kB med alla spelare */
 const MAX_SIZE = 40_000;
 

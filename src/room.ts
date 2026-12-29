@@ -2,9 +2,9 @@ import { DurableObject } from "cloudflare:workers";
 import { accounts } from "./accounts.ts";
 import type { Lang } from "./languages.ts";
 import * as rules from "./room-state.ts";
-import { isValidWord, randomSolution } from "./words.ts";
+import { isValidWord, randomSolution, solutionWords } from "./words.ts";
 
-const words: rules.Words = { pick: randomSolution, isValid: isValidWord };
+const words: rules.Words = { pick: randomSolution, isValid: isValidWord, solutions: solutionWords };
 
 // Koder som webbläsaren känner igen när anslutningen stängs
 const NO_ROOM = 4004;
@@ -32,7 +32,7 @@ export class Room extends DurableObject<Env> {
     // Efter en omstart kan anslutningar ha försvunnit utan att vi fått veta det
     if (this.room) {
       for (const [token, player] of Object.entries(this.room.players)) {
-        if (player.offlineAt === null && !this.socketsOf(token).length) player.offlineAt = Date.now();
+        if (!player.bot && player.offlineAt === null && !this.socketsOf(token).length) player.offlineAt = Date.now();
       }
     }
   }
@@ -118,7 +118,7 @@ export class Room extends DurableObject<Env> {
     const error = rules.act(this.room, token, message, now, words);
     if (error) return this.sendError(socket, error);
     if (message.type === "leave") for (const s of this.socketsOf(token)) s.close(LEFT, "left");
-    this.commit(message.type === "guess" ? token : undefined);
+    this.commit(message.type === "guess" ? { guesser: token } : {});
   }
 
   async webSocketClose(socket: WebSocket) {
@@ -134,7 +134,7 @@ export class Room extends DurableObject<Env> {
     if (rules.isExpired(this.room, Date.now()) && !this.openSockets().length) return this.erase();
     // Någon är kvar i ett gammalt rum: låt det leva vidare
     if (rules.isExpired(this.room, Date.now())) this.room.usedAt = Date.now();
-    this.commit();
+    this.commit({ alarm: true });
   }
 
   /** Admin stänger rummet: alla får veta det, och allt raderas */
@@ -167,25 +167,28 @@ export class Room extends DurableObject<Env> {
 
   /**
    * Sparar rummet, ställer väckarklockan och visar det nya läget för alla.
-   * Är det bara `guesser` som har gissat får de andra bara den nya raden, för att spara trafik.
+   * Har någon bara gissat får de andra bara den nya raden, för att spara trafik. `guesser` är spelaren som
+   * gissade. Med `alarm` är det väckarklockan som ringde, oftast för att en bot ska gissa.
    */
-  private commit(guesser?: string) {
+  private commit({ guesser, alarm }: { guesser?: string; alarm?: boolean } = {}) {
     const room = this.room!;
     const now = Date.now();
     const { phase: before, admin } = room;
+    const guessers = [...(guesser ? [guesser] : []), ...rules.playBots(room, now)];
     rules.advance(room, now);
     this.ctx.storage.kv.put("room", room);
     if (before !== "finished" && room.phase === "finished") this.saveResults(room, now);
     const wakeAt = rules.nextWake(room, now);
     if (wakeAt !== this.wakeAt) this.ctx.storage.setAlarm((this.wakeAt = wakeAt));
     // Tog rundan slut, eller bytte rummet värd, behöver alla hela läget
-    const onlyGuess = guesser && room.phase === "playing" && room.admin === admin;
-    const change = onlyGuess && JSON.stringify(rules.lastGuess(room, guesser, now));
+    const onlyGuesses = (guesser || (alarm && guessers.length)) && room.phase === "playing" && room.admin === admin
+      && new Set(guessers).size === guessers.length;   // bara den sista raden skickas, så två från samma bot kräver hela läget
+    const changes = onlyGuesses ? guessers.map((who) => ({ who, text: JSON.stringify(rules.lastGuess(room, who, now)) })) : null;
     for (const socket of this.openSockets()) {
       const token = this.tokenOf(socket);
       if (!token || !room.players[token]) continue;
-      if (change && token !== guesser) {
-        if (rules.seesGuess(room, token, guesser!)) socket.send(change);
+      if (changes && token !== guesser) {
+        for (const { who, text } of changes) if (rules.seesGuess(room, token, who)) socket.send(text);
       } else socket.send(JSON.stringify(rules.viewFor(room, token, now)));
     }
   }

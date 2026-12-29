@@ -136,6 +136,19 @@ En lista läses in första gången den behövs och ligger sedan kvar i serverns 
 - `src/demo-state.ts` är låtsasspelarna och `src/demo.ts` anropet. `public/demo.js` ser ut som en WebSocket för `public/room.js`.
 - **Undantag från regeln om lösningsordet:** i demon finns ordet i webbläsaren. Ögat ska kunna visa det, och där finns ingen att fuska mot.
 
+## Bottarna planeras när rundan startar
+
+**Beslut:** när en runda börjar bestämmer servern alla bottars gissningar, med tider, och sparar dem i rummet (`turns`). Rummets väckarklocka ringer när nästa ska göras. En bot har ingen anslutning.
+
+**Varför:** det är samma sätt som i demon, och de delar koden i `src/bots.ts`. Rummet behöver inte vara vaket mellan gissningarna.
+
+**Bra att veta**
+
+- `turns` innehåller ord och får aldrig skickas till en spelare.
+- Boten väljer bland lösningsorden som passar det den vet. Svaret används bara för att rätta gissningen.
+- **Matcher mot bara bottar räknas inte i statistiken**, annars kan man samla vinster mot lätta bottar.
+- Högst 3 bottar, för varje gissning sparas i rummet och tar av gratiskvoten.
+
 ## Bara den nya raden skickas när någon gissar
 
 **Beslut:** den som gissar får hela rummets läge. De andra som får se brädet får bara den nya raden, och webbläsaren lägger in den. Hela läget skickas till alla vid allt annat: när en runda börjar eller slutar, när någon kommer eller går, och när man ansluter igen.

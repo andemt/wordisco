@@ -129,7 +129,7 @@ function startDraft() {
   if (!["settings", "head-start"].includes(step())) history.replaceState({ ...history.state, step: "settings" }, "");
   const { myLang = startLang, ...saved } = savedSettings();
   // Samma förval som createRoom i src/room-state.ts
-  const settings = { langMode: "same", lang: startLang, rounds: 3, minutes: 3, winBy: "guesses", hostPlays: true, headStart: false, helpY: 1, helpG: 0, ...saved };
+  const settings = { langMode: "same", lang: startLang, rounds: 3, minutes: 3, winBy: "guesses", hostPlays: true, headStart: false, helpY: 1, helpG: 0, botLevel: "medium", ...saved };
   const me = { id: 1, lang: myLang, watches: false };
   shown = null;
   screen(null);
@@ -302,7 +302,7 @@ function drawLeave() {
     return;
   }
   const isAdmin = view.admin === view.me.id;
-  const others = view.players.filter((p) => p.online && p.id !== view.me.id);
+  const others = view.players.filter((p) => p.online && !p.bot && p.id !== view.me.id);
   const score = view.phase !== "lobby" && view.phase !== "finished" && mine(view).inRound;
   $("leave-title").textContent = isAdmin ? t("room.askClose") : t("room.askLeave");
   $("leave-text").textContent = isAdmin && others.length ? t("room.othersLeft", { names: someNames(others) })
@@ -551,6 +551,7 @@ function buildLobby() {
       [[t("room.fewest"), t("room.infoFewest")], [t("room.fastest"), t("room.infoFastest")]]),
     explained(setting("hostPlays", t("room.host"), [["true", t("room.hostPlays")], ["false", t("room.hostWatches")]]),
       [[t("room.hostPlays"), t("room.infoPlays", { max: MAX_PLAYERS })], [t("room.hostWatches"), t("room.infoWatches", { max: MAX_AUDIENCE })]]),
+    setting("botLevel", t("room.bots"), [["easy", t("room.botEasy")], ["medium", t("room.botMedium")], ["hard", t("room.botHard")]]),
   );
   const helpSetting = (name, mark, label) => {
     const row = setting(name, label, [0, 1, 2, 3].map((n) => [n, String(n)]));
@@ -657,6 +658,8 @@ const HELP_MAX = 4;
 /** Så många får spela när värden tittar, samma som i src/room-state.ts */
 export const MAX_AUDIENCE = 50;
 export const MAX_PLAYERS = 10;
+/** Så många bottar får admin lägga till, samma som i src/room-state.ts */
+const MAX_BOTS = 3;
 /** Samma former som på brädet: gul cirkel och grön fyrkant */
 const chip = (mark) => el("i", { className: `chip ${mark}` });
 
@@ -671,6 +674,20 @@ function helpToggle(p) {
   setLabel(button, `${t("room.headStart")}, ${p.name}`);
   button.setAttribute("aria-pressed", !!p.helped);
   return button;
+}
+
+/** Admins kryss på en bots rad i lobbyn */
+function removeBot(p) {
+  const button = el("button", { type: "button", className: "remove-bot", onclick: () => send({ type: "removeBot", player: p.id }) });
+  button.innerHTML = '<svg width="18" height="18" aria-hidden="true"><use href="#i-close-small"/></svg>';
+  setLabel(button, t("room.removeBot", { name: p.name }));
+  return button;
+}
+
+/** Den sista raden i admins lista i lobbyn */
+function addBotRow() {
+  const button = el("button", { type: "button", textContent: `+ ${t("room.addBot")}`, onclick: () => send({ type: "addBot" }) });
+  return el("li", { className: "add-bot" }, button);
 }
 
 /**
@@ -747,7 +764,7 @@ function drawLobby(before, state) {
 
   // Steg 1: inställningar
   // Rum från före försprånget saknar de värdena
-  const values = { ...settings, winBy: settings.winBy ?? "guesses", headStart: !!settings.headStart, helpY: settings.helpY ?? 1, helpG: settings.helpG ?? 0, myLang: state.me.lang };
+  const values = { ...settings, winBy: settings.winBy ?? "guesses", headStart: !!settings.headStart, helpY: settings.helpY ?? 1, helpG: settings.helpG ?? 0, botLevel: settings.botLevel ?? "medium", myLang: state.me.lang };
   document.querySelectorAll("#lobby .setting").forEach((row) => {
     const name = row.dataset.setting;
     if (name === "lang") {   // raden är kvar men avstängd när språket är valfritt, så att de andra inte hoppar
@@ -755,6 +772,7 @@ function drawLobby(before, state) {
       row.querySelector(".pick").disabled = settings.langMode !== "same";
     }
     if (name === "myLang") row.hidden = settings.langMode !== "free" || state.me.watches;   // den som bara tittar gissar inte
+    if (name === "botLevel") row.hidden = demo;   // där är spelarna redan låtsas
     const isHelp = name === "helpY" || name === "helpG";
     if (isHelp) row.hidden = !settings.headStart;
     const pick = row.querySelector(".pick");
@@ -776,22 +794,24 @@ function drawLobby(before, state) {
   const friends = state.players.filter((p) => p.id !== state.me.id);
 
   // Steg 2: lobbyn
-  // Admin först, sedan jag själv, sedan de andra i den ordning de kom
-  const place = (p) => (p.id === state.admin ? 0 : p.id === state.me.id ? 1 : 2);
+  // Admin först, sedan jag själv, sedan de andra i den ordning de kom, och bottarna sist
+  const place = (p) => (p.id === state.admin ? 0 : p.id === state.me.id ? 1 : p.bot ? 3 : 2);
   // En värd som bara tittar är inte med i listan
   const ordered = state.players.filter((p) => settings.hostPlays || p.id !== state.admin).sort((a, b) => place(a) - place(b) || a.id - b.id);
   $("players-title").textContent = t("room.players", { n: ordered.length });
   const choosing = isAdmin && settings.headStart;
   // Listan ritas om vid varje ändring, så fokus på en bebisknapp måste sättas tillbaka
   const focused = document.activeElement?.closest(".help-toggle")?.dataset.id;
+  const botFocused = !!document.activeElement?.closest(".remove-bot, .add-bot");
+  const bots = state.players.filter((p) => p.bot);
   const scrolled = $("players").scrollTop;
   $("players").replaceChildren(...ordered.map((p) => {
     // `helped` skickas bara till admin, som ser det på knappen, och spelaren själv
-    const notes = [settings.headStart && !choosing && p.helped && t("room.helped"), !p.online && t("room.offline")].filter(Boolean);
+    const notes = [p.bot && t("room.bot"), settings.headStart && !choosing && p.helped && t("room.helped"), !p.online && t("room.offline")].filter(Boolean);
     const content = [avatar(p), el("b", { textContent: p.name }), el("small", { textContent: notes.join(", ") })];
     if (settings.langMode === "free") content.splice(1, 0, flagOnly(p.lang));
     if (p.id === state.admin) content.push(crown());
-    if (p.id !== state.me.id) return el("li", { className: p.online ? "" : "away" }, ...content, ...(choosing ? [helpToggle(p)] : []));
+    if (p.id !== state.me.id) return el("li", { className: p.bot ? "bot" : p.online ? "" : "away" }, ...content, ...(!isAdmin ? [] : p.bot ? [removeBot(p)] : choosing ? [helpToggle(p)] : []));
     // Min egen rad är en knapp där jag ändrar namn och figur
     const button = el("button", { type: "button", onclick: () => goTo("name") }, ...content);
     button.setAttribute("aria-label", `${[p.name, t("room.you"), ...notes, p.id === state.admin && t("room.admin")].filter(Boolean).join(", ")}. ${t("room.rename")}`);
@@ -804,10 +824,14 @@ function drawLobby(before, state) {
     text.style.animationDelay = `-${performance.now() % 7000}ms`;
     $("players").append(el("li", { className: "nobody" }, text));
   }
+  const full = ordered.length >= (settings.hostPlays ? MAX_PLAYERS : MAX_AUDIENCE);
+  if (isAdmin && !demo && bots.length < MAX_BOTS && !full) $("players").append(addBotRow());
   $("players").style.setProperty("--count", $("players").children.length);
   $("players").scrollTop = scrolled;
   fadePlayers();
   if (focused) $("players").querySelector(`.help-toggle[data-id="${focused}"]`)?.focus();
+  // Knappen man tryckte på kan vara borta. Då får den andra sorten fokus.
+  if (botFocused) ($("players").querySelector(".add-bot button") ?? $("players").querySelector(".remove-bot"))?.focus({ preventScroll: true });
   const old = before?.phase === "lobby" ? before.settings : settings;
   const languageChanged = old.langMode !== settings.langMode || (settings.langMode === "same" && old.lang !== settings.lang);
   const summary = [
@@ -816,6 +840,7 @@ function drawLobby(before, state) {
     [old.minutes !== settings.minutes, t("room.sumMinutes", { n: settings.minutes })],
   ];
   summary.push([old.winBy !== settings.winBy, values.winBy === "speed" ? t("room.sumFastest") : t("room.sumFewest")]);
+  if (bots.length) summary.push([(old.botLevel ?? "medium") !== values.botLevel, `${t("room.bots")}: ${{ easy: t("room.botEasy"), medium: t("room.botMedium"), hard: t("room.botHard") }[values.botLevel]}`]);
   if (!settings.hostPlays) summary.push([old.hostPlays, t("room.sumWatch")]);
   if (settings.headStart) {
     const chips = el("span", { className: "chips" }, ...["y", "g"].flatMap((mark) => Array.from({ length: values[mark === "y" ? "helpY" : "helpG"] }, () => chip(mark))));
@@ -827,14 +852,18 @@ function drawLobby(before, state) {
   if (!isAdmin && summary.some(([changed]) => changed)) toast(t("room.changed", { name: settings.hostPlays ? adminName(state) : t("room.host") }));
 
   const here = friends.filter((p) => p.online).length;
-  const tooFew = here < (settings.hostPlays ? 1 : 2);
+  const onlyBots = !settings.hostPlays && !humanPlays(state);   // servern kräver att minst en människa spelar
+  const tooFew = here < (settings.hostPlays ? 1 : 2) || onlyBots;
   $("edit-settings").hidden = $("start-box").hidden = !isAdmin;
   $("start-match").disabled = tooFew;
   hintSoon(isAdmin && tooFew && !settingUp && !givingHeadStart);
-  $("start-hint").textContent = here ? t("room.needTwo") : t("room.alone");
+  $("start-hint").textContent = !here ? t("room.alone") : here < 2 ? t("room.needTwo") : t("room.needHuman");
   $("lobby-wait").hidden = isAdmin;
   $("lobby-wait").textContent = t("room.waitStart", { name: settings.hostPlays ? adminName(state) : t("room.host") });
 }
+
+/** Är någon av de andra en människa som är ansluten? Då kan en värd som tittar starta. */
+const humanPlays = (state) => state.players.some((p) => !p.bot && p.online && p.id !== state.me.id);
 
 let hintTimer;
 /** Bubblan ovanför Starta väntar en sekund, så att den inte blinkar till innan alla hunnit ansluta */
@@ -1177,8 +1206,10 @@ function drawStandings(state, count = false) {
   $("continue").querySelector("span").textContent = finished ? t("room.again") : state.round === state.settings.rounds - 1 ? t("room.last") : t("room.next");
   // Till lobbyn har en soffa, som i inställningarna, se style.css
   $("continue").classList.toggle("last", finished);
-  $("standings-wait").hidden = isAdmin;
-  $("standings-wait").textContent = state.settings.hostPlays ? t("room.waitNext", { name: adminName(state) }) : t("room.waitHost");
+  const onlyBots = isAdmin && !finished && state.me.watches && !demo && !humanPlays(state);
+  $("continue").disabled = onlyBots;
+  $("standings-wait").hidden = isAdmin && !onlyBots;
+  $("standings-wait").textContent = onlyBots ? t("room.needHuman") : state.settings.hostPlays ? t("room.waitNext", { name: adminName(state) }) : t("room.waitHost");
 
   if (count) void present(state);
   else if (!counting) drawScores(state);   // annars ritas det senaste läget när räkningen är klar

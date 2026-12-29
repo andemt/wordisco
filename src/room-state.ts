@@ -1,4 +1,5 @@
 import { isName, nameChars } from "../public/site.js";
+import { BOT_LEVELS, BOTS, isBotLevel, planGuesses, type BotLevel, type Skill } from "./bots.ts";
 import { judge } from "./judge.ts";
 import { isLang, languages, normalize, type Lang } from "./languages.ts";
 import { shuffledIndex } from "./random.ts";
@@ -9,6 +10,8 @@ import { shuffledIndex } from "./random.ts";
 export const MAX_PLAYERS = 10;
 /** När värden bara tittar, till exempel på en konferens */
 export const MAX_AUDIENCE = 50;
+/** Bottar som admin kan lägga till. De räknas in i spelarna, men en människa går alltid före. */
+export const MAX_BOTS = BOTS.length;
 export const ROUNDS = [1, 3, 5];
 export const MINUTES = [2, 3, 5];
 /** Antal gula och gröna bokstäver man kan få, och hur många det får bli tillsammans */
@@ -18,6 +21,8 @@ export const HELP_MAX = 4;
 export const AVATARS = ["skeleton", "ghost", "unicorn", "dog", "penguin", "car", "cucumber", "dinosaur"];
 /** Bara för den som är inloggad */
 export const ACCOUNT_AVATARS = ["viking", "alien", "heart", "speed110", "bigfoot", "panda", "ninja", "glasses"];
+/** Bara för bottar. Ingen människa får ha den, så att man alltid ser vem som är en bot. */
+export const BOT_AVATAR = "robot";
 /** Figuren om man får ha den, annars undefined */
 export const pickAvatar = (value: unknown, loggedIn: boolean) =>
   (loggedIn ? [...AVATARS, ...ACCOUNT_AVATARS] : AVATARS).find((a) => a === value);
@@ -49,6 +54,8 @@ export interface Settings {
   helpY?: number;
   /** Gröna: bokstäver på rätt plats */
   helpG?: number;
+  /** Hur bra bottarna är, lika för alla. Saknas i rum från före inställningen, och då är det medel. */
+  botLevel?: BotLevel;
 }
 
 /** Bokstäverna man får från start. `green` är en rad med mellanslag på de okända platserna. */
@@ -58,6 +65,8 @@ export interface Player {
   id: number;
   /** Kontot, om spelaren är inloggad. Visas aldrig för någon. */
   account?: number | null;
+  /** Styrs av servern och har ingen anslutning */
+  bot?: boolean;
   name: string;
   avatar: string;
   color: string;
@@ -81,6 +90,9 @@ export interface Player {
   points: number;
 }
 
+/** En gissning som en bot ska göra. `at` är när den visas och `scoreAt` tiden som ger poäng. */
+export interface Turn { at: number; scoreAt: number; token: string; word: string }
+
 export interface Room {
   code: string;
   settings: Settings;
@@ -96,18 +108,24 @@ export interface Room {
   wordCount: number;
   words: Partial<Record<Lang, { word: string; display: string }>>;
   usedAt: number;
+  /** Bottarnas gissningar som är kvar i rundan, i tidsordning. Skickas aldrig till någon. */
+  turns?: Turn[];
 }
 
 /** Ordlistorna, inskickade utifrån så att reglerna går att testa utan dem */
 export interface Words {
   pick(lang: Lang, length: number, seed: number, count: number): { word: string; display: string };
   isValid(lang: Lang, word: string): boolean;
+  /** Alla lösningsord, till bottarna */
+  solutions(lang: Lang, length: number): string[];
 }
 
 export type Message =
   | { type: "settings"; settings: Partial<Settings> }
   | { type: "lang"; lang: Lang }
   | { type: "help"; player: number; on: boolean }
+  | { type: "addBot" }
+  | { type: "removeBot"; player: number }
   | { type: "start" }
   | { type: "lobby" }
   | { type: "guess"; word: string; round: number }
@@ -129,7 +147,7 @@ export function upgradeRoom(room: Room): Room {
 
 /** `saved` är inställningarna från förra gången, från webbläsaren. Det som inte är giltigt hoppas över. */
 export function createRoom(code: string, lang: Lang, seed: number, now: number, saved?: unknown): Room {
-  const settings: Settings = { langMode: "same", lang, rounds: 3, minutes: 3, winBy: "guesses", length: LENGTH, hostPlays: true, headStart: false, helpY: 1, helpG: 0 };
+  const settings: Settings = { langMode: "same", lang, rounds: 3, minutes: 3, winBy: "guesses", length: LENGTH, hostPlays: true, headStart: false, helpY: 1, helpG: 0, botLevel: "medium" };
   return {
     code,
     settings: { ...settings, ...pickSettings(settings, saved as Partial<Settings> | undefined) },
@@ -169,16 +187,31 @@ export function join(room: Room, token: string, name: unknown, lang: unknown, no
     known.account = account;
     return null;
   }
-  // En värd som tittar tar ingen plats
-  const playing = list(room).filter((p) => !watches(room, p)).length;
-  if (playing >= (room.settings.hostPlays === false ? MAX_AUDIENCE : MAX_PLAYERS)) return "room_full";
-  const player: Player = {
-    id: room.nextId++,
+  if (isFull(room)) {
+    // En bot lämnar plats, den som kom sist
+    const bot = Object.entries(room.players).filter(([, p]) => p.bot).sort(([, a], [, b]) => b.id - a.id)[0];
+    if (!bot) return "room_full";
+    delete room.players[bot[0]];
+  }
+  const player = addPlayer(room, token, {
     account,
     name: clean,
     avatar: avatar ?? AVATARS[0],
     color: color ?? COLORS[0],
     lang: isLang(lang) ? lang : room.settings.lang,
+  });
+  room.admin ||= player.id;
+  return null;
+}
+
+/** En värd som tittar tar ingen plats */
+const isFull = (room: Room) =>
+  list(room).filter((p) => !watches(room, p)).length >= (room.settings.hostPlays === false ? MAX_AUDIENCE : MAX_PLAYERS);
+
+function addPlayer(room: Room, token: string, who: Pick<Player, "account" | "bot" | "name" | "avatar" | "color" | "lang">): Player {
+  return (room.players[token] = {
+    ...who,
+    id: room.nextId++,
     offlineAt: null,
     score: 0,
     inRound: false,
@@ -189,10 +222,13 @@ export function join(room: Room, token: string, name: unknown, lang: unknown, no
     done: false,
     won: false,
     points: 0,
-  };
-  room.players[token] = player;
-  room.admin ||= player.id;
-  return null;
+  });
+}
+
+/** Med valfritt språk spelar bottarna på samma språk som den första människan, så att de får samma ord */
+function matchBotLang(room: Room) {
+  const human = list(room).find((p) => !p.bot && !watches(room, p));
+  if (human) for (const p of list(room)) if (p.bot) p.lang = human.lang;
 }
 
 /** Utför något en spelare bett om. Ger en felkod om det inte är tillåtet. */
@@ -214,20 +250,39 @@ export function act(room: Room, token: string, message: Message, now: number, wo
     case "lang":
       if (room.phase !== "lobby" || !isLang(message.lang)) return "bad_request";
       player.lang = message.lang;
+      matchBotLang(room);
       return null;
     case "help": {
       if (!isAdmin) return "not_admin";
       const target = list(room).find((p) => p.id === message.player);
-      if (room.phase !== "lobby" || !target || typeof message.on !== "boolean") return "bad_request";
+      if (room.phase !== "lobby" || !target || target.bot || typeof message.on !== "boolean") return "bad_request";
       target.helped = message.on;
+      return null;
+    }
+    case "addBot": {
+      if (!isAdmin) return "not_admin";
+      const taken = list(room).filter((p) => p.bot).map((p) => p.name);
+      const free = BOTS.find(({ name }) => !taken.includes(name));
+      if (room.phase !== "lobby" || !free || isFull(room)) return "bad_request";
+      // Nyckeln är för kort för att en webbläsare ska kunna gå med som boten, se room.ts
+      addPlayer(room, `bot-${free.name}`, { ...free, bot: true, avatar: BOT_AVATAR, lang: room.settings.lang });
+      matchBotLang(room);
+      return null;
+    }
+    case "removeBot": {
+      if (!isAdmin) return "not_admin";
+      const bot = Object.entries(room.players).find(([, p]) => p.bot && p.id === message.player);
+      if (room.phase !== "lobby" || !bot) return "bad_request";
+      delete room.players[bot[0]];
       return null;
     }
     case "start":
       if (!isAdmin) return "not_admin";
       if (room.phase === "playing" || room.phase === "finished") return "bad_request";
       // En tittande värd behöver två som tävlar för att börja. Mitt i en match räcker det att någon är kvar.
-      const ready = list(room).filter((p) => !watches(room, p) && !gone(room, p, now)).length;
-      if (ready < (room.phase === "lobby" && room.settings.hostPlays === false ? 2 : 1)) return "no_players";
+      // Bottar räknas, men minst en av dem som spelar måste vara en människa.
+      const ready = list(room).filter((p) => !watches(room, p) && !gone(room, p, now));
+      if (ready.every((p) => p.bot) || ready.length < (room.phase === "lobby" && room.settings.hostPlays === false ? 2 : 1)) return "no_players";
       if (room.phase === "lobby") {
         for (const [key, p] of Object.entries(room.players)) {
           if (gone(room, p, now)) delete room.players[key];
@@ -242,6 +297,7 @@ export function act(room: Room, token: string, message: Message, now: number, wo
       // Efter matchen, eller mitt i den om admin avbryter. Poängen nollas när nästa match startar.
       if (room.phase === "lobby") return "bad_request";
       room.phase = "lobby";
+      room.turns = [];
       return null;
     case "guess":
       return guess(room, player, message, now, words);
@@ -261,6 +317,7 @@ function pickSettings(old: Settings, raw: Partial<Settings> | undefined): Partia
   if (typeof raw?.hostPlays === "boolean") picked.hostPlays = raw.hostPlays;
   if (MINUTES.includes(raw?.minutes as number)) picked.minutes = raw!.minutes;
   if (raw?.winBy === "guesses" || raw?.winBy === "speed") picked.winBy = raw.winBy;
+  if (isBotLevel(raw?.botLevel)) picked.botLevel = raw.botLevel;
   if (typeof raw?.headStart === "boolean") picked.headStart = raw.headStart;
   const { helpY = old.helpY ?? 1, helpG = old.helpG ?? 0 } = raw ?? {};
   const help = helpY + helpG;
@@ -273,6 +330,7 @@ function startRound(room: Room, now: number, words: Words) {
   room.round++;
   room.startsAt = now + COUNTDOWN;
   room.words = {};
+  matchBotLang(room);
   for (const player of list(room)) {
     const endsAt = room.startsAt + room.settings.minutes * 60_000;
     if (watches(room, player)) {
@@ -287,6 +345,43 @@ function startRound(room: Room, now: number, words: Words) {
     });
   }
   room.wordCount++;
+  const skill = BOT_LEVELS[room.settings.botLevel ?? "medium"];
+  room.turns = Object.entries(room.players).filter(([, p]) => p.bot)
+    .flatMap(([token, p]) => planFor(room, p, words, skill).map(({ at, word }) => ({ at, scoreAt: at, token, word })))
+    .sort((a, b) => a.at - b.at);
+}
+
+/** Gissningarna för en bot, eller en låtsasspelare i demon. Rundan ska ha börjat. */
+export function planFor(room: Room, player: Player, words: Words, skill: Skill) {
+  const lang = langOf(room, player);
+  const { startsAt, settings: { length } } = room;
+  const { hint, endsAt, maxGuesses } = player;
+  return planGuesses({ all: words.solutions(lang, length), answer: room.words[lang]!.word, hint, startsAt, endsAt, maxGuesses }, skill);
+}
+
+/** När alla människor är klara gör bottarna resten av sina gissningar på så här lång tid */
+const HURRY = 5000;
+
+/**
+ * Gör bottarnas gissningar fram till nu. Ger nycklarna för dem som gissade, en gång per gissning.
+ * Anropas före advance().
+ */
+export function playBots(room: Room, now: number): string[] {
+  if (room.phase !== "playing" || !room.turns?.length) return [];
+  // Ingen ska behöva vänta på bottar. Poängen räknas ändå på tiden de skulle ha gissat.
+  const left = room.turns.at(-1)!.at - now;
+  if (left > HURRY && now >= room.startsAt && list(room).every((p) => p.bot || !p.inRound || p.done || gone(room, p, now))) {
+    for (const turn of room.turns) turn.at = Math.round(now + Math.max(0, turn.at - now) * HURRY / left);
+  }
+  const guessed: string[] = [];
+  while (room.turns.length && room.turns[0].at <= now) {
+    const { token, word, scoreAt } = room.turns.shift()!;
+    const bot = room.players[token];
+    if (!bot?.inRound || bot.done) continue;       // boten har lämnat plats, eller testpanelen har avgjort rundan
+    addGuess(room, bot, word, scoreAt);
+    guessed.push(token);
+  }
+  return guessed;
 }
 
 /** Slumpar hjälpen ur rummets frö, så att alla som får hjälp med samma ord får samma bokstäver */
@@ -315,13 +410,18 @@ function guess(room: Room, player: Player, message: { word: string; round: numbe
   if (word.length !== room.settings.length) return "bad_length";
   if (!words.isValid(lang, word)) return "unknown_word";
 
-  const answer = room.words[lang]!.word;
+  addGuess(room, player, word, now);
+  return null;
+}
+
+/** Rättar en giltig gissning och räknar poängen */
+function addGuess(room: Room, player: Player, word: string, now: number) {
+  const answer = room.words[langOf(room, player)]!.word;
   player.guesses.push(word);
   player.marks.push(judge(word, answer).join(""));
   player.won = word === answer;
   player.done = player.won || player.guesses.length >= player.maxGuesses;
   if (player.won) player.points = pointsFor(room, player, now);
-  return null;
 }
 
 /**
@@ -398,23 +498,26 @@ export function advance(room: Room, now: number) {
   if (room.phase === "playing") {
     const active = players.filter((p) => p.inRound);
     for (const p of active) if (now >= p.endsAt) p.done = true;
-    if (active.every((p) => p.done || gone(room, p, now))) {
+    // En bot som inte har fler gissningar att göra hann inte klart, och den väntar vi inte på
+    const idle = (p: Player) => !!p.bot && !room.turns?.some((turn) => room.players[turn.token] === p);
+    if (active.every((p) => p.done || gone(room, p, now) || idle(p))) {
       for (const p of active) {
         p.done = true;
         p.score += p.points;
       }
+      room.turns = [];
       room.phase = room.round >= room.settings.rounds ? "finished" : "roundEnd";
     }
   }
   const admin = players.find((p) => p.id === room.admin);
   if (!admin || gone(room, admin, now)) {
-    const next = players.find((p) => p.offlineAt === null);
+    const next = players.find((p) => p.offlineAt === null && !p.bot);   // aldrig en bot
     if (next) {
       room.admin = next.id;
       // Den som tar över var med för att spela
       room.settings = { ...room.settings, hostPlays: true };
     }
-    else if (!admin) room.admin = players[0]?.id ?? 0;
+    else if (!admin) room.admin = players.find((p) => !p.bot)?.id ?? 0;
   }
 }
 
@@ -425,10 +528,11 @@ export interface MatchResult { account: number; won: boolean }
 
 /**
  * Statistiken efter en match, för dem som har konto. Oavgjort är ingen vinst,
- * och en match utan motståndare räknas inte.
+ * och en match utan motståndare räknas inte. Bottar räknas inte alls: en match mot bara bottar
+ * ger ingen statistik, och i andra avgörs vinsten mellan människorna.
  */
 export function matchResults(room: Room): MatchResult[] {
-  const players = list(room).filter((p) => p.inRound);
+  const players = list(room).filter((p) => p.inRound && !p.bot);
   if (players.length < 2) return [];
   const best = Math.max(...players.map((p) => p.score));
   const winners = players.filter((p) => best > 0 && p.score === best);
@@ -450,6 +554,7 @@ export const isExpired = (room: Room, now: number) => now >= room.usedAt + EXPIR
 /** Nästa tidpunkt då advance() eller radering behövs */
 export function nextWake(room: Room, now: number): number {
   const times = [room.usedAt + EXPIRES];
+  if (room.phase === "playing" && room.turns?.length) times.push(room.turns[0].at);
   for (const p of Object.values(room.players)) {
     if (room.phase === "playing" && p.inRound && !p.done) times.push(p.endsAt);
     if (p.offlineAt !== null && !gone(room, p, now)) times.push(goneAt(room, p));
@@ -477,6 +582,12 @@ export function lastGuess(room: Room, token: string, now: number) {
 export const seesGuess = (room: Room, token: string, guesser: string) =>
   sees(room, room.players[token], room.players[guesser]);
 
+/** När rundan tar slut, för den som inte spelar i den: en värd som tittar, eller den som kom in sent */
+function roundEndsAt(room: Room) {
+  const ends = list(room).filter((p) => p.inRound).map((p) => p.endsAt);
+  return ends.length ? Math.max(...ends) : room.startsAt + room.settings.minutes * 60_000;
+}
+
 /** Det en viss spelare får se. Andras bokstäver och ordet självt är aldrig med under rundan. */
 export function viewFor(room: Room, token: string, now: number) {
   const me = room.players[token];
@@ -496,7 +607,7 @@ export function viewFor(room: Room, token: string, now: number) {
       watches: watches(room, me),
       lang,
       guesses: me.guesses,
-      endsAt: me.endsAt,
+      endsAt: me.inRound ? me.endsAt : roundEndsAt(room),
       maxGuesses: me.maxGuesses,
       hint: me.hint ?? null,
       ...languages[lang],
@@ -508,6 +619,7 @@ export function viewFor(room: Room, token: string, now: number) {
       color: p.color,
       // Bara om man är inloggad, aldrig vilket konto
       member: !!p.account,
+      ...(p.bot && { bot: true }),
       lang: langOf(room, p),
       online: p.offlineAt === null,
       inRound: p.inRound,

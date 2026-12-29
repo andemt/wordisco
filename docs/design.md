@@ -82,7 +82,7 @@ Alla ikoner ritas på ett ställe: i listan överst i `<body>` i `public/index.h
 | `ticket-color` | Vikt remsa gula biljetter | Gå med på startsidan och Gå in, till vänster i knappen. |
 | `save-color` | Lutande rosa diskett med metallucka och randig etikett | Spara, till vänster i knappen. På liggande mobil är hela knappen en diskett i profilen och på namnsidan |
 | `close` | Kryss | Stänger en dialog |
-| `close-small` | Fetare kryss | Stänger en bubbla |
+| `close-small` | Fetare kryss | Stänger en bubbla, och tar bort en bot i lobbyn |
 | `share` | Pil upp ur en låda | Dela rummet, och spelet i Om |
 | `user` | Person | Användarnamnet i profilen, och Konto, som öppnar lådan med Skapa konto och Logga in |
 | `create` | Discokula med plus | Skapa ett rum i Disco |

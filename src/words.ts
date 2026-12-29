@@ -53,7 +53,7 @@ const lines = (text: string) => text.split(/\r?\n/).filter(Boolean);
 
 export const isValidWord = (lang: Lang, word: string) => getList(lang, word.length).valid.has(word);
 
-/** Alla lösningsord. Bara för låtsasspelarna i testpanelen och demon, se dev.ts och demo-state.ts. */
+/** Alla lösningsord. Bara för bottarna i rummen, testpanelen och demon, se bots.ts, dev.ts och demo-state.ts. */
 export const solutionWords = (lang: Lang, length: number) => getList(lang, length).solutions.map((s) => s.word);
 
 /** Raderna i filen är spelordningen för dagens ord */

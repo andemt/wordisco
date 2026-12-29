@@ -2,13 +2,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { DEMO_NAMES, isName, LANGS, nameChars } from "../public/site.js";
-import { ME, playDemo, type Demo, type DemoMessage, type DemoWords } from "../src/demo-state.ts";
+import { ME, playDemo, type Demo, type DemoMessage } from "../src/demo-state.ts";
 import type { Lang } from "../src/languages.ts";
 import { shuffledIndex } from "../src/random.ts";
+import type { Words } from "../src/room-state.ts";
 
 const lists = Object.fromEntries(LANGS.map((lang) => [lang,
   readFileSync(new URL(`../src/words/${lang}-5-losningar.txt`, import.meta.url), "utf8").split(/\r?\n/).filter(Boolean).map((line) => line.split(";")[0])]));
-const words: DemoWords = {
+const words: Words = {
   pick: (lang, _length, seed, count) => {
     const word = lists[lang][shuffledIndex(seed, count, lists[lang].length)];
     return { word, display: word.toLowerCase() };

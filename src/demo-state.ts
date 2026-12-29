@@ -1,5 +1,5 @@
 import { DEMO_NAMES } from "../public/site.js";
-import { judge } from "./judge.ts";
+import { any, between, planGuesses, type Skill } from "./bots.ts";
 import type { Lang } from "./languages.ts";
 import * as rules from "./room-state.ts";
 
@@ -24,6 +24,8 @@ const SKIP_TO = 5000;
 
 interface Guest { token: string; name: string; avatar: string; color: string; lang: Lang; member: boolean; wait: number }
 interface Turn { at: number; token: string; word: string }
+/** Låtsasspelarna gissar likadant oavsett inställningen för bottar, som inte finns i demon */
+const SKILL: Skill = { sloppy: 0.25, first: [4000, 14_000], pause: [6000, 18_000] };
 
 export interface Demo {
   version: number;
@@ -35,19 +37,12 @@ export interface Demo {
   turns: Turn[];
 }
 
-export interface DemoWords extends rules.Words {
-  solutions(lang: Lang, length: number): string[];
-}
-
 export type DemoMessage = rules.Message | { type: "skip" } | { type: "join"; name: unknown; lang?: unknown; avatar?: unknown; color?: unknown };
 export interface Request { state?: Demo | null; lang: Lang; settings?: unknown; message: DemoMessage }
 /** Som från ett riktigt rum. `now` är när det händer, och kan ligga framåt i tiden. */
 type Update = ReturnType<typeof rules.viewFor> | ReturnType<typeof rules.lastGuess>;
 
 const ALLOWED = ["settings", "lang", "help", "start", "lobby", "guess"];
-
-const between = (from: number, to: number) => Math.round(from + Math.random() * (to - from));
-const any = <T>(list: T[]) => list[Math.floor(Math.random() * list.length)];
 
 function newGuests(myName: unknown, langs: Lang[]): Guest[] {
   const names = DEMO_NAMES.filter((name) => name !== myName);
@@ -65,32 +60,12 @@ function newGuests(myName: unknown, langs: Lang[]): Guest[] {
   });
 }
 
-/** Sållar bort de flesta ord snabbt, så att starten håller sig under gratisplanens 10 ms */
-function sameGreens(word: string, other: string, marks: string) {
-  for (let i = 0; i < marks.length; i++) if ((marks[i] === "g") !== (word[i] === other[i])) return false;
-  return true;
-}
-
-/** Alla gissningar för rundan. Varje gissning passar med det spelaren vet, men ibland är någon slarvig. */
-function planTurns(room: rules.Room, words: DemoWords): Turn[] {
+/** Alla gissningar för rundan */
+function planTurns(room: rules.Room, words: rules.Words): Turn[] {
   const turns: Turn[] = [];
   for (const [token, player] of Object.entries(room.players)) {
     if (token === ME || !player.inRound) continue;
-    const lang = rules.langOf(room, player);
-    const all = words.solutions(lang, room.settings.length);
-    const answer = room.words[lang]!.word;
-    const { yellow = "", green = "" } = player.hint ?? {};
-    let left = all.filter((word) => [...yellow].every((letter) => word.includes(letter))
-      && [...green].every((letter, i) => letter === " " || word[i] === letter));
-    let at = room.startsAt + between(4000, 14_000);
-    for (let i = 0; i < player.maxGuesses && at < player.endsAt; i++) {
-      const word = Math.random() < 0.25 ? any(all) : any(left);
-      turns.push({ at, token, word });
-      if (word === answer) break;
-      const marks = judge(word, answer).join("");
-      left = left.filter((other) => sameGreens(word, other, marks) && judge(word, other).join("") === marks);
-      at += between(6000, 18_000);
-    }
+    turns.push(...rules.planFor(room, player, words, SKILL).map((turn) => ({ ...turn, token })));
   }
   return turns.sort((a, b) => a.at - b.at);
 }
@@ -119,7 +94,7 @@ function nextEvent({ room, guests, nextGuest, turns }: Demo): number {
 }
 
 /** Låter allt hända fram till `until`. `tell` får det som ett riktigt rum skulle ha skickat till dig. */
-function run(demo: Demo, until: number, words: DemoWords, tell?: (update: Update) => void) {
+function run(demo: Demo, until: number, words: rules.Words, tell?: (update: Update) => void) {
   const { room, guests, turns } = demo;
   for (let i = 0; i < MAX_EVENTS; i++) {
     const now = nextEvent(demo);
@@ -170,7 +145,7 @@ function skip(demo: Demo, now: number): string | null {
 }
 
 /** Utför det spelaren bad om. Ger det nya läget, och allt som händer tills spelaren gör något igen. */
-export function playDemo({ state, lang, settings, message }: Request, now: number, words: DemoWords, langs: Lang[]): { state: Demo; now: number; updates: Update[] } | { error: string } {
+export function playDemo({ state, lang, settings, message }: Request, now: number, words: rules.Words, langs: Lang[]): { state: Demo; now: number; updates: Update[] } | { error: string } {
   const joining = message.type === "join";
   if (!state && !joining) return { error: "not_joined" };
   if (state && state.version !== VERSION) return { error: "old_state" };

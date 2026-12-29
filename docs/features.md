@@ -13,6 +13,7 @@ Rader märkta **Förslag** är inte bestämda.
 | 3 och 4 bokstäver | 2 |
 | Försprång | **Byggt** |
 | Demo med låtsasspelare | **Byggt** |
+| Bottar i Disco | **Byggt** |
 
 Versionsindelningen är ett förslag.
 
@@ -98,7 +99,7 @@ Språket står först i alla adresser, som i Sauna Master: `/sv/profile`, `/en/d
 
 - Spelade, vunna och i rad, för **Disco**, **Dagens ord** och **Slumpa**. Solo räknas per språk. I profilen syns bara det man har spelat.
 - Solo-statistiken man redan har i webbläsaren följer med när man **skapar** ett konto. Loggar man in på ett konto som redan finns gäller kontots statistik.
-- En discomatch räknas när sista rundan är slut, för den som var med i den. Oavgjort är ingen vinst, och en match utan motståndare räknas inte. Utan konto sparas ingen discostatistik.
+- En discomatch räknas när sista rundan är slut, för den som var med i den. Oavgjort är ingen vinst, och en match utan motståndare räknas inte. [Bottar](#bottar) räknas inte som motståndare, och är flera människor med är det bäst av dem som vinner. Utan konto sparas ingen discostatistik.
 - Samma dagens ord räknas bara en gång per konto, även om man spelar det på två enheter.
 
 ## Slumpa
@@ -135,7 +136,7 @@ Språket står först i alla adresser, som i Sauna Master: `/sv/profile`, `/en/d
 - Admin börjar på sidan **Inställningar** och går sedan vidare till **lobbyn**. Kompisarna kommer direkt till lobbyn.
 - Rumskoden och en dela-knapp finns i lobbyn, och i inställningarna när rummet är skapat, utom på liggande mobil. Dela-knappen öppnar en dialog med QR-kod, rumskoden och en knapp som kopierar länken. På knappen står det i 5 sekunder att länken är kopierad. Om på startsidan delar hela spelet med samma dialog.
 - I lobbyn ser alla vilka som är med och vilka inställningar som gäller. Är spelarna många scrollar bara listan, inte hela sidan. Admin kan gå tillbaka och ändra dem.
-- Admin kan starta när minst en kompis är inne.
+- Admin kan starta när minst en kompis eller en [bot](#bottar) är inne.
 - Knapparna i Inställningar, Försprång, lobbyn och på resultatet ligger alltid kvar längst ner på skärmen. Sidfoten får en skugga uppåt när det finns mer att scrolla fram under den. Det gäller alla sidfötter, även i lådorna.
 - Tillbaka, både pilen och webbläsarens knapp, går ett steg i taget: Byt namn → Lobby → Inställningar → startsidan. Har man varit i Försprång är den ett eget steg. Under en match finns inga steg: admin får frågan om att avbryta spelet, och andra om att lämna rummet. Där man skriver sitt namn ligger knappen i sidfoten: ett hus när man är på väg in i rummet, och en pil när man byter namn i lobbyn. Sidan ska se ut och fungera som profilen, även på liggande mobil. Se [Instruktioner](../INSTRUCTIONS.md#profilen-och-namnsidan-i-disco).
 - **Att avbryta:** under en runda finns ingen knapp för en admin som spelar, men webbläsarens bakåtknapp frågar om man vill avbryta. Mellan rundorna, och när värden tittar, ligger soffan längst till vänster i sidfoten. Efter en fråga går alla tillbaka till lobbyn, och får veta vem som avbröt. Rummet är kvar, men matchens poäng försvinner. Andra spelare kan inte avbryta för alla. De har en pil, som frågar om de vill gå ur rummet.
@@ -161,10 +162,23 @@ För konferenser och klassrum: värden startar spelet från scenen och låter g�
 - Admin väljer **Värden: Spelar** eller **Tittar** i inställningarna.
 - En värd som tittar ser de 10 bräden som ligger bäst till, bara färgerna. Är spelarna fler står det till exempel "+40 till" under. När de 10 första har klarat ordet visas nästa 10, med till exempel "11–20 av 40" under, och så vidare. Den som har slut på gissningar hamnar sist. Den som kommit längst visas först, och den som klarat ordet får grön bakgrund. Vyn anpassar sig efter skärmen.
 - Värden syns varken i spelarlistan i lobbyn eller i resultatlistan.
-- Det behövs minst två spelare utöver värden för att starta.
+- Det behövs minst två spelare utöver värden för att starta. Bottar räknas, men minst en måste vara en människa. Det gäller också när nästa runda ska börja.
 - Upp till 50 får spela, mot annars 10. Värden räknas inte in. Då ser spelarna bara sitt eget bräde under rundan.
 - Är fler än 10 i rummet, värden inräknad, går det inte att byta till att värden spelar. Annars skulle man komma runt gränsen på 10.
 - Tappar värden anslutningen dröjer det 3 minuter innan någon annan tar över. Den som tar över spelar vidare. Är de då fler än 10 får alla vara kvar, men ingen ny kommer in och alla ser bara sitt eget bräde.
+
+### Bottar
+
+Så att man kan spela Disco även när ingen kompis är med.
+
+- Admin lägger till bottar i lobbyn, med den streckade raden sist i listan, och tar bort dem med krysset på deras rad. Högst **3** i ett rum.
+- De heter Bip, Bop och Boogie och har en egen robotfigur, som ingen annan kan välja. I lobbyn står det också "bot" längst till höger på raden, före admins kryss.
+- **Bottar** i inställningarna är Lätta, Medel (förvalt) eller Svåra, lika för alla. Det styr hur ofta de slarvar och hur snabbt de gissar. I en simulering klarar lätta ungefär 6 ord av 10, medel 9 av 10 och svåra nästan alla. Nivåerna står i `src/bots.ts`.
+- De räknas in i gränsen på 10 spelare, men en människa går före: är rummet fullt försvinner den bot som kom sist när en kompis går med.
+- Med valfritt språk spelar de på samma språk som den första människan.
+- När alla människor är klara gör bottarna resten av sina gissningar på 5 sekunder. Poängen räknas på tiden de skulle ha gissat, så ingen tjänar på det.
+- En bot blir aldrig admin och kan inte få försprång.
+- I demon finns de inte, för där är alla andra redan låtsasspelare.
 
 ### Figur och färg
 

@@ -1,4 +1,4 @@
-// Discokulan i Nästa på namnsidan, när man skapar ett rum på liggande mobil. Den är hela knappen, se #name-done i style.css.
+// Discokulan i Skapa på startsidan, och i Nästa på namnsidan när man skapar ett rum. På liggande mobil är den hela knappen, se #name-done i style.css.
 // Den ritas i en canvas, så att rutorna kan vandra runt som på en riktig kula: smalast vid kanterna och bredast i mitten.
 
 import { $, calm } from "/ui.js";
@@ -18,11 +18,8 @@ const ROWS = [
 ];
 const COLS = ROWS[0].length;
 
-const canvas = $("name-ball");
-const ctx = canvas.getContext("2d");
-let frame = 0;
-
-function draw(turn) {
+function draw(ctx, turn) {
+  const { canvas } = ctx;
   ctx.setTransform(canvas.width / SIZE, 0, 0, canvas.height / SIZE, 0, 0);
   ctx.clearRect(0, 0, SIZE, SIZE);
   ctx.save();
@@ -50,18 +47,25 @@ function draw(turn) {
     });
   });
   // Glimten står still, för lampan gör det
+  if (canvas.offsetLeft < 0) ctx.translate(13, 7);   // kulans kanter är kapade av knappen, så glimten sitter längre in
   ctx.fillStyle = "#fff1e0";
   ctx.fill(new Path2D("M20 8Q20 15 27 15Q20 15 20 22Q20 15 13 15Q20 15 20 8z"));
   ctx.restore();
 }
 
-function spin(now) {
-  draw(calm.matches ? 0 : now % LAP / LAP);
-  frame = calm.matches ? 0 : requestAnimationFrame(spin);
+function ball(canvas) {
+  const ctx = canvas.getContext("2d");
+  let frame = 0;
+  const spin = (now) => {
+    draw(ctx, calm.matches ? 0 : now % LAP / LAP);
+    frame = calm.matches ? 0 : requestAnimationFrame(spin);
+  };
+  // Snurrar bara när kulan syns, så att den inte drar batteri i onödan
+  new IntersectionObserver((entries) => {
+    cancelAnimationFrame(frame);
+    if (entries.at(-1).isIntersecting) spin(performance.now());
+  }).observe(canvas);
 }
 
-// Snurrar bara när kulan syns, så att den inte drar batteri i onödan
-new IntersectionObserver((entries) => {
-  cancelAnimationFrame(frame);
-  if (entries.at(-1).isIntersecting) spin(performance.now());
-}).observe(canvas);
+ball($("name-ball"));
+ball($("start-ball"));

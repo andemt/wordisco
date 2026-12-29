@@ -26,8 +26,8 @@ Versionsindelningen är ett förslag.
 - Längst till höger finns profilknappen, som visar min figur. Utan konto öppnar den profilen. Är man inloggad öppnar den en meny med **Ändra profil**, **Ändra konto** och **Logga ut**. Se [Profil och konto](#profil-och-konto).
 - **Disco** är spel med andra: knapparna **Skapa** och **Gå med** ligger bredvid varandra. Gå med öppnar en låda där man skriver rumskoden, på samma sätt som språkväljaren. På pekskärm skrivs koden med spelets eget tangentbord, alltid engelskt och med siffror. I, L och O är avstängda eftersom de aldrig finns i en kod. Knappen **Gå in** ligger i en sidfot som är kvar längst ner, med ett hus till vänster som stänger lådan. Finns inte rummet står det i lådan, så att man kan rätta koden direkt.
 - **Solo** är spel för en: **Dagens ord** och **Slumpa**. På liggande mobil ligger de bredvid varandra.
-- På liggande mobil är toppen och innehållet bredare än på andra skärmar. Varje spelläge är en rad, med rubrik och beskrivning till vänster om knapparna.
-- Längst ner ligger en sidfot som är kvar när man scrollar, med knappen **Om** till höger. Den öppnar en låda med spelets korta beskrivning (samma text som vid delning), en skärmdump, och det vi vill lyfta fram: upp till 50 spelare, försprång och språken. Under skärmdumpen står ”Skapat av emperium.se”, med länk. På mobil, både stående och liggande, står bara ”emperium.se”. Längst ner finns en dela-knapp. Den öppnar samma dialog som i lobbyn, med QR-kod och en knapp som kopierar länken, men till startsidan på språket som gäller. Adressen står där rumskoden annars är, i ett fält som ser ut som adressfältet i en webbläsare. På liggande mobil är Om en egen vy. På liggande mobil är sidfoten bara ett rundat hörn runt knappen, längst ner till höger på skärmen, med vågor både längs överkanten och vänsterkanten.
+- På liggande mobil är toppen och innehållet bredare än på andra skärmar. Varje spelläge är en rad, med rubrik och beskrivning till vänster om knapparna. Finns det plats på höjden blir det mer luft mellan raderna.
+- Längst ner ligger en sidfot som är kvar när man scrollar, med knappen **Om** till höger, en vinylskiva med ett i. Den öppnar en låda med spelets korta beskrivning (samma text som vid delning), en skärmdump, och det vi vill lyfta fram: upp till 50 spelare, försprång och språken. Under skärmdumpen står ”Skapat av emperium.se”, med länk. På mobil, både stående och liggande, står bara ”emperium.se”. Längst ner finns en dela-knapp. Den öppnar samma dialog som i lobbyn, med QR-kod och en knapp som kopierar länken, men till startsidan på språket som gäller. Adressen står där rumskoden annars är, i ett fält som ser ut som adressfältet i en webbläsare. På liggande mobil är Om en egen vy. På liggande mobil är sidfoten bara ett rundat hörn runt knappen, längst ner till höger på skärmen, med vågor både längs överkanten och vänsterkanten.
 
 ## Adresser
 
@@ -114,7 +114,7 @@ Språket står först i alla adresser, som i Sauna Master: `/sv/profile`, `/en/d
 ## Dagens ord
 
 - Alla får samma ord samma dag. Varje språk har sitt eget ord, och man kan spela alla.
-- Startsidan visar hur det har gått i dag på det valda språket.
+- Startsidan visar hur det har gått i dag på det valda språket. Har man klarat ordet står en bock till höger på knappen.
 - 5 bokstäver och 6 gissningar.
 - Nytt ord vid midnatt, spelarens lokala tid. Servern godtar bara datum som är "i dag" någonstans på jorden.
 - Fyrkant = rätt plats, cirkel = finns i ordet. Formen gör att det går att spela även om man har svårt att skilja färgerna åt.

@@ -465,7 +465,11 @@ async function draw() {
     // Den som kom in sent har det bara under rundan.
     const bigScreen = (on) => document.body.classList.toggle("watching", on);
     bigScreen(spectates(state) && state.phase !== "lobby");
-    if (inLobby(state)) drawLobby(before, state);
+    if (inLobby(state)) {
+      // Webbläsarens bakåtknapp, som frågar om att avbryta, har redan backat till till exempel inställningarna. Efter en match är steget alltid lobbyn.
+      if (before && !inLobby(before) && step() !== "lobby") goTo("lobby");
+      drawLobby(before, state);
+    }
     else {
       // Starttiden också, för runda 1 i en ny match kan komma direkt efter runda 1 i den förra
       const sameRound = before && before.phase !== "lobby" && before.round === state.round && before.startsAt === state.startsAt;

@@ -117,7 +117,10 @@ function drawStart() {
     : !saved.over ? t("start.going", { n: saved.guesses.length, max: 6 })
     : saved.won ? t("start.solved", { n: saved.guesses.length }) : t("start.missed");
   const random = store.get(`random:${lang}`);
-  $("status-daily").textContent = status(store.get(`daily:${lang}:${date}`)) ?? t("start.fresh");
+  const daily = store.get(`daily:${lang}:${date}`);
+  $("daily-date").textContent = Number(date.slice(-2));
+  $("status-daily").textContent = status(daily) ?? t("start.fresh");
+  $("daily-done").toggleAttribute("hidden", !daily?.won);   // svg har ingen egenskap som heter hidden
   $("status-random").textContent = (random?.over ? null : status(random)) ?? t("start.unlimited");
   drawButton();
   $("lang").querySelector("img").src = `/flags/${lang}.svg`;

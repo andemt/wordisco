@@ -10,16 +10,19 @@ Färgerna är variabler överst i `public/style.css`.
 
 | Färg | Variabel | Används till |
 |---|---|---|
-| Mörklila | `--top` | Toppen, högerfältet och sekundära knappar |
+| Mörklila | `--top` | Toppen och sekundära knappar |
 | Lila | `--room` | Sidans bakgrund |
 | Ljusare lila | `--floor`, `--foot` | Lådor och rutor, och sidfoten |
-| Gul | `--amber` | Solo, Gissa, lådornas rubrikband och tangenten som stänger tangentbordet |
+| Gul | `--amber` | Solo, Gissa, valda alternativ i inställningarna, lådornas rubrikband och tangenten som stänger tangentbordet |
 | Ljusblå | `--sky` | Disco, och den viktigaste knappen i rum och lådor |
+| Ljusgul | `--ticket` | Biljetten i Gå med på liggande mobil |
 | Grön | `--green` | Rätt plats |
 | Rosa | `--pink` | Sudda, fel och när tiden håller på att ta slut |
 | Gräddvit | `--light` | Text, textfält, rumskoden och det man har valt |
 
 - **Dagens ord och Slumpa** går från ljust till mörkt på dator och stående mobil: brädet på `--foot`, tangentbordet på `--room` och raden längst ner på `--top`. De tomma rutorna är mörkare än bakgrunden, och raden man skriver på är mörkast. Disco har brädet på `--room` och tangentbordet på `--foot`.
+- **Valda alternativ** i inställningarna är gula, så att de inte ser ut som textfält.
+- **Rumskodens rutor** i lobbyn och där man delar, och adressen på `/share`, har samma inre ram som ett textfält man står i.
 - Gul och ljusblå är loggans färger: ”Wor” är gult och ”disco” är blått.
 - Gult betyder också att bokstaven finns i ordet men på en annan plats.
 - **Form säger samma sak som färg:** fyrkant är rätt plats och cirkel är fel plats. Spelet ska gå att spela utan att se skillnad på färgerna.
@@ -30,19 +33,19 @@ Färgerna är variabler överst i `public/style.css`.
 - **Familjen Grotesk** till allt annat.
 - **Undantag:** adressen i dialogen där man delar spelet har enhetens eget typsnitt, så att den ser ut som i en webbläsare.
 
-## Staplar
+## Vågor
 
-Kanterna på toppar, sidfötter, rubrikband och högerfältet är staplar i olika längd, som i en equalizer. De är spelets kännetecken. Där två ytor möts med en sådan kant används samma staplar, fast lägre på små ytor.
+Kanterna på toppar, sidfötter och rubrikband är mjuka vågor. De är spelets kännetecken. Där två ytor möts med en sådan kant används samma vågor, fast lägre på små ytor. **Högerfältet på liggande mobil har en rak kant**, så att bukten runt knappen är det enda som sticker ut.
 
-Ritningarna och måtten ligger samlade överst i `public/style.css`, i variablerna som börjar med `--bars`. Ska mönstret bytas måste alla fyra ritningarna bytas: en för vågräta kanter, och tre för högerfältet och Om-hörnet på liggande mobil.
+Ritningarna och måtten ligger samlade överst i `public/style.css`, i variablerna som börjar med `--bars`. Ska mönstret bytas måste båda ritningarna bytas: en för vågräta kanter och en för Om-hörnet på liggande mobil.
 
 ## Knappar
 
-- **Primär:** fylld, för det man oftast vill göra. Högst en i varje vy.
+- **Primär:** fylld, för det man oftast vill göra. Högst en i varje vy. Den är blå i rum och gul i Solo. Undantagen är Nytt ord i Slumpa, som är blå så att den gula playpilen syns, och knappar som är formade som föremål på [liggande mobil](#liggande-mobil), som får ha föremålets egen färg.
 - **Sekundär:** mörk med färgad ram, för alternativen bredvid.
 - Har en knapp bara en ikon är den fyrkantig. Texten finns då kvar för skärmläsare, och som ruta (`title`) när man håller musen över knappen. Sätt båda med `setLabel` i `public/i18n.js`. Gömmer `style.css` texten i en `<span>` bara på vissa skärmar får knappen sin ruta av sig själv, om den är `.primary` eller `.pick`.
 - **Sudda** är rosa utan inre ram, i alla spelets tangentbord.
-- **Tangenterna** är upphöjda, med en mörkare framkant nertill, och sjunker när man trycker. I spelet sjunker de också när man skriver på ett vanligt tangentbord. Skift står kvar nere så länge den är på. Framkanten ryms i tangentens höjd, så att tangentbordet inte blir högre. Det gäller alla spelets tangentbord, men inte andra knappar.
+- **Tangenterna** är upphöjda, med en mörkare framkant nertill, och sjunker när man trycker. I spelet sjunker de också när man skriver på ett vanligt tangentbord. Skift står kvar nere så länge den är på. Framkanten ryms i tangentens höjd, så att tangentbordet inte blir högre. Det gäller alla spelets tangentbord, men inte andra knappar. Undantaget är knapparna som sticker in från kanten på [liggande mobil](#liggande-mobil), som är ett test.
 
 ## Ikoner
 
@@ -55,8 +58,8 @@ Alla ikoner ritas på ett ställe: i listan överst i `<body>` i `public/index.h
 - **Återanvänd en ikon ur listan innan du ritar en ny.** Klistra aldrig in samma teckning en gång till.
 - En ikon ska betyda samma sak överallt. Passar ingen i listan behövs en ny.
 - **Linjeikoner** ritas i 24 × 24 utan färg i teckningen. Färg, linjetjocklek (oftast 2,4) och runda ändar kommer från knappen i `style.css`.
-- **Tecknade ikoner** (målflaggan, den gula soffan, disketten, den gräddvita personen med plus, den gräddvita nyckeln, den gräddvita soptunnan och den gräddvita öppningen med pil) har egna färger och mörk kontur. De är gjorda för fyllda knappar.
-- **Lobbyn** har en soffa som ikon. I de fyllda knapparna är den en helgul chesterfield med mörka knappar i ryggen och mörk kontur, tecknad som målflaggan på Starta. I de mörka knapparna under en match är den samma chesterfield som linjeikon (`sofa`), också med knappar i ryggen men utan egna färger. Den står före texten i Till lobbyn, med pilen sist. Den är också knappen för admin som avbryter matchen: i sidfoten på resultatet och när värden tittar. Under en runda visas den inte för den som spelar. På liggande mobil ligger den alltid överst i högerfältet. På smala mobiler (under 390 px) visas inte pilen, och på liggande mobil syns bara soffan.
+- **Tecknade ikoner** (målflaggan, den gula soffan, den gula biljetten, den gula playpilen, disketten, den gräddvita personen med plus, den gräddvita nyckeln, den gräddvita soptunnan och den gräddvita öppningen med pil) har egna färger och mörk kontur. De är gjorda för fyllda knappar. Namnet slutar alltid på `-color`, även när det inte finns någon linjeikon med samma namn.
+- **Lobbyn** har en soffa som ikon. I de fyllda knapparna är den en helgul chesterfield med mörka knappar i ryggen och mörk kontur, tecknad som målflaggan på Starta. I de mörka knapparna under en match är den samma chesterfield som linjeikon (`sofa`), också med knappar i ryggen men utan egna färger. Den står före texten i Till lobbyn, med pilen sist. Den är också knappen för admin som avbryter matchen: i sidfoten på resultatet och när värden tittar. Under en runda visas den inte för den som spelar. På liggande mobil ligger den alltid överst i högerfältet. Får texten inte plats i Till lobbyn glider den fram och tillbaka, som ett långt användarnamn. På stående mobil har Till lobbyn i inställningarna och försprånget ingen soffa, bara texten och pilen. På resultatet visas inte pilen på smala mobiler (under 390 px), och på liggande mobil syns bara soffan.
 
 | Namn | Bild | Betyder |
 |---|---|---|
@@ -73,20 +76,24 @@ Alla ikoner ritas på ett ställe: i listan överst i `<body>` i `public/index.h
 | `chevron-down` | Vinkel nedåt | Öppnar språkvalet |
 | `sofa-color` | Gul soffa | Till lobbyn, i fyllda knappar |
 | `sofa` | Soffa i linjer | Admin avbryter matchen och går till lobbyn, i mörka knappar |
-| `flag` | Målflagga | Starta och nästa runda |
+| `flag-color` | Målflagga | Starta och nästa runda |
 | `settings` | Kugghjul | Rummets inställningar |
 | `baby` | Bebis | Försprång, och vem som får hjälp |
-| `save` | Lila diskett med etikett | Spara |
+| `save-color` | Lila diskett med etikett | Spara. På liggande mobil är hela knappen en diskett i profilen och på namnsidan |
 | `close` | Kryss | Stänger en dialog |
 | `close-small` | Fetare kryss | Stänger en bubbla |
 | `share` | Pil upp ur en låda | Dela rummet, och spelet i Om |
-| `user` | Person | Användarnamnet i profilen |
+| `user` | Person | Användarnamnet i profilen, och Konto, som öppnar lådan med Skapa konto och Logga in |
 | `create` | Discokula med plus | Skapa ett rum i Disco |
-| `join` | Biljett | Gå med i ett rum i Disco, och Gå in efter rumskoden |
+| `lobby-color` | Stor cognacsfärgad soffa, med grönrandig tapet i det runda till vänster | Till lobbyn i inställningarna och försprånget, på liggande mobil, där den är hela knappen |
+| `club-color` | Rosa klubbskylt med lampor | Logga in på sista steget, på liggande mobil, där den är hela knappen |
+| `name-tag-color` | Gul namnlapp med ansikte | Skapa konto på sista steget, på liggande mobil, där den är hela knappen |
+| `join` | Biljett | Gå med i ett rum i Disco, på startsidan |
+| `join-color` | Samma linjer som `join`, med gul biljett | Gå in, efter rumskoden. Står före texten. På liggande mobil är hela knappen en biljett i stället |
 | `sign-up` | Person med plus | Skapa konto, i mörka knappar |
-| `sign-up-color` | Samma linjer som `sign-up`, med gräddvitt huvud och gräddvit kropp | Skapa konto, i fyllda knappar. Står före texten, på mobil på sista steget. På liggande mobil syns bara ikonen |
+| `sign-up-color` | Samma linjer som `sign-up`, med gräddvitt huvud och gräddvit kropp | Skapa konto, i fyllda knappar. Står före texten, på mobil på sista steget. På liggande mobil är hela knappen en namnlapp i stället |
 | `log-in` | Pil in i en ram | Logga in, i mörka knappar |
-| `log-in-color` | Samma linjer som `log-in`, med gräddvit öppning | Logga in, i fyllda knappar. Står före texten. På liggande mobil syns bara ikonen, på sista steget |
+| `log-in-color` | Samma linjer som `log-in`, med gräddvit öppning | Logga in, i fyllda knappar. Står före texten. På liggande mobil är hela knappen en klubbskylt i stället |
 | `log-out` | Öppen dörr med fyllt dörrblad | Logga ut |
 | `daily` | Kalender | Dagens ord |
 | `random` | Tärning | Slumpat ord |
@@ -96,7 +103,7 @@ Alla ikoner ritas på ett ställe: i listan överst i `<body>` i `public/index.h
 | `help` | Frågetecken | Be om en gul bokstav i Slumpa |
 | `eye` | Öga | Visar ordet i demon. Ligger där huset annars är under spelet |
 | `forward` | Dubbel play | Spolar fram i demon, på ögats plats när man är klar eller när värden tittar. På liggande mobil ligger den då under soffans plats |
-| `play` | Play | Nytt ord i Slumpa, när ordet är klart |
+| `play-color` | Gul play | Nytt ord i Slumpa, när ordet är klart |
 | `restart` | Snurrad pil | Börja ny i Slumpa |
 | `crown` | Krona | Rummets admin, och ettan på prispallen |
 | `keyboard-close` | Tangentbord med pil ner | Stänger tangentbordet |
@@ -121,7 +128,7 @@ Varje språk har en flagga i `public/flags/`. Alla ställen visar samma fil.
 
 På stående mobil är lådorna lika breda som skärmen. Rubrik, texter, fält och sidfot börjar 18 px från kanten, som på namnsidan i Disco och i lobbyn. Tangentborden går närmare, 8 px från kanten.
 
-På dator och stående mobil ligger spelets tangentbord i en sidfot med staplar, som sidfoten på startsidan. Under det, längst ner, ligger spelets topp med knappen, rubriken och klockan. Den har också staplar i överkanten, kortare och förskjutna så att de skiljer sig från tangentbordets, och ligger kvar där när tangentbordet är borta. Det gäller bara medan man spelar och Solos resultat. Lobbyn, resultatet i Disco och vyn för en värd som tittar har toppen överst. På liggande mobil är det delat och har ingen sidfot.
+På dator och stående mobil ligger spelets tangentbord i en sidfot med vågor, som sidfoten på startsidan. Under det, längst ner, ligger spelets topp med knappen, rubriken och klockan. Den har också vågor i överkanten, kortare och förskjutna så att de skiljer sig från tangentbordets, och ligger kvar där när tangentbordet är borta. Det gäller bara medan man spelar och Solos resultat. Lobbyn, resultatet i Disco och vyn för en värd som tittar har toppen överst. På liggande mobil är det delat och har ingen sidfot.
 
 | Skärm | Villkor i `style.css` |
 |---|---|
@@ -131,26 +138,38 @@ På dator och stående mobil ligger spelets tangentbord i en sidfot med staplar,
 
 ### Stående mobil
 
+- På skärmar som är högst 560 px höga står raderna i siffertangentbordet tätare, 4 px i stället för 7.
 - Knapparna i raden under tangentbordet, till exempel tillbaka och menyn i Slumpa, har ram som på andra skärmar.
 - I Dagens ord och Slumpa ligger rubriken till höger och huset till vänster, även på dator. I Slumpa på dator har huset frågetecknet och Börja ny direkt till höger om sig, alla tre som ikoner. På stående mobil ligger de i stället i en meny längst ner till vänster, med ikon och text på varje rad. Den öppnas uppåt, med en pil mot knappen. När ordet är klart är menyn borta, och huset och play-knappen ligger där i stället.
 - **Profilknappens meny**, när man är inloggad, ser ut som menyn i Slumpa på alla skärmar, med ikon och text på varje rad. Den öppnas nedåt, med en pil mot knappen. Rutan är gemensam, `.dropdown` i `style.css`, och öppnas med `dropdown` i `public/ui.js`.
 - Startsidan har loggan till vänster. Till höger ligger profilknappen med språket under, som en rund flagga.
-- Rubriken står inne i det tomma textfältet, så att lådorna blir lägre.
+- Rubriken står inne i det tomma textfältet, så att lådorna blir lägre. Får den eller beskrivningen inte plats glider texten fram och tillbaka, även på liggande mobil. Under fältet i det delade tangentbordet bryts beskrivningen på flera rader i stället.
 - I Om syns bara skärmdumpens högra halva, kant i kant med skärmens vänsterkant och högst 30 % av skärmens bredd. Höjden är alltid densamma, så på smala skärmar syns lite mindre än halva. Texten flyter runt den.
 
 ### Liggande mobil
 
 Höjden är det som är ont om, så använd bredden.
 
-- **Högerfält i stället för sidhuvud och sidfot.** Huset (eller Tillbaka) ligger överst och resten av knapparna längst ner, med den viktigaste nederst.
-- **En låda med mycket innehåll är en egen vy**, med högerfält. Det gäller också lådor med textfält, eftersom det delade tangentbordet behöver hela bredden. Exempel: profilen, Skapa konto, Logga in, Gå med och Om. I Om finns huset och dela-knappen i fältet. Skärmdumpen står högst upp till vänster och är kvar när texten till höger scrollar. Den är alltid lika stor och klipps nertill om skärmen är låg. Prispallen är också en egen vy, men utan högerfält: den har bara en knapp, mitt på högerkanten.
-- **En låda kan vara kvar som låda** om innehållet går att lägga på bredden så att det får plats, och den inte har några textfält. Exempel: språkväljaren, som har språken i tre kolumner.
+- **Högerfält i stället för sidhuvud och sidfot.** Huset (eller Tillbaka) ligger överst och resten av knapparna längst ner, med den viktigaste nederst. Fältet är **ljusare än bakgrunden** (`--rail`, samma lila som `--foot`), så att bukten runt knappen syns. Det är upphöjt som kolumnen med brädet i spelet, med en mörk framkant till vänster (`--rail-front`) och en ljus kant innanför. Kanterna följer bukten. Knapparna med ram har fältets färg i sig, och ramen och ikonen är dämpade till 70 %, så att de inte lyser mer än den viktigaste knappen.
+- **Test, i Gå med, profilen, namnsidan i Disco, inställningarna, försprånget och lobbyn:** den viktigaste knappen sticker in från skärmens högerkant, mitt på höjden, och når lite utanför högerfältet. Den är upphöjd och sjunker som tangenterna. Knappen har formen av det den gör, med texten i Shrikhand. **Föremål får ha sin egen färg**, men vanliga knappar är blå. Fungerar det kan fler göras likadant.
+  - **Gå in** är en biljett, i version 2: högerfältet buktar ut runt den, och biljettens vänstersida följer bukten. Den är lägre än de andra, 60 px, och har ett jack mitt på skärmkanten. Den är dämpad lila tills alla fyra tecknen är ifyllda. Då blir den ljusgul, som papper, och matas ut från kanten. Den går att trycka på även när den är dämpad, och då står det vad som är fel.
+  - **Version 2: bukten.** Högerfältet buktar ut runt knappen och följer föremålets form, 10 px utanför. Den går högst 22 px utanför fältet, med framkanten inräknad, så att den inte når tangenterna. Biljetten, disketten, discokulan och soffan har den. **Bukten ska vara ungefär lika stor överallt**, runt 90–100 px hög, och knapparna 60–73 px. De andra har version 1.
+  - **Spara** är en diskett med avskuret hörn och mörk lucka. Etiketten har en gul, en rosa och en grön rand, och texten under dem. Den finns i profilen och när man byter namn i lobbyn. På franska är ordet för långt, så där har etiketten rader i stället.
+  - **Nästa** på namnsidan, när man skapar ett rum, är en discokula, med texten på ett band runt den. Den är helt rund, 68 px, och når precis ut till kanten. Den snurrar sakta, ett varv på 16 sekunder, medan bandet och glimten står still. Den ritas i `public/ball.js`. Med minskad rörelse står den still. De flesta rutorna är blå, och några är gula, rosa och gröna.
+  - **Till lobbyn**, i inställningarna och försprånget, är en cognacsfärgad chesterfield, lika hög som knappen. Grönrandig tapet fyller det runda till vänster, så att formen följer bukten. Ett gräddvitt band över den nedre halvan, 40 % genomskinligt, har texten Lobby och under den en pil som studsar i sidled. Med minskad rörelse står den still. Den lilla soffikonen i andra knappar är fortfarande gul. På franska står det Salon och på spanska Sala, eftersom hela texten är för lång. Den läses upp.
+  - **Starta** i lobbyn är en målflagga med texten på ett blått band. Den vajar i vinden: vågen vandrar från stången ut mot den fria kanten. Den ritas i `public/flag.js`. Tyget sitter fast längs en trästång, som börjar under det och går snett upp åt höger, ut utanför skärmen. Vänsterkanten är rundad inåt. Tyget är urblekt och hänger still tills ni är tillräckligt många. Då kommer färgerna tillbaka, flaggan matas ut från kanten och vinden tar i. Med minskad rörelse hänger den still. Flaggan har ingen bukt.
+  - **Logga in**, på sista steget, är en klubbskylt med lampor runt kanten och neontext. Den är släckt tills pinkoden är ifylld. Då tänds den och lamporna blinkar. På franska och spanska står det Entrer och Entrar, eftersom hela texten är för lång. Den läses upp.
+  - **Skapa konto**, på sista steget, är en gul namnlapp med ett leende ansikte och texten på det gräddvita fältet. Den är urblekt tills pinkoden är ifylld.
+  - **Gå in** på namnsidan och **Nästa** i Skapa konto, Logga in och Byt pinkod är en rund knapp med texten på ett band, där breda pilar i två gula toner vandrar åt höger. Med minskad rörelse står de still.
+- **En låda med mycket innehåll är en egen vy**, med högerfält. Det gäller också lådor med textfält, eftersom det delade tangentbordet behöver hela bredden. Exempel: profilen, Skapa konto, Logga in, Gå med och Om. Även Konto, som man väljer Skapa konto eller Logga in i, är en egen vy, eftersom den ligger mellan andra sådana. I Om finns huset och dela-knappen i fältet. Skärmdumpen står högst upp till vänster och är kvar när texten till höger scrollar. Den är alltid lika stor och klipps nertill om skärmen är låg. Prispallen är också en egen vy, men utan högerfält: den har bara en knapp, mitt på högerkanten.
+- **En låda kan vara kvar som låda** om innehållet går att lägga på bredden så att det får plats, och den inte har några textfält. Exempel: språkväljaren, som har språken i tre kolumner. Knapparna är 52 px höga, och luften mellan raderna växer med skärmen, så att lådan inte blir för låg.
 - **Innehållet står mitt på höjden** i profilen, namnsidan i Disco, Skapa konto, Logga in och Gå med. Får det inte plats börjar det uppifrån och scrollar.
 - **Textfält har delat tangentbord**, med en halva på var sida om fältet. Behövs flera fält visas de ett i taget, som steg.
-- **Knappar och fält är lägre**, 40 px, och ikonknapparna i högerfältet är 48 px.
+- **Knappar och fält är lägre**, 40 px, även ikonknapparna i högerfältet. Den viktigaste knappen där är 48 px, så att den syns mest. Fältet är 60 px brett.
 - **Rubrikbanden är lägre**, både i lådor och dialoger.
+- **Skapa konto, Logga in, Byt pinkod och Radera konto** har rubriken som en gul flik längst upp till vänster. Den är bara så bred som texten, rund nertill till höger och utan vågor. Steget, som 1/3, står i fliken. Överst i högerfältet ligger Tillbaka i stället för huset.
 - **Skugga uppe och nere** visar att det finns mer att scrolla till åt det hållet, på alla sidor med högerfält.
 - **Startsidan är ett undantag:** den har kvar sin topp, och sidfoten är ett hörn runt Om.
-- **Spelet är ett undantag:** det har inget högerfält, så att det delade tangentbordet får hela bredden. Brädet är i mitten med en halva på var sida, och kolumnen tar upp till 40 % av bredden, så länge brädet får plats på höjden. Sista raden delas så att Gissa slutar i linje med raderna ovanför. På svenska och norska har den vänstra halvan en tangent mer än den högra, så kolumnen står en halv tangent till höger om skärmens mitt. Kolumnen med brädet har sidfotens färg, med raka sidor utan staplar. Den är upphöjd som tangenterna, med en ljus kant till vänster och en mörkare framkant till höger. I Disco står klockan överst i kolumnen, och högst fyra motståndare ovanför tangenterna, två på var sida. I Dagens ord och Slumpa finns inga motståndare, så där står tangentbordet mitt på höjden. I Dagens ord ligger huset i övre högra hörnet. I Slumpa ligger huset, Hjälp och Börja ny i en meny i övre högra hörnet, med ikon och text på varje rad. Den öppnas till vänster om knappen, med en pil mot den. När ordet är klart är menyn borta, och huset ligger i det vänstra hörnet med play-knappen bredvid. Pilen för den som inte är admin i Disco ligger i det vänstra. När man är klar står brädet till vänster och resultatet till höger. I Disco står motståndarna då på rad till höger.
+- **Spelet är ett undantag:** det har inget högerfält, så att det delade tangentbordet får hela bredden. Brädet är i mitten med en halva på var sida, och kolumnen tar upp till 40 % av bredden, så länge brädet får plats på höjden. Sista raden delas så att Gissa slutar i linje med raderna ovanför. På svenska och norska har den vänstra halvan en tangent mer än den högra, så kolumnen står en halv tangent till höger om skärmens mitt. Kolumnen med brädet har sidfotens färg, med raka sidor utan vågor. Den är upphöjd som högerfältet på andra sidor, med en mörk framkant till vänster och en ljus kant innanför. I Disco står klockan överst i kolumnen, och högst fyra motståndare ovanför tangenterna, två på var sida. I Dagens ord och Slumpa finns inga motståndare, så där står tangentbordet mitt på höjden. I Dagens ord ligger huset i övre högra hörnet. I Slumpa ligger huset, Hjälp och Börja ny i en meny i övre högra hörnet, med ikon och text på varje rad. Den öppnas till vänster om knappen, med en pil mot den. Knapparna i hörnen är 40 px, som de sekundära i högerfältet. När ordet är klart är menyn borta, och huset ligger i det vänstra hörnet med play-knappen bredvid. Pilen för den som inte är admin i Disco ligger i det vänstra. När man är klar står brädet till vänster och resultatet till höger. I Disco står motståndarna då på rad till höger.
 - **Resultatet** har rubriken och ordet till vänster, som står kvar när listan till höger scrollar.
 - **En värd som bara tittar**, och den som kom in mitt i en runda, ser brädena på hela ytan till vänster om högerfältet. Förklaringen av färgerna är borta och korten är lägre, så att brädena blir större.

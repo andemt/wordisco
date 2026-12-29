@@ -65,12 +65,19 @@ document.addEventListener("pointerover", (e) => {
   else button.removeAttribute("title");
 });
 
+/** Sätter en text som kan ligga i .glide-fit, alltså glida när den inte får plats, se style.css */
+export function setText(node, text) {
+  node.textContent = text;
+  const fit = node.closest(".glide-fit");
+  if (fit) fit.dataset.text = text;
+}
+
 /** Byter språk på alla texter i sidans HTML. Det som ritas från app.js ritas om där. */
 export function setTextLang(lang) {
   current = lang;
   document.documentElement.lang = lang;
   setHeadLang(lang);
-  document.querySelectorAll("[data-i18n]").forEach((node) => { node.textContent = t(node.dataset.i18n); });
+  document.querySelectorAll("[data-i18n]").forEach((node) => setText(node, t(node.dataset.i18n)));
   document.querySelectorAll("[data-i18n-aria]").forEach((node) => {
     const text = t(node.dataset.i18nAria);
     if (node.matches("button")) setLabel(node, text);

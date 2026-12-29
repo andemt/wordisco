@@ -17,6 +17,7 @@
       "missed": "Inte klarat"
     },
     "about": {
+      "close": "Tack!",
       "share": "Dela spelet",
       "qr": "QR-kod till spelet",
       "madeBy": "Skapat av",
@@ -87,6 +88,7 @@
       "heading": "Profil",
       "name": "Namn som andra ser",
       "guestName": "Namn",
+      "account": "Konto",
       "why": "Med ett konto följer namn, figur och statistik med till andra enheter."
     },
     "unsaved": {
@@ -100,7 +102,9 @@
       "edit": "Ändra konto",
       "create": "Skapa konto",
       "logIn": "Logga in",
+      "logInShort": "Logga in",
       "logOut": "Logga ut",
+      "loggedIn": "Du är inloggad",
       "loggedOut": "Du är utloggad",
       "stats": "Statistik",
       "username": "Användarnamn",
@@ -211,6 +215,7 @@
       "settings": "Inställningar",
       "lobby": "Lobby",
       "toLobby": "Till lobbyn",
+      "lobbyShort": "Lobby",
       "headStart": "Försprång",
       "headStartTip": "Är ni olika vana? Med försprång får den som behöver några bokstäver från start.",
       "headStartGive": "Tryck här för att ge spelaren försprång.",

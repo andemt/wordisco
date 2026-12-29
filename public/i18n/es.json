@@ -17,6 +17,7 @@
       "missed": "Sin resolver"
     },
     "about": {
+      "close": "¡Gracias!",
       "share": "Compartir el juego",
       "qr": "Código QR del juego",
       "madeBy": "Creado por",
@@ -87,6 +88,7 @@
       "heading": "Perfil",
       "name": "Nombre que ven los demás",
       "guestName": "Nombre",
+      "account": "Cuenta",
       "why": "Con una cuenta, tu nombre, tu personaje y tus estadísticas te acompañan en otros dispositivos."
     },
     "unsaved": {
@@ -100,7 +102,9 @@
       "edit": "Editar cuenta",
       "create": "Crear cuenta",
       "logIn": "Iniciar sesión",
+      "logInShort": "Entrar",
       "logOut": "Cerrar sesión",
+      "loggedIn": "Has iniciado sesión",
       "loggedOut": "Has cerrado la sesión",
       "stats": "Estadísticas",
       "username": "Usuario",
@@ -211,6 +215,7 @@
       "settings": "Ajustes",
       "lobby": "Sala de espera",
       "toLobby": "Sala de espera",
+      "lobbyShort": "Sala",
       "headStart": "Ventaja",
       "headStartTip": "¿Tenéis niveles distintos? Con la ventaja, quien lo necesite recibe algunas letras desde el principio.",
       "headStartGive": "Toca aquí para darle ventaja a este jugador.",

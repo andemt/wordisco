@@ -47,7 +47,7 @@
       </g>
       <path d="M13 10.5v.01M18 10.5v.01M23 10.5v.01M15.5 14.4v.01M20.5 14.4v.01" stroke="#1f0b3d" stroke-width="2.4" stroke-linecap="round"/>
     </symbol>
-    <symbol id="i-flag" viewBox="0 0 36 36">
+    <symbol id="i-flag-color" viewBox="0 0 36 36">
       <g transform="rotate(8 18 18)">
       <path d="M8 5.5L9.5 4.7L11 3.9L12.5 3.5L14 3.3L15.5 3.5L17 3.9L18.5 4.7L20 5.5L21.5 6.3L23 7.1L24.5 7.5L26 7.7L27.5 7.5L29 7.1L30.5 6.3L32 5.5L32 21.5L30.5 22.3L29 23.1L27.5 23.5L26 23.7L24.5 23.5L23 23.1L21.5 22.3L20 21.5L18.5 20.7L17 19.9L15.5 19.5L14 19.3L12.5 19.5L11 19.9L9.5 20.7L8 21.5z" fill="#fff1e0"/>
       <path d="M8 5.5L9.5 4.7L11 3.9L12.5 3.5L14 3.3L14 8.6L12.5 8.8L11 9.3L9.5 10L8 10.8zM20 5.5L21.5 6.3L23 7.1L24.5 7.5L26 7.7L26 13L24.5 12.9L23 12.4L21.5 11.7L20 10.8zM14 8.6L15.5 8.8L17 9.3L18.5 10L20 10.8L20 16.2L18.5 15.3L17 14.6L15.5 14.1L14 14zM26 13L27.5 12.9L29 12.4L30.5 11.7L32 10.8L32 16.2L30.5 17L29 17.7L27.5 18.2L26 18.4zM8 16.2L9.5 15.3L11 14.6L12.5 14.1L14 14L14 19.3L12.5 19.5L11 19.9L9.5 20.7L8 21.5zM20 16.2L21.5 17L23 17.7L24.5 18.2L26 18.4L26 23.7L24.5 23.5L23 23.1L21.5 22.3L20 21.5z" fill="#1f0b3d"/>
@@ -66,7 +66,7 @@
         <path d="M19 6v7M15.5 9.5h7"/>
       </g>
     </symbol>
-    <symbol id="i-save" viewBox="1 1 34 34">
+    <symbol id="i-save-color" viewBox="1 1 34 34">
       <path d="M7 4h19l6 6v19a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z" fill="#a77bff" stroke="#1f0b3d" stroke-width="2.2" stroke-linejoin="round"/>
       <path d="M10 4h14v9.5H10z" fill="#d3daea" stroke="#1f0b3d" stroke-width="2" stroke-linejoin="round"/>
       <path d="M20 6.8v3.9" stroke="#1f0b3d" stroke-width="2.8" stroke-linecap="butt"/>
@@ -78,7 +78,75 @@
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
     <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 14.5V3.5M7.8 7.3L12 3.2l4.2 4.1M7 11H5.5v9.5h13V11H17"/></symbol>
     <symbol id="i-create" viewBox="0 1 24 24"><circle cx="9.2" cy="13.2" r="7.8"/><path d="M9.2 5.4V2.6M20 2.2v5.2M17.4 4.8h5.2"/><path d="M9.2 5.4a3.5 7.8 0 0 0 0 15.6a3.5 7.8 0 0 0 0-15.6M1.9 10.5h14.6M1.9 15.9h14.6" stroke-width="1.5"/></symbol>
+    <symbol id="i-lobby-color" viewBox="0 0 200 68">
+      <!-- Soffan i Till lobbyn på liggande mobil, där den är hela knappen. Den fortsätter rakt ut till skärmens kant. Det runda till vänster, som följer bukten, är fyllt med randig tapet.
+           Framkanten och den runda formen görs i style.css. En clipPath här fungerar inte, eftersom ritningarna ligger i en svg med display: none. -->
+      <g stroke="none">
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Tapeten och golvet -->
+      <path d="M0 0H200V68H0z" fill="#1f8f86"/>
+      <path d="M0 0h5V68h-5zM10 0h5V68h-5zM20 0h5V68h-5zM30 0h5V68h-5z" fill="#2fb3a3"/>
+      <path d="M0 62H200V68H0z" fill="#5a3322"/>
+      <g transform="translate(12 0) scale(.66)">
+      <path d="M300 0H34a17 17 0 0 0-17 17V37.6A11 11 0 0 0 0 47V86a8 8 0 0 0 8 8H300z" transform="translate(0 4)" fill="#9c5e35"/>
+      <path d="M300 0H34a17 17 0 0 0-17 17V37.6A11 11 0 0 0 0 47V86a8 8 0 0 0 8 8H300z" fill="#e58a4e"/>
+      <!-- Ryggen: veck mellan knapparna, och skugga ner mot dynan -->
+      <path d="M38 13L29 29L20 45M38 13L47 29M29 29L38 45M56 13L47 29L38 45M56 13L65 29M47 29L56 45M74 13L65 29L56 45M74 13L83 29M65 29L74 45M92 13L83 29L74 45M92 13L101 29M83 29L92 45M110 13L101 29L92 45M110 13L119 29M101 29L110 45M128 13L119 29L110 45M128 13L137 29M119 29L128 45M146 13L137 29L128 45M146 13L155 29M137 29L146 45M164 13L155 29L146 45M164 13L173 29M155 29L164 45M182 13L173 29L164 45M182 13L191 29M173 29L182 45M200 13L191 29L182 45M200 13L209 29M191 29L200 45M218 13L209 29L200 45M218 13L227 29M209 29L218 45M236 13L227 29L218 45M236 13L245 29M227 29L236 45M254 13L245 29L236 45M254 13L263 29M245 29L254 45M272 13L263 29L254 45M272 13L281 29M263 29L272 45M290 13L281 29L272 45M290 13L299 29M281 29L290 45M308 13L299 29L290 45M308 13L317 29M299 29L308 45" stroke="#c26d36" stroke-width="2.2"/>
+      <path d="M300 1H34a16 16 0 0 0-16 16" stroke="#fff" stroke-opacity=".45" stroke-width="2.5"/>
+      <path d="M38 13v.01M29 29v.01M56 13v.01M47 29v.01M74 13v.01M65 29v.01M92 13v.01M83 29v.01M110 13v.01M101 29v.01M128 13v.01M119 29v.01M146 13v.01M137 29v.01M164 13v.01M155 29v.01M182 13v.01M173 29v.01M200 13v.01M191 29v.01M218 13v.01M209 29v.01M236 13v.01M227 29v.01M254 13v.01M245 29v.01M272 13v.01M263 29v.01M290 13v.01M281 29v.01M308 13v.01M299 29v.01" stroke="#1f0b3d" stroke-width="4.5"/>
+      <path d="M37.2 12.1v.01M28.2 28.1v.01M55.2 12.1v.01M46.2 28.1v.01M73.2 12.1v.01M64.2 28.1v.01M91.2 12.1v.01M82.2 28.1v.01M109.2 12.1v.01M100.2 28.1v.01M127.2 12.1v.01M118.2 28.1v.01M145.2 12.1v.01M136.2 28.1v.01M163.2 12.1v.01M154.2 28.1v.01M181.2 12.1v.01M172.2 28.1v.01M199.2 12.1v.01M190.2 28.1v.01M217.2 12.1v.01M208.2 28.1v.01M235.2 12.1v.01M226.2 28.1v.01M253.2 12.1v.01M244.2 28.1v.01M271.2 12.1v.01M262.2 28.1v.01M289.2 12.1v.01M280.2 28.1v.01M307.2 12.1v.01M298.2 28.1v.01" stroke="#f4ae7a" stroke-width="1.5"/>
+      <path d="M22 41H300V48H22zM22 60H300V69H22z" fill="#c26d36"/>
+      <!-- Dynan: ljus ovansida och rundad framkant -->
+      <path d="M300 45H30a6 6 0 0 0-6 6V58a7 7 0 0 0 7 7H300z" fill="#e58a4e"/>
+      <path d="M300 45H30a6 6 0 0 0-6 6V52a5 5 0 0 0 5 4H300z" fill="#f4ae7a"/>
+      <path d="M300 45H30a6 6 0 0 0-6 6V58a7 7 0 0 0 7 7H300" stroke="#1f0b3d" stroke-width="2"/>
+      <!-- Armstödet: rullad kant med ljus till vänster och skugga till höger -->
+      <path d="M0 47A11 11 0 0 1 22 47V94H8a8 8 0 0 1-8-8z" fill="#e58a4e"/>
+      <path d="M17 58H22V94H17z" fill="#c26d36"/>
+      <path d="M2.5 84V48a8.5 8.5 0 0 1 5-7.8" stroke="#f4ae7a" stroke-width="2.6"/>
+      <circle cx="11" cy="48" r="7" fill="#f4ae7a" stroke="#c26d36" stroke-width="1.6"/>
+      <circle cx="11" cy="48" r="2.6" fill="#1f0b3d"/>
+      <path d="M17 37.6A11 11 0 0 1 22 47V93" stroke="#1f0b3d" stroke-width="2.2"/>
+      </g>
+      <path d="M200 1H34A33 33 0 0 0 10 11" stroke="#fff" stroke-opacity=".4" stroke-width="2"/>
+      </g>
+      </g>
+    </symbol>
+    <symbol id="i-club-color" viewBox="0 0 200 94">
+      <!-- Klubbskylten i Logga in på liggande mobil, där den är hela knappen. Den fortsätter rakt ut till skärmens kant och sjunker med --press när man trycker. Texten ligger i knappen. Färgerna byts när skylten tänds, och lamporna blinkar genom att --lamp-a och --lamp-b byter färg, se style.css. -->
+      <g stroke="none">
+      <path d="M200 5H10a10 10 0 0 0-10 10V84a10 10 0 0 0 10 10H200z" fill="var(--sign-front)"/>
+      <g style="transform: translateY(var(--press, 0px))" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M200 0H10a10 10 0 0 0-10 10V79a10 10 0 0 0 10 10H200z" fill="var(--sign)"/>
+      <path d="M200 1H10a9 9 0 0 0-9 9" stroke="#fff" stroke-opacity=".4" stroke-width="2"/>
+      <path d="M200 13H18a5 5 0 0 0-5 5V71a5 5 0 0 0 5 5H200z" fill="#1f0b3d"/>
+      <path d="M21 6.5v.01M43 6.5v.01M65 6.5v.01M87 6.5v.01M109 6.5v.01M131 6.5v.01M153 6.5v.01M175 6.5v.01M197 6.5v.01M21 82.5v.01M43 82.5v.01M65 82.5v.01M87 82.5v.01M109 82.5v.01M131 82.5v.01M153 82.5v.01M175 82.5v.01M197 82.5v.01M6.5 17.5v.01M6.5 39.1v.01M6.5 60.7v.01" stroke="var(--lamp-a)" stroke-width="6.2"/>
+      <path d="M10 6.5v.01M32 6.5v.01M54 6.5v.01M76 6.5v.01M98 6.5v.01M120 6.5v.01M142 6.5v.01M164 6.5v.01M186 6.5v.01M10 82.5v.01M32 82.5v.01M54 82.5v.01M76 82.5v.01M98 82.5v.01M120 82.5v.01M142 82.5v.01M164 82.5v.01M186 82.5v.01M6.5 28.3v.01M6.5 49.9v.01M6.5 71.5v.01" stroke="var(--lamp-b)" stroke-width="6.2"/>
+      <path d="M28 66h28M50 60.5l6 5.5-6 5.5" stroke="var(--sign-arrow)" stroke-width="3"/>
+      </g>
+      </g>
+    </symbol>
+    <symbol id="i-name-tag-color" viewBox="0 0 200 95">
+      <!-- Namnlappen i Skapa konto på liggande mobil, där den är hela knappen. Den fortsätter rakt ut till skärmens kant och sjunker med --press när man trycker. Texten ligger i knappen. Färgerna byts när pinkoden är ifylld, se style.css. -->
+      <g stroke="none">
+      <path d="M200 5H12a12 12 0 0 0-12 12V83a12 12 0 0 0 12 12H200z" fill="var(--tag-front)"/>
+      <g style="transform: translateY(var(--press, 0px))" fill="none" stroke-linecap="round">
+      <path d="M200 0H12a12 12 0 0 0-12 12V78a12 12 0 0 0 12 12H200z" fill="var(--tag)"/>
+      <path d="M200 1H12a11 11 0 0 0-11 11" stroke="#fff" stroke-opacity=".45" stroke-width="2"/>
+      <path d="M0 29H200V79H0z" fill="var(--tag-paper)"/>
+      <circle cx="20" cy="14.5" r="9" fill="var(--tag-paper)"/>
+      <path d="M17 12.5v.1M23 12.5v.1" stroke="#1f0b3d" stroke-width="2.6"/>
+      <path d="M15.5 16.5q4.5 4.5 9 0" stroke="#1f0b3d" stroke-width="2"/>
+      <path d="M38 15h28" stroke="#1f0b3d" stroke-width="4"/>
+      <path d="M10 74.5H200" stroke="var(--tag-line)" stroke-width="1.6" stroke-dasharray="1 4"/>
+      </g>
+      </g>
+    </symbol>
     <symbol id="i-join" viewBox="0 0 24 24"><path d="M4.5 5.5h15a2 2 0 0 1 2 2v2.2a2.3 2.3 0 0 0 0 4.6v2.2a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2v-2.2a2.3 2.3 0 0 0 0-4.6V7.5a2 2 0 0 1 2-2zM14.5 9v.01M14.5 12v.01M14.5 15v.01"/></symbol>
+    <symbol id="i-join-color" viewBox="0 0 24 24">
+      <!-- Samma linjer som i i-join, med gul biljett. Ändras den ena ska den andra ändras. -->
+      <path d="M4.5 5.5h15a2 2 0 0 1 2 2v2.2a2.3 2.3 0 0 0 0 4.6v2.2a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2v-2.2a2.3 2.3 0 0 0 0-4.6V7.5a2 2 0 0 1 2-2zM14.5 9v.01M14.5 12v.01M14.5 15v.01" fill="#ffb627" stroke="#1f0b3d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
     <symbol id="i-sign-up" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.7"/><path d="M2.3 20c0-3.7 3-6 6.7-6s6.7 2.3 6.7 6M19 6v7M15.5 9.5h7"/></symbol>
     <symbol id="i-log-in-color" viewBox="0 0 24 24">
       <!-- Samma linjer som i i-log-in, med ljus öppning. Ändras den ena ska den andra ändras. -->
@@ -94,7 +162,7 @@
     <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.3"/><path d="M2.7 12h18.6M12 2.7c5 5.2 5 13.4 0 18.6M12 2.7c-5 5.2-5 13.4 0 18.6"/></symbol>
     <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12c2.2-4 5.5-6.3 9.5-6.3s7.3 2.3 9.5 6.3c-2.2 4-5.5 6.3-9.5 6.3S4.7 16 2.5 12z"/><circle cx="12" cy="12" r="2.9"/></symbol>
     <symbol id="i-help" viewBox="0 0 24 24"><path d="M7.8 8.2a4.3 4.3 0 1 1 6.6 3.7c-1.5 1-2.4 1.8-2.4 3.6M12 20v.01"/></symbol>
-    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7.5 4.8v14.4L19 12z" fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></symbol>
+    <symbol id="i-play-color" viewBox="0 0 24 24"><path d="M6.5 3.6v16.8L20 12z" fill="#ffb627" stroke="#1f0b3d" stroke-width="2.4" stroke-linejoin="round"/></symbol>
     <symbol id="i-forward" viewBox="0 0 24 24"><path d="M3.5 6v12l8-6zM12.5 6v12l8-6z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
     <symbol id="i-restart" viewBox="0 0 24 24"><path d="M19.8 13a8 8 0 1 1-2-6.6L20 8.8M20 3.6v5.2h-5.2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-crown" viewBox="0 0 24 24"><path d="M3.5 18.5L2.5 7.5l5.5 4 4-7 4 7 5.5-4-1 11z"/></symbol>
@@ -191,7 +259,7 @@
       <div class="heading"><span class="logo" aria-hidden="true">W</span><span aria-hidden="true">/</span><span id="mode-flag" hidden></span><h2 id="mode-title"></h2></div>
       <p id="timer" hidden></p>
       <button type="button" id="next" class="primary icon" data-i18n-aria="result.nextWord" hidden>
-        <svg width="24" height="24" aria-hidden="true"><use href="#i-play"/></svg>
+        <svg width="24" height="24" aria-hidden="true"><use href="#i-play-color"/></svg>
       </button>
       <div id="invite" hidden>
         <span data-i18n="room.code"></span>
@@ -208,7 +276,7 @@
         <div class="inside">
           <input id="name" maxlength="14" autocomplete="nickname" enterkeyhint="go" placeholder=" " aria-required="true">
           <div>
-            <label for="name" data-i18n="room.yourName"></label>
+            <label for="name" class="glide-fit"><span class="glide"><span data-i18n="room.yourName"></span></span></label>
           </div>
         </div>
         <p id="name-error" class="form-error" role="alert"></p>
@@ -223,10 +291,12 @@
         <button type="button" id="name-back" class="secondary icon" data-i18n-aria="account.back">
           <svg width="26" height="26" aria-hidden="true"><use href="#i-back"/></svg>
         </button>
-        <button class="primary to-lobby" id="name-done">
+        <button class="primary to-lobby edge-button" id="name-done">
           <span></span>
+          <!-- Bara i Nästa på liggande mobil, när man skapar ett rum. Då är knappen en discokula. Den ritas i ball.js, i tredubbel upplösning. -->
+          <canvas class="ball" id="name-ball" width="204" height="204" aria-hidden="true"></canvas>
           <!-- Disketten syns bara när man byter namn i lobbyn. Pilen måste ligga sist, se room.js. -->
-          <svg class="save" width="28" height="28" aria-hidden="true"><use href="#i-save"/></svg>
+          <svg class="save" width="28" height="28" aria-hidden="true"><use href="#i-save-color"/></svg>
           <svg width="22" height="22" aria-hidden="true"><use href="#i-next"/></svg>
         </button>
       </div>
@@ -248,9 +318,12 @@
               <svg width="18" height="18" aria-hidden="true"><use href="#i-close-small"/></svg>
             </button>
           </div>
-          <button type="button" id="to-lobby" class="primary to-lobby">
+          <button type="button" id="to-lobby" class="primary to-lobby edge-button sofa-button">
             <svg width="26" height="26" aria-hidden="true"><use href="#i-sofa-color"/></svg>
-            <span data-i18n="room.toLobby"></span>
+            <span class="glide-fit"><span class="glide"><span data-i18n="room.toLobby"></span></span></span>
+            <!-- Bara på liggande mobil, där knappen är en soffa -->
+            <span class="short" aria-hidden="true" data-i18n="room.lobbyShort"></span>
+            <svg class="seat" width="200" height="68" aria-hidden="true"><use href="#i-lobby-color"/></svg>
             <svg class="arrow" width="22" height="22" aria-hidden="true"><use href="#i-next"/></svg>
           </button>
         </div>
@@ -266,9 +339,12 @@
           <button type="button" id="head-start-settings" class="secondary icon" data-i18n-aria="room.edit">
             <svg width="26" height="26" aria-hidden="true"><use href="#i-settings"/></svg>
           </button>
-          <button type="button" class="primary to-lobby">
+          <button type="button" class="primary to-lobby edge-button sofa-button">
             <svg width="26" height="26" aria-hidden="true"><use href="#i-sofa-color"/></svg>
-            <span data-i18n="room.toLobby"></span>
+            <span class="glide-fit"><span class="glide"><span data-i18n="room.toLobby"></span></span></span>
+            <!-- Bara på liggande mobil, där knappen är en soffa -->
+            <span class="short" aria-hidden="true" data-i18n="room.lobbyShort"></span>
+            <svg class="seat" width="200" height="68" aria-hidden="true"><use href="#i-lobby-color"/></svg>
             <svg class="arrow" width="22" height="22" aria-hidden="true"><use href="#i-next"/></svg>
           </button>
         </div>
@@ -297,9 +373,11 @@
           </button>
           <div id="start-box">
             <p id="start-hint" class="bubble" role="status" hidden></p>
-            <button type="button" id="start-match" class="primary" aria-describedby="start-hint">
+            <button type="button" id="start-match" class="primary edge-button" aria-describedby="start-hint">
               <span data-i18n="room.start"></span>
-              <svg class="flag" width="29" height="29" aria-hidden="true"><use href="#i-flag"/></svg>
+              <svg class="flag" width="29" height="29" aria-hidden="true"><use href="#i-flag-color"/></svg>
+              <!-- Bara på liggande mobil, där knappen är en målflagga. Den ritas i flag.js, i tredubbel upplösning. -->
+              <canvas class="cloth" id="start-flag" width="300" height="312" aria-hidden="true"></canvas>
             </button>
           </div>
         </div>
@@ -411,7 +489,7 @@
       <button type="button" id="about-share" class="secondary icon" aria-haspopup="dialog" data-i18n-aria="about.share">
         <svg width="26" height="26" aria-hidden="true"><use href="#i-share"/></svg>
       </button>
-      <button type="button" id="about-close" class="primary" data-i18n="room.close"></button>
+      <button type="button" id="about-close" class="primary" data-i18n="about.close"></button>
     </div>
   </dialog>
 
@@ -432,8 +510,8 @@
       <button type="button" id="join-home" class="secondary icon" data-i18n-aria="game.home">
         <svg width="26" height="26" aria-hidden="true"><use href="#i-home"/></svg>
       </button>
-      <button class="primary" id="join-enter" form="code-form">
-        <svg width="26" height="26" aria-hidden="true"><use href="#i-join"/></svg>
+      <button class="primary edge-button" id="join-enter" form="code-form">
+        <svg class="ticket" width="28" height="28" aria-hidden="true"><use href="#i-join-color"/></svg>
         <span data-i18n="room.enter"></span>
       </button>
     </div>
@@ -450,7 +528,7 @@
           <div class="inside">
             <input id="profile-name" maxlength="14" autocomplete="nickname" enterkeyhint="go" placeholder=" ">
             <div>
-              <label for="profile-name" id="profile-name-label"></label>
+              <label for="profile-name" class="glide-fit"><span class="glide"><span id="profile-name-label"></span></span></label>
             </div>
           </div>
           <p id="profile-error" class="form-error" role="alert"></p>
@@ -470,14 +548,12 @@
             <button type="button" id="profile-start" class="secondary icon" data-i18n-aria="game.home" hidden>
               <svg width="26" height="26" aria-hidden="true"><use href="#i-home"/></svg>
             </button>
-            <button type="button" id="to-signup" class="secondary icon" data-i18n-aria="account.create" aria-describedby="profile-why">
-              <svg width="26" height="26" aria-hidden="true"><use href="#i-sign-up"/></svg>
+            <!-- Utan konto. Öppnar lådan med Skapa konto och Logga in, #account-drawer. -->
+            <button type="button" id="to-account" class="secondary icon" aria-haspopup="dialog" data-i18n-aria="profile.account" aria-describedby="profile-why">
+              <svg width="26" height="26" aria-hidden="true"><use href="#i-user"/></svg>
             </button>
-            <button type="button" id="to-login" class="secondary icon" data-i18n-aria="account.logIn">
-              <svg width="26" height="26" aria-hidden="true"><use href="#i-log-in"/></svg>
-            </button>
-            <button class="primary" id="profile-save" form="profile-form">
-              <svg width="28" height="28" aria-hidden="true"><use href="#i-save"/></svg>
+            <button class="primary edge-button" id="profile-save" form="profile-form">
+              <svg width="28" height="28" aria-hidden="true"><use href="#i-save-color"/></svg>
               <span data-i18n="room.save"></span>
             </button>
           </div>
@@ -506,8 +582,8 @@
         <div class="inside">
           <input id="handle" maxlength="16" autocapitalize="none" spellcheck="false" aria-describedby="handle-hint" placeholder=" ">
           <div>
-            <label for="handle" data-i18n="account.username"></label>
-            <p id="handle-hint" class="hint" data-i18n="account.usernameHint"></p>
+            <label for="handle" class="glide-fit"><span class="glide"><span data-i18n="account.username"></span></span></label>
+            <p id="handle-hint" class="hint"><span data-i18n="account.usernameHint"></span></p>
           </div>
         </div>
       </div>
@@ -515,8 +591,8 @@
         <div class="inside">
           <input id="shown-as" maxlength="14" aria-describedby="shown-as-hint" placeholder=" ">
           <div>
-            <label for="shown-as" data-i18n="account.publicName"></label>
-            <p id="shown-as-hint" class="hint" data-i18n="account.publicNameHint"></p>
+            <label for="shown-as" class="glide-fit"><span class="glide"><span data-i18n="account.publicName"></span></span></label>
+            <p id="shown-as-hint" class="hint"><span data-i18n="account.publicNameHint"></span></p>
           </div>
         </div>
       </div>
@@ -554,6 +630,11 @@
           <svg class="delete" width="28" height="28" aria-hidden="true"><use href="#i-delete-color"/></svg>
           <svg class="arrow" width="26" height="26" aria-hidden="true"><use href="#i-next"/></svg>
           <span></span>
+          <!-- Bara i Logga in på liggande mobil, där knappen är en klubbskylt -->
+          <span class="short" aria-hidden="true" data-i18n="account.logInShort"></span>
+          <svg class="club" width="200" height="94" aria-hidden="true"><use href="#i-club-color"/></svg>
+          <!-- Bara i Skapa konto på liggande mobil, där knappen är en namnlapp -->
+          <svg class="tag" width="200" height="95" aria-hidden="true"><use href="#i-name-tag-color"/></svg>
         </button>
       </div>
     </form>
@@ -570,6 +651,20 @@
     <button type="button" id="leave-close" class="primary" data-i18n="room.closeForAll"></button>
     <button type="button" id="leave-go" class="primary"></button>
     <button type="button" id="leave-stay" class="secondary" data-i18n="room.stay"></button>
+  </dialog>
+
+  <dialog id="account-drawer" class="panel drawer" aria-labelledby="account-drawer-title">
+    <!-- På liggande mobil är lådan en egen vy, med den här överst i fältet i stället för Stäng -->
+    <button type="button" id="account-drawer-back" class="secondary icon" data-i18n-aria="account.back">
+      <svg width="26" height="26" aria-hidden="true"><use href="#i-back"/></svg>
+    </button>
+    <h2 id="account-drawer-title" data-i18n="profile.account"></h2>
+    <p id="account-drawer-text" data-i18n="profile.why"></p>
+    <div id="account-options">
+      <button type="button" id="to-signup" class="secondary" autofocus><svg width="26" height="26" aria-hidden="true"><use href="#i-sign-up"/></svg><span data-i18n="account.create"></span></button>
+      <button type="button" id="to-login" class="secondary"><svg width="26" height="26" aria-hidden="true"><use href="#i-log-in"/></svg><span data-i18n="account.logIn"></span></button>
+      <button type="button" id="account-drawer-close" class="secondary" data-i18n="room.close"></button>
+    </div>
   </dialog>
 
   <dialog id="unsaved-drawer" class="panel drawer" aria-labelledby="unsaved-title">

@@ -3,7 +3,7 @@
 
 import { avatar, avatarsFor, COLORS, swatch, validLook } from "/avatars.js";
 import { charBoxes, fieldKeyboard } from "/fields.js";
-import { langName, setLabel, t } from "/i18n.js";
+import { langName, setLabel, setText, t } from "/i18n.js";
 import { go, replace, route, stepBack } from "/route.js";
 import { DEMO_NAMES, isName, LANGS, nameChars } from "/site.js";
 import { $, api, demoStore, dropdown, el, flag, store } from "/ui.js";
@@ -241,7 +241,7 @@ function startTip() {
 $("profile-guest").querySelector("button").addEventListener("click", () => {
   store.set("account-tip-closed", true);
   drawTip();
-  $("to-signup").focus();      // knappen man stod på försvinner
+  $("to-account").focus();     // knappen man stod på försvinner
 });
 
 /** Lådan har tre vyer, och en i taget syns */
@@ -282,13 +282,13 @@ function usernameTag(username) {
 
 function drawAccount() {
   drawTip();
-  $("to-signup").hidden = $("to-login").hidden = !!account;
+  $("to-account").hidden = !!account;
   $("profile-start").hidden = !account;
   // Användarnamnet står till höger i rubriken. Får det inte plats glider det fram och tillbaka, se .glide i style.css. Hela finns också i title.
   $("profile-title").replaceChildren(t("profile.title"),
     ...(account ? [usernameTag(account.username)] : []));
   // Med konto finns också ett användarnamn, så då måste det framgå vilket namn andra ser
-  $("profile-name-label").textContent = account ? t("profile.name") : t("profile.guestName");
+  setText($("profile-name-label"), account ? t("profile.name") : t("profile.guestName"));
   $("profile-account").hidden = true;
   if (!account) return;
   // Bara det man har spelat. Har man inte spelat något syns ingen statistik alls.
@@ -331,7 +331,13 @@ const PINS = { "old-pin": pinBoxes($("old-pin")), pin: pinBoxes($("pin")) };
 function clearPin(id) {
   $(id).value = "";
   PINS[id]();
+  drawReady();
 }
+/** Klubbskylten i Logga in och namnlappen i Skapa konto, på liggande mobil, tänds när pinkoden är ifylld. De går att trycka på ändå, och då står det vad som saknas. */
+function drawReady() {
+  $("account-submit").classList.toggle("ready", $("pin").value.length === $("pin").maxLength);
+}
+$("pin").addEventListener("input", drawReady);
 
 // På mobil är Skapa konto och Byt pinkod ett fält i taget, och på liggande mobil även Logga in. Varje steg är ett steg i historiken,
 // så att bakåtknappen fungerar.
@@ -372,9 +378,10 @@ function drawStep() {
   $("old-pin-hint").hidden = !steps;   // annars står samma sak i etiketten
   const next = !!steps && step < steps.length - 1;
   $("account-submit").querySelector("span").textContent = next ? t("account.next") : formTitle();
-  // För liggande mobil, där rubriken inte syns och knappen är en ikon
+  // Ger knappen en pil i stället för sin egen ikon. På liggande mobil ligger Nästa, Logga in och Skapa konto mitt på kanten, se .edge-button i style.css.
   $("account-submit").classList.toggle("next", next);
-  $("account-buttons").dataset.step = steps ? `${step + 1}/${steps.length}` : "";
+  $("account-submit").classList.toggle("edge-button", next || ["login", "signup"].includes(accountForm));
+  drawReady();
 }
 phone.addEventListener("change", drawStep);
 landscape.addEventListener("change", drawStep);
@@ -411,14 +418,6 @@ function showAccountError(code, field = errorField(code)) {
   $("account-error").textContent = errorText(code);
   // Felet gäller ett tidigare steg, till exempel ett upptaget användarnamn
   if (steps && errorStep < step) history.go(errorStep - step);
-}
-
-/** Till profilen, förbi alla steg. Började man på /signup hamnar man där, och openDrawer byter till profilen. */
-function leaveAccountForm() {
-  const { depth = 0, step: steps = 0 } = history.state ?? {};
-  const back = steps + (depth > steps ? 1 : 0);
-  if (back) history.go(-back);
-  else replace("/profile");
 }
 
 /**
@@ -542,13 +541,20 @@ $("profile-form").addEventListener("submit", async (e) => {
   if (await saveForm()) drawer.close();
 });
 
+// Skapa konto och Logga in ligger i en egen låda ovanpå profilen. Den har ingen egen adress, som frågan om osparade ändringar.
+$("to-account").addEventListener("click", () => $("account-drawer").showModal());
+for (const id of ["account-drawer-close", "account-drawer-back"]) $(id).addEventListener("click", () => $("account-drawer").close());
 $("to-signup").addEventListener("click", () => {
+  $("account-drawer").close();
   // Det man just valt följer med till kontot
   setLocal(startName = $("profile-name").value.trim(), picker.look);
   picker.reset();
   go("/signup");
 });
-$("to-login").addEventListener("click", () => leaveProfile(() => go("/login")));
+$("to-login").addEventListener("click", () => {
+  $("account-drawer").close();   // frågan om osparade ändringar kan komma i stället
+  leaveProfile(() => go("/login"));
+});
 $("account-back").addEventListener("click", () => stepBack(needsAccount(route().path) ? "/account" : "/profile"));
 // Husen: i sidfoten, och överst i fältet när profilen är en egen sida. Lådans close går till startsidan, se app.js.
 for (const id of ["profile-home", "profile-start"]) $(id).addEventListener("click", closeProfile);
@@ -574,8 +580,9 @@ $("account-form").addEventListener("submit", async (e) => {
     // Statistiken ligger på kontot nu. Annars skulle den räknas igen på nästa konto.
     if (signup) for (const mode of ["daily", "random"]) for (const lang of LANGS) store.set(guestKey(mode, lang), null);
     setAccount(data);
-    // Den som är ny vill spela. Lådans close går till startsidan, förbi alla steg, se app.js.
-    if (drawer.open) signup ? drawer.close() : leaveAccountForm();
+    // Nu vill man spela. Lådans close går till startsidan, förbi alla steg, se app.js.
+    drawer.close();
+    showNote(t("account.loggedIn"));
   } catch (error) {
     refuse(error);
   }

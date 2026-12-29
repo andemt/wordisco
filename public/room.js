@@ -3,8 +3,10 @@
 // Här ritas det bara upp. Se src/room-state.ts.
 
 import { avatar } from "/avatars.js";
+import "/ball.js";
 import { demoSocket } from "/demo.js";
 import { fieldKeyboard } from "/fields.js";
+import "/flag.js";
 import { langName, setLabel, t } from "/i18n.js";
 import { askUnsaved, isUsername, lookPicker, myLook, myName, saveProfile, setDemo } from "/profile.js";
 import { codeFrom, isName, LANGS, withLang } from "/site.js";
@@ -370,7 +372,8 @@ function showNameForm() {
   $("mode-title").textContent = t("profile.heading");
   $("name-home").hidden = !!view;
   $("name-back").hidden = !view;
-  $("name-done").firstElementChild.textContent = view ? t("room.save") : create ? t("room.create") : t("room.enter");
+  $("name-done").firstElementChild.textContent = view ? t("room.save") : create ? t("account.next") : t("room.enter");
+  $("name-done").dataset.kind = view ? "save" : create ? "create" : "enter";   // formen på liggande mobil, se style.css
   $("name-done").lastElementChild.toggleAttribute("hidden", !!view);   // pilen visar att man går vidare
   nameKeys.hide();
   picker.reset();
@@ -705,8 +708,8 @@ const langLabel = (lang) => el("span", { className: "lang-name", textContent: la
 const flagOnly = (lang) => Object.assign(flag(lang), { title: langName(lang) });
 
 /**
- * Rumskoden och dela-knappen ligger i toppen. På liggande mobil ligger knappen i högerfältet, överst av knapparna längst ner,
- * och i lobbyn ligger koden ovanför inställningarna.
+ * Rumskoden och dela-knappen ligger i toppen. På liggande mobil finns de bara i lobbyn: knappen i högerfältet, överst av knapparna
+ * längst ner, och koden ovanför inställningarna. I inställningarna och försprånget gömmer style.css båda.
  */
 function placeInvite() {
   const low = sideways.matches && !!code;   // innan rummet är skapat finns inget att dela
@@ -714,7 +717,7 @@ function placeInvite() {
   const info = low && !$("lobby-step").hidden ? $("lobby-info") : null;
   const parent = info ?? document.querySelector("#game > header");
   if (invite.parentElement !== parent) info ? parent.prepend(invite) : parent.append(invite);
-  const below = low && $(!$("setup-step").hidden ? "edit-head-start" : !$("head-start-step").hidden ? "head-start-settings" : "edit-settings");
+  const below = info && $("edit-settings");
   if (below ? share.nextElementSibling === below : share.parentElement === invite) return;   // annars tappar den fokus
   if (below) below.before(share);
   else invite.append(share);

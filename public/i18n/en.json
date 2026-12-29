@@ -17,6 +17,7 @@
       "missed": "Not solved"
     },
     "about": {
+      "close": "Thanks!",
       "share": "Share the game",
       "qr": "QR code for the game",
       "madeBy": "Made by",
@@ -87,6 +88,7 @@
       "heading": "Profile",
       "name": "Name others see",
       "guestName": "Name",
+      "account": "Account",
       "why": "With an account, your name, character and stats follow you to other devices."
     },
     "unsaved": {
@@ -100,7 +102,9 @@
       "edit": "Edit account",
       "create": "Create account",
       "logIn": "Log in",
+      "logInShort": "Log in",
       "logOut": "Log out",
+      "loggedIn": "You are logged in",
       "loggedOut": "You are logged out",
       "stats": "Stats",
       "username": "Username",
@@ -211,6 +215,7 @@
       "settings": "Settings",
       "lobby": "Lobby",
       "toLobby": "To the lobby",
+      "lobbyShort": "Lobby",
       "headStart": "Head start",
       "headStartTip": "Different skill levels? With a head start, whoever needs it gets a few letters from the start.",
       "headStartGive": "Tap here to give this player a head start.",

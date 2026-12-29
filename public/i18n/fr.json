@@ -17,6 +17,7 @@
       "missed": "Pas trouvé"
     },
     "about": {
+      "close": "Merci !",
       "share": "Partager le jeu",
       "qr": "QR code du jeu",
       "madeBy": "Créé par",
@@ -87,6 +88,7 @@
       "heading": "Profil",
       "name": "Nom visible par les autres",
       "guestName": "Nom",
+      "account": "Compte",
       "why": "Avec un compte, ton nom, ton personnage et tes statistiques te suivent sur tes autres appareils."
     },
     "unsaved": {
@@ -100,7 +102,9 @@
       "edit": "Modifier le compte",
       "create": "Créer un compte",
       "logIn": "Se connecter",
+      "logInShort": "Entrer",
       "logOut": "Se déconnecter",
+      "loggedIn": "Tu es connecté",
       "loggedOut": "Tu es déconnecté",
       "stats": "Statistiques",
       "username": "Identifiant",
@@ -211,6 +215,7 @@
       "settings": "Réglages",
       "lobby": "Salle d’attente",
       "toLobby": "Salle d’attente",
+      "lobbyShort": "Salon",
       "headStart": "Coup de pouce",
       "headStartTip": "Des niveaux différents ? Avec le coup de pouce, ceux qui en ont besoin reçoivent quelques lettres dès le début.",
       "headStartGive": "Touche ici pour donner un coup de pouce à ce joueur.",

@@ -17,6 +17,7 @@
       "missed": "Ikke klart"
     },
     "about": {
+      "close": "Takk!",
       "share": "Del spillet",
       "qr": "QR-kode til spillet",
       "madeBy": "Laget av",
@@ -87,6 +88,7 @@
       "heading": "Profil",
       "name": "Navn som andre ser",
       "guestName": "Navn",
+      "account": "Konto",
       "why": "Med en konto følger navn, figur og statistikk med til andre enheter."
     },
     "unsaved": {
@@ -100,7 +102,9 @@
       "edit": "Endre konto",
       "create": "Opprett konto",
       "logIn": "Logg inn",
+      "logInShort": "Logg inn",
       "logOut": "Logg ut",
+      "loggedIn": "Du er logget inn",
       "loggedOut": "Du er logget ut",
       "stats": "Statistikk",
       "username": "Brukernavn",
@@ -211,6 +215,7 @@
       "settings": "Innstillinger",
       "lobby": "Lobby",
       "toLobby": "Til lobbyen",
+      "lobbyShort": "Lobby",
       "headStart": "Forsprang",
       "headStartTip": "Har dere ulik erfaring? Med forsprang får den som trenger det noen bokstaver fra start.",
       "headStartGive": "Trykk her for å gi spilleren forsprang.",

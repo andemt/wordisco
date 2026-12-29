@@ -104,7 +104,12 @@ function show(event) {
   // Safari verkar bara läsa manifestet en gång per sidladdning. Efter ett språkbyte laddas startsidan därför om,
   // annars skulle ikonen på hemskärmen öppna det gamla språket.
   const installed = matchMedia("(display-mode: standalone)").matches;
-  if (path === "/" && lang !== loadedLang && navigator.onLine && !installed) location.reload();
+  if (path === "/" && lang !== loadedLang && navigator.onLine && !installed) void reloadStart();
+}
+/** Laddar om startsidan när språklådan har glidit ner. Har man hunnit gå vidare laddas den om nästa gång man är där. */
+async function reloadStart() {
+  await Promise.allSettled($("drawer").getAnimations().map((animation) => animation.finished));
+  if (route().path === "/" && lang !== loadedLang) location.reload();
 }
 
 function drawStart() {
@@ -344,6 +349,7 @@ function openAbout() {
 
 function openJoin() {
   $("code").value = $("code-error").textContent = "";
+  drawJoinReady();
   // Står i de tomma rutorna på mobil, i stället för labeln
   [...$("code").nextElementSibling.children].forEach((box, i) => { box.dataset.ghost = t("room.codeGhost")[i]; });
   if (!$("join-drawer").open) $("join-drawer").showModal();
@@ -430,7 +436,15 @@ $("join-home").addEventListener("click", () => $("join-drawer").close());
 // På pekskärm används vårt eget tangentbord
 const codeKeys = fieldKeyboard($("code-keyboard"), { code: "code" }, { allowed: room.isCodeChar, closes: false });
 charBoxes($("code"));
-$("code").addEventListener("input", () => { $("code-error").textContent = ""; });
+/** Biljetten på liggande mobil är dämpad tills alla tecken är ifyllda. Den går ändå att trycka på, och då står det vad som är fel. */
+function drawJoinReady() {
+  const { value, maxLength } = $("code");
+  $("join-enter").classList.toggle("ready", value.length === maxLength);
+}
+$("code").addEventListener("input", () => {
+  $("code-error").textContent = "";
+  drawJoinReady();
+});
 let joining = false;
 $("code-form").addEventListener("submit", async (e) => {
   e.preventDefault();

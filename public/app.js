@@ -85,7 +85,6 @@ function show(event) {
   $("share-dialog").close();   // den kan ligga ovanpå Om när man backar
   $("start").hidden = !!mode;
   $("game").hidden = !mode;
-  document.body.classList.toggle("daily", mode === "daily"); // huset ligger till höger på liggande mobil, se style.css
   drawMenu(mode === "random");
   const solo = mode === "daily" || mode === "random";
   $("mode-flag").hidden = !solo;

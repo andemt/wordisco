@@ -283,7 +283,6 @@ function usernameTag(username) {
 function drawAccount() {
   drawTip();
   $("to-account").hidden = !!account;
-  $("profile-start").hidden = !account;
   // Användarnamnet står till höger i rubriken. Får det inte plats glider det fram och tillbaka, se .glide i style.css. Hela finns också i title.
   $("profile-title").replaceChildren(t("profile.title"),
     ...(account ? [usernameTag(account.username)] : []));

@@ -73,7 +73,7 @@ Språket står först i alla adresser, som i Sauna Master: `/sv/profile`, `/en/d
 - Fem fel pinkoder i rad låser inloggningen i en kvart. Fortsätter det blir det dubbelt så länge varje gång, högst ett dygn. Rätt kod nollställer räkningen. När tre försök eller färre är kvar står antalet efter felet. Den som redan är inloggad märker inget.
 - Utan konto visar en ruta i profilen varför man kan skaffa ett. Den ligger ovanför knapparna, försvinner efter 6 sekunder och kommer tillbaka nästa gång lådan öppnas. Stänger man den med krysset visas den inte igen i den webbläsaren, förrän någon loggar ut.
 - Har man ändrat namn, figur eller färg och lämnar profilen på annat sätt än med Spara, kommer en fråga med tre val: lämna och spara, lämna utan att spara eller fortsätta redigera. Går det inte att spara, till exempel för att namnet saknas, är man kvar och ser felet. Det gäller huset, ett tryck utanför lådan, Esc, webbläsarens knappar och Logga in. Skapa konto frågar inte, för dit följer ändringarna med. Namnsidan i Disco frågar på samma sätt. Laddar man om eller stänger fliken kommer ingen fråga.
-- När man är inloggad finns ett hus till vänster om Spara i profilens sidfot, som går till startsidan. På liggande mobil ligger det överst i fältet till höger, som på andra sidor.
+- Längst till vänster i profilens sidfot finns ett hus, som går till startsidan. Utan konto ligger Konto-knappen mellan huset och Spara. På liggande mobil ligger det överst i fältet till höger, som på andra sidor.
 - När man är inloggad står användarnamnet, med en ikon framför, till höger i profilens rubrik. Det tar högst 40 % av bredden. Får det inte plats glider det fram och tillbaka.
 - Utan konto finns en kontoknapp till vänster om Spara i profilen. Den öppnar en egen låda med Skapa konto och Logga in, och samma text om varför man kan skaffa ett konto. På liggande mobil är den en egen vy, med Tillbaka överst i fältet till höger. Den har ingen egen adress.
 - Logga in och Skapa konto har samma sidfot, som ligger kvar längst ner: en pil för Tillbaka till vänster, och knappen som går vidare.
@@ -108,7 +108,7 @@ Språket står först i alla adresser, som i Sauna Master: `/sv/profile`, `/en/d
 - Orden kommer ur samma lista som dagens ord, så ett slumpat ord kan också dyka upp som dagens.
 - Har egen statistik, skild från dagens ord.
 - **Hjälp:** ett frågetecken till höger om huset (på mobil i [menyn](design.md#skärmar), som Börja ny) öppnar en låda där man kan be om en gul bokstav, högst tre per ord. Lådan stängs med ett kryss till vänster om knappen. Man får en bokstav som finns i ordet och som man inte redan har hittat. Den blir gul på tangentbordet, som i [Försprång](#försprång), och är kvar om man laddar om sidan. Ordet räknas som vanligt i statistiken. Dagens ord har ingen hjälp, eftersom det är lika för alla.
-- Laddar man om sidan när ordet är klart ser man resultatet igen. Ett nytt ord börjar med play-knappen till höger om huset, eller när man öppnar Slumpa från startsidan.
+- Laddar man om sidan när ordet är klart ser man resultatet igen. Ett nytt ord börjar med play-knappen bredvid huset (på liggande mobil längst ner i högerfältet), eller när man öppnar Slumpa från startsidan.
 - **Börja ny:** en knapp med en snurrad pil byter till ett nytt ord mitt i spelet. Den frågar först, för man kan inte komma tillbaka till ordet. Ordet räknas inte i statistiken och bryter inte raden. Knappen är inaktiv tills man har gissat en gång, och borta när ordet är klart. Då finns play-knappen där i stället.
 
 ## Dagens ord

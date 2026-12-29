@@ -19,11 +19,11 @@ Versionsindelningen är ett förslag.
 ## Startsidan
 
 - Loggan, språket och profilen ligger på en mörkare topp, med en vågig underkant. Samma topp, med lägre vågor, finns överst i spelet, i rummets alla steg och på resultatet.
-- Under loggan, längst till vänster, visar en knapp med flagga vilket språk som gäller. Den öppnar en låda där man byter.
-- På mobil, både stående och liggande, står loggan till vänster. Till höger om den ligger profilknappen och språket, som en rund flagga utan text. I stående läge ligger flaggan under profilknappen, i liggande till vänster om den.
+- Loggan står till vänster. Till höger om den ligger profilknappen och språket, som en rund flagga utan text. På dator och stående mobil ligger flaggan under profilknappen, på liggande mobil till vänster om den.
+- Flaggan visar vilket språk som gäller. Den öppnar en låda där man byter.
 - Valet gäller både orden och alla texter i spelet. Första gången används språket i adressen, annars webbläsarens om vi har det, annars engelska. Se [Adresser](#adresser).
 - Språket väljs här, aldrig inne i spelet.
-- Längst till höger finns profilknappen, som visar min figur. Utan konto öppnar den profilen. Är man inloggad öppnar den en meny med **Ändra profil**, **Ändra konto** och **Logga ut**. Se [Profil och konto](#profil-och-konto).
+- Profilknappen visar min figur. Utan konto öppnar den profilen. Är man inloggad öppnar den en meny med **Ändra profil**, **Ändra konto** och **Logga ut**. Se [Profil och konto](#profil-och-konto).
 - **Disco** är spel med andra: knapparna **Skapa** och **Gå med** ligger bredvid varandra. Gå med öppnar en låda där man skriver rumskoden, på samma sätt som språkväljaren. På pekskärm skrivs koden med spelets eget tangentbord, alltid engelskt och med siffror. I, L och O är avstängda eftersom de aldrig finns i en kod. Knappen **Gå in** ligger i en sidfot som är kvar längst ner, med ett hus till vänster som stänger lådan. Finns inte rummet står det i lådan, så att man kan rätta koden direkt.
 - **Solo** är spel för en: **Dagens ord** och **Slumpa**. På liggande mobil ligger de bredvid varandra.
 - På liggande mobil är toppen och innehållet bredare än på andra skärmar. Varje spelläge är en rad, med rubrik och beskrivning till vänster om knapparna. Finns det plats på höjden blir det mer luft mellan raderna.

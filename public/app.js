@@ -125,7 +125,6 @@ function drawStart() {
   drawButton();
   $("lang").querySelector("img").src = `/flags/${lang}.svg`;
   $("lang").dataset.flag = lang; // ger kanten flaggans färg, se style.css
-  $("lang").querySelector("span").textContent = langName(lang);
   setLabel($("lang"), t("start.changeLang", { name: langName(lang) }));
   document.querySelectorAll("#drawer button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.lang === lang));
 }

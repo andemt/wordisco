@@ -74,7 +74,6 @@ Alla ikoner ritas på ett ställe: i listan överst i `<body>` i `public/index.h
 | `key-color` | Samma linjer som `key`, med gräddvitt innehåll | Byt pinkod, i fyllda knappar. Står före texten. På liggande mobil syns bara ikonen, på sista steget |
 | `delete` | Soptunna | Radera konto, i mörka knappar |
 | `delete-color` | Samma linjer som `delete`, med gräddvitt innehåll | Radera konto, i fyllda knappar. Står före texten. På liggande mobil syns bara ikonen |
-| `chevron-down` | Vinkel nedåt | Öppnar språkvalet |
 | `sofa-color` | Gul soffa | Till lobbyn, i fyllda knappar |
 | `sofa` | Soffa i linjer | Admin avbryter matchen och går till lobbyn, i mörka knappar |
 | `flag-color` | Målflagga | Starta och nästa runda |
@@ -123,9 +122,9 @@ Varje språk har en flagga i `public/flags/`. Alla ställen visar samma fil.
 | Storlek | Mått | Används till |
 |---|---|---|
 | Liten | 20 × 15 px | Lobbyn, resultatet, statistiken i profilen och före rubriken i Dagens ord och Slumpa |
-| Mellan | 28 × 21 px | Språkknappen på startsidan, på dator, och språken i Om |
+| Mellan | 28 × 21 px | Språken i Om |
 | Stor | 32 × 24 px | Språklådorna |
-| Rund | 38 × 38 px | Språkknappen på startsidan, på mobil. Här beskärs sidorna. Svenska och norska flaggan är flyttade 3,4 px åt höger, så att korset hamnar närmare mitten men fortfarande till vänster. |
+| Rund | 38 × 38 px | Språkknappen på startsidan. Här beskärs sidorna. Svenska och norska flaggan är flyttade 3,4 px åt höger, så att korset hamnar närmare mitten men fortfarande till vänster. |
 
 ## Skärmar
 
@@ -151,7 +150,7 @@ På dator och stående mobil ligger spelets tangentbord i en sidfot med vågor, 
 - **Test:** Gå med på startsidan har en vikt remsa gula biljetter till vänster, på alla skärmar, med perforering i vecken och ett jack till höger. Den kapas av knappens ytterkant som discokulan.
 - **Test:** på dator och stående mobil har Nästa på namnsidan i Disco discokulan till vänster, som Skapa på startsidan. Gå in, både i Gå med och på namnsidan, har biljetten, som Gå med på startsidan. Spara, i profilen och när man byter namn i lobbyn, har en lutande rosa diskett med tjocklek. Den är rosa, eftersom knappen är blå. Starta har den vajande målflaggan, helt rutig och utan stång, fast i vänsterkanten. Till lobbyn har högersidan av den cognacsfärgade soffan, utan tapet. På telefoner smalare än 360 px får den ingen pil, så att texten får plats. Texten står lite till höger om mitten, som där.
 - **Bilderna i knapparna har djup:** de lutar eller har en synlig tjocklek, ljus överkant och mörkare sidor. En helt plan bild ser fel ut bredvid de andra.
-- Startsidan har loggan till vänster. Till höger ligger profilknappen med språket under, som en rund flagga.
+- Startsidan har loggan till vänster. Till höger ligger profilknappen med språket under, som en rund flagga. Dator har likadant, med lite mer luft.
 - Rubriken står inne i det tomma textfältet, så att lådorna blir lägre. Får den eller beskrivningen inte plats glider texten fram och tillbaka, även på liggande mobil. Under fältet i det delade tangentbordet bryts beskrivningen på flera rader i stället.
 - I Om syns bara skärmdumpens högra halva, kant i kant med skärmens vänsterkant och högst 30 % av skärmens bredd. Höjden är alltid densamma, så på smala skärmar syns lite mindre än halva. Texten flyter runt den.
 

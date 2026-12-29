@@ -77,8 +77,12 @@ dialog:focus, dialog:focus-visible { outline: none; }
 header.band { --bar: var(--bars-medium); margin-bottom: 14px; }
 #start-top {
   --bar-x: calc(50% + min(50vw - 20px, var(--content) / 2) - 28px); /* djupast under ikonen längst till höger, så att den får mer plats */
-  align-self: stretch; display: flex; flex-direction: column; align-items: center;
+  --over: max(4px, env(safe-area-inset-top)); /* mindre luft ovanför än i .band */
+  /* Loggan till vänster, och till höger profilen med språket under. Liggande mobil har dem bredvid varandra, se längre ner. */
+  align-self: stretch; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  padding: var(--over) max(0px, 50% - var(--content) / 2) 0;
 }
+@media (min-width: 600px) and (min-height: 501px) { #start-top { --over: max(14px, env(safe-area-inset-top)); padding-bottom: 6px; } } /* på dator finns det plats för mer luft */
 /* Snittet går snett genom d:et, som hör till både "word" och "disco". Halvorna ritas var för sig ovanpå den genomskinliga rubriken,
    och den blå har glidit längs snittet, neråt vänster, så att d:et fortfarande sitter ihop. --slip är hur långt.
    Snittets läge räknas från ordets mitt i em, så texten måste vara centrerad. */
@@ -96,27 +100,33 @@ h1::after {
   mix-blend-mode: plus-lighter;
 }
 @media (forced-colors: active) { h1::before, h1::after { content: none; } }
-/* W har tom luft till vänster i typsnittet. left flyttar ordet så att det som syns hamnar mitt på sidan.
-   Det som syns är 5,01 em brett, så 86 px gör loggan lika bred som --content. */
-h1 { left: -.037em; margin: 0 -12px; font-size: clamp(52px, 17vw, 86px); line-height: 1.1; text-align: center; }
+/* 92 px är sidans marginaler (40), knapparna (38) och luften emellan (14). Det som syns av ordet är 5,06 em brett.
+   W har tom luft till vänster i typsnittet. left tar bort den, så att ordet linjerar med knapparna under. */
+h1 { left: -.127em; justify-self: start; margin: 0; font-size: min(74px, (100vw - 92px) / 5.06); line-height: 1.1; text-align: center; }
 h2 { margin: 0; }
-/* Alla bilder är flaggor, ritade i 4:3. Liten i listor, mellan på startsidans språkknapp och stor där man väljer språk. */
+/* Alla bilder är flaggor, ritade i 4:3. Liten i listor, mellan i Om, rund på startsidans språkknapp och stor där man väljer språk. */
 #mode-flag { flex: none; }
 .heading > #mode-flag { top: calc(-.18em + 1px); } /* mitt för versalerna */
 body:not(.in-room) .heading { translate: 0 1.5px; } /* bokstävernas mitt ligger lite högt i raden, så här hamnar den mitt för knapparna */
 img { display: block; width: var(--flag, 20px); height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 3px; }
-#lang { --flag: 28px; }
 .langs { --flag: 32px; }
 
-#lang { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border-radius: 24px; background: none; font-size: 18px; }
-/* Lika bred som knapparna under. Marginalerna gör att flaggan och figuren linjerar med knapparnas kanter. */
-#start-bar { display: flex; align-items: center; justify-content: space-between; width: 100%; max-width: var(--content); margin-top: 10px; }
-#lang { margin-left: -14px; }
-/* Flyter under profilknappen, ovanpå det som ligger där. Pilen pekar på figurens mitt, 22 px från radens högerkant. */
+#start-bar { display: flex; flex-direction: column-reverse; align-items: center; gap: 2px; margin-right: -3px; } /* så att ikonerna linjerar med knapparnas kant */
+/* Ytterst en kant i en av flaggans färger, och innanför den samma mörka ring som på figuren */
+#lang { position: relative; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: none; }
+#lang::after { content: ""; position: absolute; inset: 6px; border: 2px solid var(--top); border-radius: 50%; }
+#lang img { width: 38px; height: 38px; border: 3px solid var(--edge, var(--light)); border-radius: 50%; }
+/* Korset sitter till vänster i flaggan. 3,4 px åt höger, så att det hamnar närmare mitten av cirkeln men fortfarande till vänster. */
+#lang:is([data-flag="sv"], [data-flag="no"]) img { object-position: calc(50% + 3.4px) 50%; }
+#lang[data-flag="sv"] { --edge: #fecc02; }
+#lang[data-flag="es"] { --edge: #f1bf00; }
+#lang[data-flag="en"] { --edge: #c8102e; }
+#lang[data-flag="no"] { --edge: #ba0c2f; }
+#lang[data-flag="fr"] { --edge: #ce1126; }
+/* Flyter under profilknappen, ovanpå det som ligger där. Utgår från hela toppen. Pilen pekar på figurens mitt, 19 px från innehållets högerkant. */
 #start-top { z-index: 1; }
-#start-bar { position: relative; }
-#profile-note, #profile-menu { --arrow: calc(100% - 25px); position: absolute; top: calc(100% + 18px); right: -6px; width: max-content; max-width: 100%; }
-#profile-menu { display: grid; }
+#profile-note, #profile-menu { --arrow: calc(100% - 22px); position: absolute; top: calc(var(--over) + 59px); right: calc(max(0px, 50% - var(--content) / 2) - 6px); width: max-content; max-width: 100%; }
+#profile-menu { display: grid; top: calc(var(--over) + 53px); } /* närmare figuren än inforutan, som gungar. Liggande mobil har sitt eget mått längre ner. */
 #profile:not([aria-expanded="true"]) + #profile-menu { display: none; }
 #profile-menu::before, #profile-menu::after { content: ""; left: var(--arrow); bottom: calc(100% + 2px); translate: -50% 0; border-top-width: 0; border-bottom-color: var(--sky); }
 #profile-menu::after { bottom: calc(100% - 2px); border-bottom-color: var(--top); }
@@ -125,13 +135,12 @@ img { display: block; width: var(--flag, 20px); height: auto; aspect-ratio: 4 / 
 @media (hover: hover) and (pointer: fine) {
   #profile-menu button:hover { background: color-mix(in srgb, var(--top) 88%, white); }
 }
-#profile { margin-right: -2px; }
-#profile { --size: 44px; flex: none; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border-radius: 50%; background: none; }
+#profile { --size: 38px; flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: none; }
 /* Samma inre kant som spellägesknapparna. Figuren krymps så att den får plats innanför. */
 #profile .avatar { position: relative; }
 #profile .avatar::after { content: ""; position: absolute; inset: 3px; border: 2px solid var(--top); border-radius: 50%; }
 #profile .avatar svg { transform: scale(.86); }
-#modes { display: grid; gap: 10px; width: 100%; max-width: var(--content); margin: auto 0; padding: 36px 0 24px; }
+#modes { display: grid; gap: 10px; width: 100%; max-width: var(--content); margin: auto 0; padding: 16px 0 44px; } /* mer luft under än över, så att innehållet står lite ovanför mitten. På mobil 0, se längre ner. */
 #modes h2 { font: 700 19px/1.3 "Familjen Grotesk", system-ui, sans-serif; }
 .mode {
   display: grid; grid-template-columns: auto 1fr; gap: 2px 16px; align-content: center; min-height: 68px; padding: 8px 18px; border-radius: 6px; text-align: left; color: var(--ink);
@@ -1072,14 +1081,12 @@ main { position: relative; }
   #code:placeholder-shown + span .active::after { grid-area: 1 / 1; justify-self: start; margin-left: 9px; }
 }
 @media (max-width: 599px) {
-  #start-bar { margin-top: -4px; }
   /* Texten "Ordet var" syns inte, men läses upp */
   #standings-words em { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .answer { margin: 3px; }
   /* Texten "Rumskod" syns inte, men läses upp. Koden och dela-knappen står tillsammans i mitten. */
   #invite { grid-template-columns: auto auto; justify-content: center; column-gap: 20px; }
   #invite > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  h1 { font-size: clamp(44px, 14vw, 64px); }
   /* Lådor och formulär: lägre fält och knappar, samma textstorlek */
   .look-form input:not(#pin, #old-pin) { min-height: 46px; }
   .char-boxes i { height: 50px; }
@@ -1112,35 +1119,6 @@ main { position: relative; }
   .pair #create-room { --ball: 74px; --shown: 47px; }
   .pair #join-room { --high: 54px; --shown: 50px; }
   .pair .mode svg { width: 26px; height: 26px; }
-}
-/* Startsidans topp på mobil, stående och liggande: loggan till vänster, profilen och under den språket till höger */
-@media (max-width: 599px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape) {
-  #start-top {
-    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
-    --over: max(4px, env(safe-area-inset-top)); /* mindre luft ovanför än i .band */
-    padding: var(--over) max(0px, 50% - var(--content) / 2) 0;
-  }
-  /* 92 px är sidans marginaler (40), knapparna (38) och luften emellan (14). Det som syns av ordet är 5,06 em brett.
-     left tar bort W:ets tomma luft, så att det linjerar med knapparna under. */
-  h1 { left: -.127em; justify-self: start; margin: 0; font-size: min(74px, (100vw - 92px) / 5.06); }
-  #start-bar { position: static; flex-direction: column-reverse; gap: 2px; width: auto; margin: 0 -3px 0 0; }
-  #profile { --size: 38px; width: 44px; height: 44px; margin: 0; }
-  #lang { justify-content: center; width: 44px; min-height: 44px; margin: 0; padding: 0; border-radius: 50%; }
-  /* Ytterst en kant i en av flaggans färger, och innanför den samma mörka ring som på figuren */
-  #lang img { width: 38px; height: 38px; border: 3px solid var(--edge, var(--light)); border-radius: 50%; }
-  /* Korset sitter till vänster i flaggan. 3,4 px åt höger, så att det hamnar närmare mitten av cirkeln men fortfarande till vänster. */
-  #lang:is([data-flag="sv"], [data-flag="no"]) img { object-position: calc(50% + 3.4px) 50%; }
-  #lang[data-flag="sv"] { --edge: #fecc02; }
-  #lang[data-flag="es"] { --edge: #f1bf00; }
-  #lang[data-flag="en"] { --edge: #c8102e; }
-  #lang[data-flag="no"] { --edge: #ba0c2f; }
-  #lang[data-flag="fr"] { --edge: #ce1126; }
-  #lang { position: relative; }
-  #lang::after { content: ""; position: absolute; inset: 6px; border: 2px solid var(--top); border-radius: 50%; }
-  #lang :is(span, svg) { display: none; } /* språkets namn finns i knappens aria-label */
-  /* Rutan utgår här från hela toppen, eftersom raden är smal. Pilen pekar på figurens mitt, 19 px från innehållets högerkant. */
-  #profile-note, #profile-menu { --arrow: calc(100% - 22px); top: calc(var(--over) + 59px); right: calc(max(0px, 50% - var(--content) / 2) - 6px); }
-  #profile-menu { top: calc(var(--over) + 53px); } /* närmare figuren än inforutan, som gungar. Liggande har sitt eget mått längre ner. */
 }
 /* Liggande mobil är bred men låg: loggan har fast storlek, och flaggan står till vänster om profilen i stället för under */
 @media (max-height: 500px) and (orientation: landscape) {

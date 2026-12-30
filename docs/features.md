@@ -20,15 +20,17 @@ Versionsindelningen är ett förslag.
 ## Startsidan
 
 - Loggan, språket och profilen ligger på en mörkare topp, med en vågig underkant. Samma topp, med lägre vågor, finns överst i spelet, i rummets alla steg och på resultatet.
-- Loggan står till vänster. Till höger om den ligger profilknappen och språket, som en rund flagga utan text. På dator och stående mobil ligger flaggan under profilknappen, på liggande mobil till vänster om den.
+- Loggan står till vänster. Till höger om den ligger profilknappen och språket, som en rund flagga utan text. På dator och stående mobil ligger flaggan under profilknappen, på liggande mobil och bred dator till vänster om den.
 - Flaggan visar vilket språk som gäller. Den öppnar en låda där man byter.
 - Valet gäller både orden och alla texter i spelet. Första gången används språket i adressen, annars webbläsarens om vi har det, annars engelska. Se [Adresser](#adresser).
 - Språket väljs här, aldrig inne i spelet.
 - Profilknappen visar min figur. Utan konto öppnar den profilen. Är man inloggad öppnar den en meny med **Ändra profil**, **Ändra konto** och **Logga ut**. Se [Profil och konto](#profil-och-konto).
-- **Disco** är spel med andra: knapparna **Skapa** och **Gå med** ligger bredvid varandra. Gå med öppnar en låda där man skriver rumskoden, på samma sätt som språkväljaren. På pekskärm skrivs koden med spelets eget tangentbord, alltid engelskt och med siffror. I, L och O är avstängda eftersom de aldrig finns i en kod. Knappen **Gå in** ligger i en sidfot som är kvar längst ner, med ett hus till vänster som stänger lådan. Finns inte rummet står det i lådan, så att man kan rätta koden direkt.
+- **Disco** är spel med andra: knapparna **Skapa** och **Gå med**, med en kort beskrivning under namnet. På stående mobil och bred dator ligger de på varandra, annars bredvid varandra. Får beskrivningen inte plats glider den fram och tillbaka. Gå med öppnar en låda där man skriver rumskoden, på samma sätt som språkväljaren. På pekskärm skrivs koden med spelets eget tangentbord, alltid engelskt och med siffror. I, L och O är avstängda eftersom de aldrig finns i en kod. Knappen **Gå in** ligger i en sidfot som är kvar längst ner, med ett hus till vänster som stänger lådan. Finns inte rummet står det i lådan, så att man kan rätta koden direkt.
 - **Solo** är spel för en: **Dagens ord** och **Slumpa**. På liggande mobil ligger de bredvid varandra.
+- Beskrivningen vid rubrikerna Disco och Solo är en rad. Får den inte plats glider den fram och tillbaka. På liggande mobil får den flera rader i stället.
+- På en bred dator är sidan delad, med Disco till vänster och Solo till höger. Se [Bred dator](design.md#bred-dator).
 - På liggande mobil är toppen och innehållet bredare än på andra skärmar. Varje spelläge är en rad, med rubrik och beskrivning till vänster om knapparna. Finns det plats på höjden blir det mer luft mellan raderna.
-- Längst ner ligger en sidfot som är kvar när man scrollar, med knappen **Om** till höger, en vinylskiva med ett i. Den öppnar en låda med spelets korta beskrivning (samma text som vid delning), en skärmdump, och det vi vill lyfta fram: upp till 50 spelare, försprång och språken. Under skärmdumpen står ”Skapat av emperium.se”, med länk. På mobil, både stående och liggande, står bara ”emperium.se”. Längst ner finns en dela-knapp. Den öppnar samma dialog som i lobbyn, med QR-kod och en knapp som kopierar länken, men till startsidan på språket som gäller. Adressen står där rumskoden annars är, i ett fält som ser ut som adressfältet i en webbläsare. På liggande mobil är Om en egen vy. På liggande mobil är sidfoten bara ett rundat hörn runt knappen, längst ner till höger på skärmen, med vågor både längs överkanten och vänsterkanten.
+- Längst ner till höger ligger knappen **Om**, en vinylskiva med ett i. Den är kvar när man scrollar och ligger ovanpå innehållet, som får nå ända ner. Den öppnar en låda med spelets korta beskrivning (samma text som vid delning), en skärmdump, och det vi vill lyfta fram: upp till 50 spelare, försprång och språken. Under skärmdumpen står ”Skapat av emperium.se”, med länk. På mobil, både stående och liggande, står bara ”emperium.se”. Längst ner finns en dela-knapp. Den öppnar samma dialog som i lobbyn, med QR-kod och en knapp som kopierar länken, men till startsidan på språket som gäller. Adressen står där rumskoden annars är, i ett fält som ser ut som adressfältet i en webbläsare. På liggande mobil är Om en egen vy. På liggande mobil är sidfoten bara ett rundat hörn runt knappen, längst ner till höger på skärmen, med vågor både längs överkanten och vänsterkanten.
 
 ## Adresser
 
@@ -100,7 +102,7 @@ Språket står först i alla adresser, som i Sauna Master: `/sv/profile`, `/en/d
 - Spelade, vunna och i rad, för **Disco**, **Dagens ord** och **Slumpa**. Solo räknas per språk. I profilen syns bara det man har spelat.
 - Solo-statistiken man redan har i webbläsaren följer med när man **skapar** ett konto. Loggar man in på ett konto som redan finns gäller kontots statistik.
 - En discomatch räknas när sista rundan är slut, för den som var med i den. Oavgjort är ingen vinst, och en match utan motståndare räknas inte. [Bottar](#bottar) räknas inte som motståndare, och är flera människor med är det bäst av dem som vinner. Utan konto sparas ingen discostatistik.
-- Samma dagens ord räknas bara en gång per konto, även om man spelar det på två enheter.
+- Samma dagens ord räknas bara en gång per konto.
 
 ## Slumpa
 
@@ -108,20 +110,22 @@ Språket står först i alla adresser, som i Sauna Master: `/sv/profile`, `/en/d
 - Inget ord upprepas för samma spelare och språk förrän alla lösningsord har varit med.
 - Orden kommer ur samma lista som dagens ord, så ett slumpat ord kan också dyka upp som dagens.
 - Har egen statistik, skild från dagens ord.
-- **Hjälp:** ett frågetecken till höger om huset (på mobil i [menyn](design.md#skärmar), som Börja ny) öppnar en låda där man kan be om en gul bokstav, högst tre per ord. Lådan stängs med ett kryss till vänster om knappen. Man får en bokstav som finns i ordet och som man inte redan har hittat. Den blir gul på tangentbordet, som i [Försprång](#försprång), och är kvar om man laddar om sidan. Ordet räknas som vanligt i statistiken. Dagens ord har ingen hjälp, eftersom det är lika för alla.
-- Laddar man om sidan när ordet är klart ser man resultatet igen. Ett nytt ord börjar med play-knappen bredvid huset (på liggande mobil längst ner i högerfältet), eller när man öppnar Slumpa från startsidan.
-- **Börja ny:** en knapp med en snurrad pil byter till ett nytt ord mitt i spelet. Den frågar först, för man kan inte komma tillbaka till ordet. Ordet räknas inte i statistiken och bryter inte raden. Knappen är inaktiv tills man har gissat en gång, och borta när ordet är klart. Då finns play-knappen där i stället.
+- **Hjälp:** ett frågetecken mitt i raden längst ner (på mobil i [menyn](design.md#skärmar), som Börja ny) öppnar en låda där man kan be om en gul bokstav, högst tre per ord. Lådan stängs med ett kryss till vänster om knappen. Man får en bokstav som finns i ordet och som man inte redan har hittat. Den blir gul på tangentbordet, som i [Försprång](#försprång), och är kvar om man laddar om sidan. Ordet räknas som vanligt i statistiken. Dagens ord har ingen hjälp, eftersom det är lika för alla.
+- Laddar man om sidan när ordet är klart ser man resultatet igen. Ett nytt ord börjar med spegelpilen mitt i raden (på liggande mobil mitt på högerkanten), eller när man öppnar Slumpa från startsidan.
+- **Börja ny:** en knapp med en snurrad pil byter till ett nytt ord mitt i spelet. Den frågar först, för man kan inte komma tillbaka till ordet. Ordet räknas inte i statistiken och bryter inte raden. Knappen syns först när man har gissat en gång, och är borta när ordet är klart. I menyn på mobil är den blek i stället.
 
 ## Dagens ord
 
 - Alla får samma ord samma dag. Varje språk har sitt eget ord, och man kan spela alla.
-- Startsidan visar hur det har gått i dag på det valda språket. Har man klarat ordet står en bock till höger på knappen.
+- Startsidan visar hur det har gått i dag på det valda språket. Har man klarat ordet står en bock till höger på knappen. Tog gissningarna slut står en ledsen gubbe där i stället. På mobil står bocken och gubben direkt efter beskrivningen, i textens storlek.
 - 5 bokstäver och 6 gissningar.
 - Nytt ord vid midnatt, spelarens lokala tid. Servern godtar bara datum som är "i dag" någonstans på jorden.
 - Fyrkant = rätt plats, cirkel = finns i ordet. Formen gör att det går att spela även om man har svårt att skilja färgerna åt.
-- Pågående spel sparas i webbläsaren, per språk, och följer inte med till en annan enhet. Statistiken gör det om man har ett konto.
-- Resultatet tar tangentbordets plats, med samma höjd och bakgrund, på dator och stående mobil. Det har inga egna knappar. Huset ligger i raden längst ner. Detsamma gäller Slumpa.
-- Resultatet visar ordet om man inte klarade det. Har man klarat det står det redan på brädet, och visas bara om det stavas med accenter, till exempel "élève". Detsamma gäller Slumpa.
+- Utan konto sparas spelet i webbläsaren, per språk.
+- **Med konto** sparas det efter varje gissning och följer med till andra enheter. Man kan börja på en och fortsätta på en annan, och ett ord som är klart går inte att spela igen. Har man gissat på en annan enhet medan spelet var öppet får man veta det vid nästa gissning, och brädet uppdateras.
+- Skapar man ett konto följer dagens spel med. Loggar man in på ett konto som redan finns gäller kontots spel, och det man spelat utan konto ligger kvar i webbläsaren tills man loggar ut.
+- Resultatet tar tangentbordets plats, med samma höjd och bakgrund, på dator och stående mobil. Det har inga egna knappar. Huset ligger i raden längst ner. ”Nästa ord om” står överst på skärmen, ovanför brädet, med en digital klocka på raden under. På bred dator ligger hela klockan i stället till höger i resultatet. På liggande mobil ligger den till höger, under statistiken. Slumpa har samma resultat, men ingen klocka.
+- Klarade man inte ordet visas det mitt på brädet, som tonas ner bakom, i gröna rutor efter ”Ordet var”, som på resultatet i Disco. Har man klarat det står det redan på brädet, och visas bara om det stavas med accenter, till exempel "élève". Detsamma gäller Slumpa.
 
 ## Multiplayer
 
@@ -268,6 +272,6 @@ Gör att till exempel ett yngre barn kan spela på riktigt mot vuxna. I koden he
 
 ## Tema
 
-Brädet är ett dansgolv som börjar blinka när man löser ordet. Samtidigt glider tangentbordet ner ur skärmen.
+Brädet är ett dansgolv som börjar blinka när man löser ordet. Samtidigt glider tangentbordet ner ur skärmen. I Dagens ord och Slumpa på dator och stående mobil är det bara tangenterna som sjunker. Bakgrunden står kvar, och resultatet kommer upp på den.
 
 **Förslag:** i multiplayer är admin DJ och vinnaren får discokulan.

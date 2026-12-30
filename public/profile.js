@@ -2,11 +2,12 @@
 // allt i webbläsaren. Med konto är det servern som gäller. Se src/account-store.ts.
 
 import { avatar, avatarsFor, COLORS, swatch, validLook } from "/avatars.js";
+import { adoptGuest } from "/daily.js";
 import { charBoxes, fieldKeyboard } from "/fields.js";
 import { langName, setLabel, setText, t } from "/i18n.js";
 import { go, replace, route, stepBack } from "/route.js";
 import { DEMO_NAMES, isName, LANGS, nameChars } from "/site.js";
-import { $, api, demoStore, dropdown, el, flag, store } from "/ui.js";
+import { $, api, demoStore, dropdown, el, flag, store, today } from "/ui.js";
 
 /** { username, stats } när man är inloggad. Själva inloggningen ligger i en kaka som koden inte kommer åt. */
 let account = store.get("account");
@@ -23,6 +24,8 @@ let sending = false;
 /** Ett namn från före regeln om tecken kan innehålla annat, som emojier */
 export const myName = () => nameChars(memory.get("name") ?? "").trim();
 export const myLook = () => look;
+/** Null utan konto. Får aldrig visas för andra. */
+export const myUsername = () => account?.username ?? null;
 /** Användarnamnet är hemligt för andra, så det får inte vara det namn man visar */
 export const isUsername = (name) => loggedIn() && name.toLowerCase().replace(/\s/g, "") === account.username;
 
@@ -40,9 +43,15 @@ export function setDemo(on) {
   if (on) setLocal(myName() || DEMO_NAMES[Math.floor(Math.random() * DEMO_NAMES.length)], look);
 }
 
+let accountChanged = () => {};
+/** Anropas när man loggar in eller ut, eller skapar konto */
+export const onAccount = (callback) => { accountChanged = callback; };
+
 function setAccount(data) {
+  const before = myUsername();
   account = data && { username: data.username, stats: data.stats };
   store.set("account", account);
+  if (myUsername() !== before) queueMicrotask(accountChanged);
   if (demo) return;            // ett sent svar får inte ändra demons profil
   // Utan konto byts en figur som bara inloggade får ha
   if (data) setLocal(data.name, data);
@@ -577,7 +586,10 @@ $("account-form").addEventListener("submit", async (e) => {
       ? await api("/api/account", { ...body, name: $("shown-as").value, ...look, stats: guestStats() })
       : await api("/api/account/login", body);
     // Statistiken ligger på kontot nu. Annars skulle den räknas igen på nästa konto.
-    if (signup) for (const mode of ["daily", "random"]) for (const lang of LANGS) store.set(guestKey(mode, lang), null);
+    if (signup) for (const lang of LANGS) {
+      for (const mode of ["daily", "random"]) store.set(guestKey(mode, lang), null);
+      adoptGuest(store, data.username, lang, today());
+    }
     setAccount(data);
     // Nu vill man spela. Lådans close går till startsidan, förbi alla steg, se app.js.
     drawer.close();

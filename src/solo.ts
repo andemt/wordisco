@@ -6,7 +6,7 @@ import { isLang, languages, normalize, type Lang } from "./languages.ts";
 import { dailySolution, isValidWord, randomSolution, type Solution } from "./words.ts";
 
 const LENGTH = 5;
-const MAX_GUESSES = 6;
+export const MAX_GUESSES = 6;
 
 type Fields = Record<string, unknown>;
 
@@ -22,7 +22,7 @@ export function getSetup(url: URL): Response {
 }
 
 /** Dagens ord: { date }. Slumpat ord: { seed, round }. */
-function findSolution(lang: Lang, body: Fields): { solution: Solution; number?: number } | string {
+export function findSolution(lang: Lang, body: Fields): { solution: Solution; number?: number } | string {
   if (body.mode === "daily") {
     const number = dayNumber(body.date, Date.now());
     return number === null ? "bad_date" : { solution: dailySolution(lang, LENGTH, number), number };
@@ -61,6 +61,31 @@ function judgeAll(guesses: unknown[], lang: Lang, answer: string): { words: stri
   return { words, marks, won };
 }
 
+const isOver = ({ words, won }: { words: string[]; won: boolean }) => won || words.length === MAX_GUESSES;
+
+/**
+ * GET /api/solo/daily?date=2026-12-30 – dagens ord på alla språk, som det är sparat på kontot
+ *
+ * { games: { sv: { guesses, marks, won, over, number, answer } } }, eller { games: null } om man inte är inloggad.
+ */
+export async function getDaily(request: Request, env: Env, url: URL): Promise<Response> {
+  const number = dayNumber(url.searchParams.get("date"), Date.now());
+  if (number === null) return error("bad_date");
+  const token = sessionOf(request);
+  const saved = token && (await accounts(env).getDaily(token, number));
+  if (!saved) return Response.json({ games: null });
+  const games: Fields = {};
+  for (const { lang, guesses } of saved) {
+    if (!isLang(lang)) continue;
+    const solution = dailySolution(lang, LENGTH, number);
+    const judged = judgeAll(guesses, lang, solution.word);
+    if (judged instanceof Response) continue;   // ordlistan har ändrats under dagen
+    const over = isOver(judged);
+    games[lang] = { guesses, marks: judged.marks, won: judged.won, over, number, ...(over && { answer: solution.display }) };
+  }
+  return Response.json({ games });
+}
+
 /**
  * POST /api/solo/hint  { lang, mode: "random", seed, round, guesses, given }
  *
@@ -88,9 +113,10 @@ export async function hint(request: Request): Promise<Response> {
 /**
  * POST /api/solo/guess  { lang, mode, guesses, ... }
  *
- * Webbläsaren skickar alla gissningar hittills och servern rättar dem. Då behöver
- * servern inte spara spelet. Lösningen följer med först när spelet är slut.
- * För den som är inloggad räknas då också statistiken, som följer med som `stats`.
+ * Webbläsaren skickar alla gissningar hittills och servern rättar dem. Då går det att spela
+ * utan konto. Lösningen följer med först när spelet är slut.
+ * För den som är inloggad sparas dagens ord efter varje gissning, och när spelet är slut räknas
+ * statistiken, som följer med som `stats`. Har man spelat vidare på en annan enhet blir svaret "other_device".
  */
 export async function guess(request: Request, env: Env): Promise<Response> {
   const body = await readBody(request);
@@ -108,10 +134,15 @@ export async function guess(request: Request, env: Env): Promise<Response> {
   if (judged instanceof Response) return judged;
   const { marks, won } = judged;
 
-  const over = won || guesses.length === MAX_GUESSES;
-  const token = over && sessionOf(request);
+  const over = isOver(judged);
+  const token = sessionOf(request);
+  if (token && number !== undefined) {
+    // Går det inte att spara får man spela ändå. Webbläsaren skickar alla gissningar igen nästa gång.
+    const saved = await accounts(env).saveDaily(token, lang, number, judged.words).catch((e: unknown) => (console.error(e), null));
+    if (saved === false) return error("other_device", 409);
+  }
   let stats = null;
-  if (token) {
+  if (token && over) {
     const [mode, game] = number === undefined ? ["random", `${body.seed}:${body.round}`] as const : ["daily", String(number)] as const;
     // Statistiken får aldrig stoppa spelet
     stats = await accounts(env).recordSolo(token, mode, lang, won, game).catch((e: unknown) => (console.error(e), null));

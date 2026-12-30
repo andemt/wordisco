@@ -140,13 +140,56 @@ test("radera konto", async () => {
   const [annasId, bosId] = await Promise.all([token, bo.token].map((t) => store.accountId(t, 0)));
   const match = [{ account: annasId!, won: true }, { account: bosId!, won: false }];
   await store.recordDisco(match, "K7PX:1");
+  for (const t of [token, bo.token]) await store.saveDaily(t, "sv", 5, ["KAFFE"], 0);
   assert.equal(await store.remove(token, { pin: "4829" }, 0), null);
   // Matchen hon var med i räknas bara för den andra
   await store.recordDisco(match, "K7PX:2");
   assert.equal(await store.get(token, 0), null);
-  for (const [table, column] of [["accounts", "id"], ["sessions", "account_id"], ["stats", "account_id"]]) {
+  for (const [table, column] of [["accounts", "id"], ["sessions", "account_id"], ["stats", "account_id"], ["daily", "account_id"]]) {
     assert.deepEqual(db.prepare(`SELECT DISTINCT ${column} AS id FROM ${table}`).all().map((row: any) => row.id), [bosId], table);
   }
   assert.equal((await store.get(bo.token, 0))!.stats.disco.played, 2);
   assert.ok(((await store.signUp(anna, 0)) as any).token, "användarnamnet blir ledigt");
+});
+
+test("dagens ord följer med till andra enheter", async () => {
+  const { store } = setup();
+  const { token: ipad }: any = await store.signUp(anna, 0);
+  const { token: iphone }: any = await store.logIn(anna, 0);
+  const save = (token: string, words: string, number = 5) => store.saveDaily(token, "sv", number, words.split(" "), 0);
+  assert.deepEqual(await store.getDaily(iphone, 5, 0), []);
+  assert.equal(await save(ipad, "KAFFE"), true);
+  assert.equal(await save(ipad, "KAFFE MUSIK"), true);
+  assert.equal(await save(ipad, "KAFFE MUSIK"), true, "samma igen, om svaret försvann på vägen");
+  assert.deepEqual(await store.getDaily(iphone, 5, 0), [{ lang: "sv", guesses: ["KAFFE", "MUSIK"] }]);
+
+  assert.equal(await save(iphone, "PLAGG"), false, "börja om går inte");
+  assert.equal(await save(iphone, "KAFFE"), false, "backa går inte");
+  assert.equal(await save(iphone, "KAFFE PLAGG MUSIK"), false);
+  assert.equal(await save(iphone, "KAFFE MUSIK PLAGG"), true, "fortsätta går");
+  assert.deepEqual(await Promise.all([save(ipad, "KAFFE MUSIK PLAGG BLUES"), save(iphone, "KAFFE MUSIK PLAGG TANGO")]), [true, false], "samtidigt");
+
+  assert.equal(await save(ipad, "TANGO", 6), true, "nästa dag");
+  assert.deepEqual(await store.getDaily(ipad, 5, 0), []);
+  assert.equal(await save(iphone, "BLUES", 5), true, "gårdagen får spelas klart, men sparas inte");
+  assert.deepEqual(await store.getDaily(ipad, 6, 0), [{ lang: "sv", guesses: ["TANGO"] }]);
+  assert.equal(await save("fel", "TANGO", 6), null);
+  assert.equal(await store.getDaily("fel", 6, 0), null);
+});
+
+test("testpanelen: nollställa dagens ord", async () => {
+  const { store } = setup();
+  const { token }: any = await store.signUp(anna, 0);
+  const play = async (number: number, won: boolean) => {
+    await store.saveDaily(token, "sv", number, ["KAFFE"], 0);
+    return store.recordSolo(token, "daily", "sv", won, String(number), 0);
+  };
+  await play(4, true);
+  await play(5, true);
+  await store.forgetDaily(token, "sv", 5, true, 0);
+  assert.deepEqual(await store.getDaily(token, 5, 0), []);
+  assert.deepEqual((await store.get(token, 0))!.stats["daily:sv"], { played: 1, won: 1, streak: 1 });
+  await store.forgetDaily(token, "sv", 5, true, 0);
+  assert.deepEqual((await store.get(token, 0))!.stats["daily:sv"], { played: 1, won: 1, streak: 1 }, "dras bara av en gång");
+  assert.deepEqual(await play(5, true), { played: 2, won: 2, streak: 2 }, "räknas igen, och raden är hel");
 });

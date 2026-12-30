@@ -52,17 +52,18 @@ Kontrollerade 26 december 2026, D1 den 27 december. Aktuella siffror finns hos C
 
 **Uppskattning, inte uppmätt:** 50 samtidiga spelare är inget problem för prestandan. Spelar de utan paus räcker dagskvoten drygt 2 timmar om rummen aldrig vilar, och runt 5 timmar om de gör det. Testa med låtsasspelare före en bred lansering.
 
-Rummets läge sparas som en rad vid varje gissning, inte vid varje tangenttryck. Kontona sparas i D1: några rader när man skapar konto, loggar in, ändrar profilen eller avslutar ett spel.
+Rummets läge sparas som en rad vid varje gissning, inte vid varje tangenttryck. Kontona sparas i D1: några rader när man skapar konto, loggar in, ändrar profilen, gissar i Dagens ord eller avslutar ett spel.
 
 ## Databasen
 
-Kontona ligger i **D1**, Cloudflares SQLite-databas. Den har tre tabeller:
+Kontona ligger i **D1**, Cloudflares SQLite-databas. Den har fyra tabeller:
 
 | Tabell | Innehåll |
 |---|---|
 | `accounts` | Användarnamn, visningsnamn, figur, färg, pinkodens avtryck och låsningen efter fel pinkod |
 | `sessions` | Inloggningar, som avtryck |
 | `stats` | Spelade, vunna och vinster i rad, per konto, spelsätt och språk |
+| `daily` | Gissningarna i det senaste Dagens ord, per konto och språk |
 
 Rummen ligger inte här, utan i egna Durable Objects.
 

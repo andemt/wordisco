@@ -1,10 +1,10 @@
-// Målflaggan i Starta, se #start-match i style.css. Den har två utseenden:
+// Målflaggan i Starta, och i knappen till nästa runda på ställningen, se .flag-button i style.css. Den har två utseenden:
 // - På liggande mobil är den hela knappen. Tyget sitter fast längs stången, som går snett upp ut utanför skärmens kant.
 // - På dator och stående mobil, där --flag-plain är satt, sitter det rutiga tyget fast i knappens vänsterkant, utan stång.
 // Vågen vandrar från fästet ut mot den fria kanten.
 // När knappen är dämpad hänger tyget still.
 
-import { $, calm } from "/ui.js";
+import { calm } from "/ui.js";
 
 const WIDTH = 100, HEIGHT = 104;
 const WAVE = 1700;       // tiden mellan två vågor, i millisekunder
@@ -12,11 +12,8 @@ const LIFT = 2.3;        // vågens höjd ut mot den fria kanten
 const FRONT = 5;         // framkanten under tyget
 const STEPS = 24;        // tygets delar på bredden
 
-const button = $("start-match");
-const canvas = $("start-flag");
-const ctx = canvas.getContext("2d");
-let frame = 0, visible = false, before = 0;
-let phase = .15, wind = 0;
+// Det som ritas just nu. Sätts i draw.
+let ctx, phase;
 
 /** En punkt på tyget utan stång. across går från knappens vänsterkant, 0, till den fria kanten, 1. Tyget är högst vid fästet, där knappen kapar det. */
 function plainPoint(across, down) {
@@ -71,7 +68,9 @@ function shade(i, slope, gloss) {
   patch(i / STEPS, (i + 1) / STEPS, 0, 1, slope > 0 ? `rgb(255 255 255 / ${slope * gloss})` : `rgb(31 11 61 / ${slope * -.2})`);
 }
 
-function draw() {
+function draw(button, canvas, now) {
+  ctx = canvas.getContext("2d");
+  phase = now;
   const style = getComputedStyle(button);
   const value = (name, otherwise) => style.getPropertyValue(name).trim() || otherwise;
   const gloss = Number(value("--flag-gloss", ".18"));
@@ -108,25 +107,33 @@ function draw() {
   pole(2.3, "#f0bd8c", 1.4);
 }
 
-function blow(now) {
-  const time = Math.min(50, now - before);
-  before = now;
-  const goal = button.disabled || calm.matches ? 0 : 1;
-  wind += (goal - wind) * Math.min(1, time / 400);   // vinden tar i och mojnar mjukt
-  if (!goal && wind < .02) wind = 0;
-  phase = (phase + wind * time / WAVE) % 1;
-  draw();
-  // Dämpad och stilla: då ritas den inte om förrän något händer. Annars kan den tryckas ner.
-  frame = visible && (wind || !button.disabled) ? requestAnimationFrame(blow) : 0;
+function flag(button) {
+  const canvas = button.querySelector(".cloth");
+  let frame = 0, visible = false, before = 0;
+  let along = .15, wind = 0;   // hur långt vågen har kommit, och hur mycket det blåser
+
+  function blow(now) {
+    const time = Math.min(50, now - before);
+    before = now;
+    const goal = button.disabled || calm.matches ? 0 : 1;
+    wind += (goal - wind) * Math.min(1, time / 400);   // vinden tar i och mojnar mjukt
+    if (!goal && wind < .02) wind = 0;
+    along = (along + wind * time / WAVE) % 1;
+    draw(button, canvas, along);
+    // Dämpad och stilla: då ritas den inte om förrän något händer. Annars kan den tryckas ner.
+    frame = visible && (wind || !button.disabled) ? requestAnimationFrame(blow) : 0;
+  }
+
+  function wake() {
+    cancelAnimationFrame(frame);
+    before = performance.now();
+    if (visible) blow(before);
+  }
+
+  // Rör sig bara när flaggan syns, så att den inte drar batteri i onödan
+  new IntersectionObserver((entries) => { visible = entries.at(-1).isIntersecting; wake(); }).observe(canvas);
+  new MutationObserver(wake).observe(button, { attributeFilter: ["disabled"] });
+  addEventListener("resize", wake);   // utseendet byts när man vrider telefonen
 }
 
-function wake() {
-  cancelAnimationFrame(frame);
-  before = performance.now();
-  if (visible) blow(before);
-}
-
-// Rör sig bara när flaggan syns, så att den inte drar batteri i onödan
-new IntersectionObserver((entries) => { visible = entries.at(-1).isIntersecting; wake(); }).observe(canvas);
-new MutationObserver(wake).observe(button, { attributeFilter: ["disabled"] });
-addEventListener("resize", wake);   // utseendet byts när man vrider telefonen
+document.querySelectorAll("button:has(> .cloth)").forEach(flag);

@@ -3,6 +3,7 @@
 SQL-filer för D1-databasen med konton. De körs i nummerordning och en gång var. Cloudflare håller reda på vilka som har körts i tabellen `d1_migrations`.
 
 - `0001_accounts.sql`: konton, inloggningar och statistik
+- `0002_daily.sql`: dagens ord på kontot
 
 | Databas | När de körs |
 |---|---|
@@ -11,7 +12,7 @@ SQL-filer för D1-databasen med konton. De körs i nummerordning och en gång va
 
 ## Ny migrering
 
-1. Skapa nästa fil, till exempel `0002_public_key.sql`.
+1. Skapa nästa fil, till exempel `0003_public_key.sql`.
 2. Kör `pnpm test`, som kör alla migreringar mot en databas med innehåll.
 3. Prova lokalt med `pnpm dev`, och pusha.
 

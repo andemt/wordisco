@@ -10,7 +10,7 @@ import "/flag.js";
 import { langName, setLabel, t } from "/i18n.js";
 import { askUnsaved, isUsername, lookPicker, myLook, myName, saveProfile, setDemo } from "/profile.js";
 import { codeFrom, isName, LANGS, withLang } from "/site.js";
-import { $, api, calm, colorKeys, copy, demoStore, drawBoard, drawKeyboard, drawRow, el, flag, party, revealRow, setActiveRow, shakeRow, store, toast, typeLetter, wait } from "/ui.js";
+import { answerTiles, $, api, calm, colorKeys, copy, demoStore, drawBoard, drawKeyboard, drawRow, el, flag, party, revealRow, setActiveRow, shakeRow, store, toast, typeLetter, wait } from "/ui.js";
 import { renderSVG } from "/vendor/uqr.js";
 
 const NO_ROOM = 4004;
@@ -1169,21 +1169,6 @@ const total = (p) => p.score;
 /** Poängen före den här rundan */
 const previous = (p) => p.score - p.points;
 
-/** Ordet som gröna rutor, som på brädet. Betyder rutorna flera ord ("pêche, péché") får varje ord sina egna. */
-function answerTiles(lang, words) {
-  return words.split(", ").flatMap((word) => {
-    const box = el("b", { className: "answer" }, ...[...word.toLocaleUpperCase(lang)].map((letter, i) => {
-      const tile = el("i", { textContent: letter });
-      // Rutorna gungar i tur och ordning. Klockan avgör var vågen är, så att den inte börjar om när sidan ritas om.
-      tile.style.animationDelay = `${i * 110 - 3000 - performance.now() % 3000}ms`;
-      return tile;
-    }));
-    box.setAttribute("role", "img");
-    box.setAttribute("aria-label", word);
-    return [box, " "];
-  });
-}
-
 /** `count` räknar upp poängen från förra rundan och låter raderna byta plats */
 function drawStandings(state, count = false) {
   screen("standings");
@@ -1203,9 +1188,12 @@ function drawStandings(state, count = false) {
   $("standings-home").hidden = !finished;
   $("continue").hidden = !isAdmin;
   $("standings-footer").hidden = !isAdmin && !finished;
-  $("continue").querySelector("span").textContent = finished ? t("room.again") : state.round === state.settings.rounds - 1 ? t("room.last") : t("room.next");
-  // Till lobbyn har en soffa, som i inställningarna, se style.css
-  $("continue").classList.toggle("last", finished);
+  const last = state.round === state.settings.rounds - 1;
+  $("continue").querySelector(".full").textContent = finished ? t("room.again") : last ? t("room.last") : t("room.next");
+  $("continue").querySelector(".short").textContent = finished ? t("room.lobbyShort") : last ? t("room.lastShort") : t("account.next");
+  // Till lobbyn har en soffa, som i inställningarna, och nästa runda en målflagga, som Starta. Se style.css.
+  $("continue").classList.toggle("sofa-button", finished);
+  $("continue").classList.toggle("flag-button", !finished);
   const onlyBots = isAdmin && !finished && state.me.watches && !demo && !humanPlays(state);
   $("continue").disabled = onlyBots;
   $("standings-wait").hidden = isAdmin && !onlyBots;
@@ -1422,6 +1410,4 @@ async function countScores(state, stopped) {
   }
   await wait(850);
 }
-// Samma målflagga som på Starta, på knappen till nästa runda
-$("continue").append($("start-match").querySelector(".flag").cloneNode(true));
 $("continue").addEventListener("click", () => send({ type: shown.phase === "finished" ? "lobby" : "start" }));

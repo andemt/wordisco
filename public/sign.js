@@ -1,0 +1,138 @@
+// Frågetecknet i Slumpa på dator: en skylt i böjd plåt med upphöjd kant och glödlampor i, som skyltarna vid amerikanska landsvägar.
+// Plåten räknas ut en gång, första gången skylten syns, med ljuset uppifrån vänster som i arrow.js. Sedan ritas bara lamporna om.
+
+import { clamp, smooth } from "/arrow.js";
+import { $, calm } from "/ui.js";
+
+const SCALE = 3;    // canvasen är i tredubbel upplösning
+const DEPTH = 4;    // plåtens tjocklek
+const LAP = 1400;   // så ofta en lampa tänds, i millisekunder
+const YELLOW = { rim: [255, 200, 72], tray: [186, 112, 14], side: [112, 66, 8] };
+const LAMP = [-.457, -.685, .567];
+
+const { cos, hypot, max, min, sin, sqrt, PI } = Math;
+const steps = (count, point) => Array.from({ length: count + 1 }, (_, i) => point(i / count));
+const degrees = (angle) => angle * PI / 180;
+const around = ([x, y], radius, angle) => [x + radius * cos(degrees(angle)), y + radius * sin(degrees(angle))];
+/** En böj från a till c, som dras mot b */
+const bend = (a, b, c) => steps(10, (t) => [0, 1].map((k) => a[k] * (1 - t) ** 2 + b[k] * 2 * t * (1 - t) + c[k] * t * t));
+
+const toLine = (x, y, [ax, ay], [bx, by]) => {
+  const ex = bx - ax, ey = by - ay, t = clamp(((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey));
+  return hypot(x - ax - ex * t, y - ay - ey * t);
+};
+// Avståndet till kanten på en form: negativt inuti
+const toStroke = (x, y, points, half) => {
+  let distance = Infinity;
+  for (let i = 1; i < points.length; i++) distance = min(distance, toLine(x, y, points[i - 1], points[i]));
+  return distance - half;
+};
+
+// Storlek och överkant i ritningen, kantens bredd, lampornas storlek, färgen, formen och lamporna.
+// Lampornas tredje siffra är deras tur.
+const top = [26, 18], bow = steps(20, (t) => around(top, 11.5, 190 + 205 * t));   // frågetecknets båge
+const hook = [...bow, ...bend(bow.at(-1), [30, 30], [26, 35]).slice(1)];   // slice: samma punkt två gånger går inte att räkna på
+const question = {
+  width: 52, height: 64, top: -1, rim: 2.7, bulb: 2.4, color: YELLOW,
+  toEdge: (x, y) => min(toStroke(x, y, hook, 6.2), hypot(x - 26, y - 51.5) - 6.4),
+  lamps: [...[190, 236, 282, 328, 374].map((angle, i) => [...around(top, 11.5, angle), i]), [28.5, 31, 5], [26, 51.5, 7]],
+};
+
+/** Plåten i en färg. mask är i stället ytan innanför listen, som lamporna sitter i. */
+function build({ width, height, top, rim: border, toEdge }, { rim, tray, side }, mask = false) {
+  /** Kanten är en rundad list. Innanför den ligger plåten lägre. */
+  const level = (x, y) => {
+    const s = -toEdge(x, y);
+    return s > 0 && s < border ? border * .76 * sqrt(max(0, 1 - (2 * s / border - 1) ** 2)) : 0;
+  };
+  const w = width * SCALE, h = height * SCALE;
+  const canvas = Object.assign(document.createElement("canvas"), { width: w, height: h }), ctx = canvas.getContext("2d"), image = ctx.createImageData(w, h);
+  for (let i = 0; i < w * h; i++) {
+    const x = (i % w + .5) / SCALE, y = (Math.floor(i / w) + .5) / SCALE + top;
+    const edge = toEdge(x, y), face = clamp(.5 - edge * SCALE);
+    // Tjockleken: samma form, längre ner
+    let below = Infinity;
+    for (let d = 1; d <= DEPTH; d++) below = min(below, toEdge(x, y - d));
+    const alpha = max(face, clamp(.5 - below * SCALE));
+    if (!alpha) continue;
+    const nx = (level(x - .3, y) - level(x + .3, y)) / .6, ny = (level(x, y - .3) - level(x, y + .3)) / .6, length = hypot(nx, ny, 1);
+    const n = [nx / length, ny / length, 1 / length], light = clamp(n[0] * LAMP[0] + n[1] * LAMP[1] + n[2] * LAMP[2]);
+    const onRim = 1 - smooth(border - .4, border + .2, -edge);
+    // Blanka reflexer på listen, och listens skugga på plåten innanför
+    const shine = onRim * smooth(.8, .99, light), shade = smooth(border - .5, border + 2.5, -toEdge(x - border * .47, y - border * .7));
+    const fall = 1.08 - (y - top) / height * .3;   // ljusare upptill
+    for (let k = 0; k < 3; k++) {
+      const metal = rim[k] * (.44 + .75 * light) * fall, plate = tray[k] * (.55 + .55 * shade) * fall;
+      const color = plate + (metal - plate) * onRim, glossy = color + (255 - color) * shine * .75;
+      image.data[i * 4 + k] = side[k] + (min(255, glossy) - side[k]) * face;
+    }
+    image.data[i * 4 + 3] = (mask ? face * (1 - onRim) : alpha) * 255;
+  }
+  ctx.putImageData(image, 0, 0);
+  return canvas;
+}
+
+function sign(canvas, shape) {
+  const { bulb, lamps, top, color } = shape;
+  const ctx = canvas.getContext("2d");
+  const glass = Object.assign(document.createElement("canvas"), { width: canvas.width, height: canvas.height }).getContext("2d");
+  let metal, inside, frame = 0;
+
+  const spot = (on, x, y, r, colors) => {
+    const fill = on.createRadialGradient(x - r * .15, y - r * .2, 0, x, y, r);
+    colors.forEach(([at, color]) => fill.addColorStop(at, color));
+    on.fillStyle = fill;
+    on.beginPath();
+    on.arc(x, y, r, 0, 2 * PI);
+    on.fill();
+  };
+  const clear = (on) => {
+    on.setTransform(1, 0, 0, 1, 0, 0);
+    on.globalAlpha = 1;
+    on.globalCompositeOperation = "source-over";
+    on.clearRect(0, 0, canvas.width, canvas.height);
+  };
+  function draw(now) {
+    clear(ctx);
+    ctx.drawImage(metal, 0, 0);
+    clear(glass);
+    for (const on of [ctx, glass]) on.setTransform(SCALE, 0, 0, SCALE, 0, -top * SCALE);
+    ctx.globalCompositeOperation = "lighter";
+    for (const [x, y, turn] of lamps) {
+      const p = ((now / LAP - turn * .08) % 1 + 1) % 1;   // tänd en stund, sedan svagare
+      const glow = calm.matches ? 1 : .22 + .78 * max(1 - smooth(.3, .55, p), smooth(.85, 1, p));
+      ctx.globalAlpha = glow;
+      spot(ctx, x, y, bulb * 2.75, [[0, "#ffc861aa"], [.4, "#ff9a3a55"], [1, "#ff7a2000"]]);   // skenet på plåten
+      glass.globalAlpha = 1;
+      spot(glass, x + .3, y + .6, bulb * 1.28, [[0, "#0008"], [.75, "#0006"], [1, "#0000"]]);   // sockelns skugga
+      spot(glass, x, y, bulb, [[0, "#ffdc9c"], [.6, "#e59a4a"], [1, "#9c4a18"]]);
+      glass.globalAlpha = glow;
+      spot(glass, x, y, bulb, [[0, "#ffffff"], [.55, "#fff3cf"], [1, "#ffce72"]]);
+      glass.globalAlpha = .75;
+      spot(glass, x - bulb * .35, y - bulb * .38, bulb * .28, [[0, "#ffffff"], [1, "#ffffff00"]]);   // glimt i glaset
+    }
+    // Listen ligger ovanpå lamporna, så en lampa som inte får plats kapas av den
+    glass.setTransform(1, 0, 0, 1, 0, 0);
+    glass.globalAlpha = 1;
+    glass.globalCompositeOperation = "destination-in";
+    glass.drawImage(inside, 0, 0);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+    ctx.drawImage(glass.canvas, 0, 0);
+  }
+  function step(now) {
+    draw(now);
+    frame = calm.matches ? 0 : requestAnimationFrame(step);
+  }
+  // Räknar bara när skylten syns, så att den inte drar batteri i onödan
+  new IntersectionObserver((entries) => {
+    cancelAnimationFrame(frame);
+    if (!entries.at(-1).isIntersecting) return;
+    metal ??= build(shape, color);
+    inside ??= build(shape, color, true);
+    step(performance.now());
+  }).observe(canvas);
+}
+
+sign($("hint-sign"), question);

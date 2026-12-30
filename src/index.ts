@@ -1,10 +1,10 @@
 import { handleAccount } from "./accounts.ts";
 import { handleDemo } from "./demo.ts";
-import { addPanel, asGuest, finishAs, isDev, letBotWin, pickGuess, shortenRound } from "./dev.ts";
+import { addPanel, asGuest, finishAs, forgetDaily, isDev, letBotWin, pickGuess, shortenRound, showSolution } from "./dev.ts";
 import { handleManifest, handlePage } from "./pages.ts";
 import { connect, createRoom, findRoom } from "./rooms.ts";
 import { BOT_ACCOUNT } from "./room-state.ts";
-import { getSetup, guess, hint } from "./solo.ts";
+import { getDaily, getSetup, guess, hint } from "./solo.ts";
 
 // Cloudflare hittar klassen här, se cloudflare.config.ts
 export { Room } from "./room.ts";
@@ -50,10 +50,18 @@ export default {
       case "POST /api/dev/place":
         if (!isDev()) break;
         return finishAs(request, env);
+      case "POST /api/dev/solution":
+        if (!isDev()) break;
+        return showSolution(request);
+      case "POST /api/dev/forget-daily":
+        if (!isDev()) break;
+        return forgetDaily(request, env);
       case "GET /manifest.webmanifest":
         return handleManifest(env, url);
       case "GET /api/solo":
         return getSetup(url);
+      case "GET /api/solo/daily":
+        return getDaily(request, env, url);
       case "POST /api/solo/guess":
         return guess(request, env);
       case "POST /api/solo/hint":

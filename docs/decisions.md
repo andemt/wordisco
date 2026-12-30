@@ -80,13 +80,13 @@ En lista läses in första gången den behövs och ligger sedan kvar i serverns 
 - Varje sidladdning räknas som ett anrop till Workern. Övriga filer är fortfarande gratis.
 - En kompis som aldrig har valt språk får språket från den som delade länken, inte webbläsarens.
 
-## Spel för en sparas inte på servern
+## Spel för en sparas bara på servern när man har konto
 
-**Beslut:** webbläsaren skickar alla gissningar hittills, och servern rättar dem utan att spara spelet. Lösningen skickas först när ordet är löst eller alla sex gissningar är gjorda.
+**Beslut:** webbläsaren skickar alla gissningar hittills, och servern rättar dem. Är man inloggad sparar den också dagens ord, så att det följer med till andra enheter. Slumpa sparas bara i webbläsaren. Lösningen skickas först när ordet är löst eller alla sex gissningar är gjorda.
 
-**Varför:** det går att spela utan konto, och det drar nästan inget av gratiskvoten. Är man inloggad räknas resultatet i statistiken när spelet är slut, och det är servern som gör det.
+**Varför:** det går att spela utan konto, och det drar nästan inget av gratiskvoten. Dagens ord skriver en rad per gissning, och bara det senaste ordet per språk sparas. Är man inloggad räknas resultatet i statistiken när spelet är slut, och det är servern som gör det.
 
-**Nackdel vi accepterar:** den som vill fuska kan göra det, till exempel genom att spela i ett privat fönster först. Det spelar mindre roll när man spelar ensam. I multiplayer måste servern spara gissningarna.
+**Nackdel vi accepterar:** den som vill fuska kan göra det, till exempel genom att spela utloggad i ett privat fönster först. Det spelar mindre roll när man spelar ensam. I multiplayer måste servern spara gissningarna.
 
 ## Konton i D1
 

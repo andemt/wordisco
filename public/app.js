@@ -1,12 +1,16 @@
 // Startsidan och spel för en: dagens ord och slumpat ord. Spel i rum finns i room.js. All rättning sker på servern; här finns aldrig lösningen förrän spelet är slut.
 
+import "/arrow.js";
+import "/sign.js";
+import { adoptOld, dailyKey, pickGame } from "/daily.js";
+import { digitalClock } from "/clock.js";
 import { charBoxes, fieldKeyboard } from "/fields.js";
 import { description, langName, loadTexts, setLabel, setTextLang, t } from "/i18n.js";
-import { closeProfile, drawButton, leaveProfile, openDrawer as openProfile, refresh, saveSolo, soloStats, unsavedProfile } from "/profile.js";
+import { closeProfile, drawButton, leaveProfile, myUsername, onAccount, openDrawer as openProfile, refresh, saveSolo, soloStats, unsavedProfile } from "/profile.js";
 import * as room from "/room.js";
 import { go, goHome, onRoute, replace, route, syncAddress } from "/route.js";
 import { codeFrom, langFrom, LANGS, splitPath, withLang } from "/site.js";
-import { $, api, colorKeys, drawBoard, drawKeyboard, drawRow, dropdown, el, flag, party, revealRow, setActiveRow, shakeRow, store, toast, typeLetter } from "/ui.js";
+import { $, answerTiles, api, colorKeys, drawBoard, drawKeyboard, drawRow, dropdown, el, flag, party, revealRow, setActiveRow, shakeRow, store, toast, today, typeLetter } from "/ui.js";
 
 // Spelspråket. Texterna följer med när man byter, se chooseLang. Det man själv har valt går före
 // språket i adressen, som går före webbläsarens.
@@ -23,15 +27,37 @@ let restoring = false;         // på väg tillbaka till vyn man var i, se show(
 let creating = false;          // ett rum håller på att skapas
 let loadId = 0;                // gör att svar för ett spel man lämnat ignoreras
 
-const today = () => {
-  const d = new Date();
-  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
-};
 const newGame = () => ({ guesses: [], marks: [], over: false, won: false });
 
 // Var spelet sparas, och vad servern behöver för att hitta rätt ord
-const gameKey = () => (mode === "daily" ? `daily:${lang}:${date}` : `random:${lang}`);
+const gameKey = () => (mode === "daily" ? dailyKey(myUsername(), lang, date) : `random:${lang}`);
 const wordId = () => (mode === "daily" ? { mode, date } : { mode, seed: game.seed, round: game.round });
+
+/**
+ * Hämtar dagens ord från kontot, som kan vara spelat på en annan enhet, och skickar det som bara finns här.
+ * Utan konto görs inget anrop. Utan nät gäller det vi har.
+ */
+async function syncDaily() {
+  const [username, day] = [myUsername(), today()];
+  if (!username) return;
+  for (const it of LANGS) adoptOld(store, username, it, day);
+  try {
+    const { games } = await api(`/api/solo/daily?date=${day}`);
+    if (!games) return;        // inloggningen har gått ut
+    await Promise.all(LANGS.map(async (it) => {
+      const key = dailyKey(username, it, day);
+      const { game: picked, upload } = pickGame(store.get(key), games[it]);
+      if (!upload) return picked && store.set(key, picked);
+      const { stats } = await api("/api/solo/guess", { lang: it, mode: "daily", date: day, guesses: picked.guesses });
+      if (stats && myUsername() === username) saveSolo("daily", it, picked, stats);
+    }));
+  } catch { /* nästa gång */ }
+}
+/** Ritar om startsidan när svaret har kommit */
+async function syncStart() {
+  await syncDaily();
+  if (!mode) drawStart();
+}
 
 // Slumpläget har ett frö per spelare och räknar upp en runda i taget, så att ord inte upprepas
 const newRandom = (previous) => ({
@@ -85,11 +111,13 @@ function show(event) {
   $("share-dialog").close();   // den kan ligga ovanpå Om när man backar
   $("start").hidden = !!mode;
   $("game").hidden = !mode;
-  drawMenu(mode === "random");
   const solo = mode === "daily" || mode === "random";
+  drawMenu(mode === "random");
+  $("game").classList.toggle("random", mode === "random");
   $("mode-flag").hidden = !solo;
   if (solo) $("mode-flag").replaceChildren(flag(lang));
-  $("ask-hint").hidden = $("restart").hidden = $("next").hidden = true;   // visas av showEnd när ordet är hämtat
+  $("ask-hint").hidden = $("restart").hidden = $("next").hidden = $("countdown").hidden = true;   // visas av showEnd när ordet är hämtat
+  answerBand.remove();
   if (solo) return void load();
   keepResult = false;
   loadId++;                    // avbryt det som pågår i spelet
@@ -117,10 +145,12 @@ function drawStart() {
     : !saved.over ? t("start.going", { n: saved.guesses.length, max: 6 })
     : saved.won ? t("start.solved", { n: saved.guesses.length }) : t("start.missed");
   const random = store.get(`random:${lang}`);
-  const daily = store.get(`daily:${lang}:${date}`);
+  const daily = store.get(dailyKey(myUsername(), lang, date));
   $("daily-date").textContent = Number(date.slice(-2));
   $("status-daily").textContent = status(daily) ?? t("start.fresh");
-  $("daily-done").toggleAttribute("hidden", !daily?.won);   // svg har ingen egenskap som heter hidden
+  // toggleAttribute, för svg har ingen egenskap som heter hidden
+  $("daily-done").toggleAttribute("hidden", !daily?.won);
+  $("daily-missed").toggleAttribute("hidden", !daily?.over || daily.won);
   $("status-random").textContent = (random?.over ? null : status(random)) ?? t("start.unlimited");
   drawButton();
   $("lang").querySelector("img").src = `/flags/${lang}.svg`;
@@ -145,8 +175,14 @@ async function load() {
   date = today();
   current = "";
   $("mode-title").textContent = t(`mode.${mode}`);
+  // Är ordet redan klart visas resultatet direkt. Annars syns tangentbordets sidfot tills servern har svarat, och det blinkar till.
+  const saved = store.get(gameKey());
+  if (saved?.over && (mode === "daily" || keepResult)) {
+    game = saved;
+    showEnd();
+  }
   try {
-    const data = await api(`/api/solo?lang=${lang}`);
+    const [data] = await Promise.all([api(`/api/solo?lang=${lang}`), mode === "daily" && syncDaily()]);
     if (id !== loadId) return;
     info = data;
   } catch {
@@ -154,7 +190,7 @@ async function load() {
     return;
   }
   game = store.get(gameKey());
-  if (mode === "daily") game ??= newGame();
+  if (mode === "daily") game ??= { ...newGame(), ...(!myUsername() && { guest: true }) };   // guest: se adoptOld
   else if (!game || (game.over && !keepResult)) store.set(gameKey(), game = newRandom(game));
   keepResult = false;
   drawBoard(info.maxGuesses, info.length);
@@ -166,8 +202,32 @@ async function load() {
   busy = false;
 }
 
+/** I Slumpa på dator byter frågetecknet och Nytt ord plats i mitten: den ena åker ner under fönstrets kant och sedan åker den andra upp.
+ *  Se .leaving och .arriving i style.css. På andra skärmar finns det inga animationer, så då väntar vi inte alls. */
+const moved = (button) => Promise.allSettled(button.getAnimations().map((animation) => animation.finished));
+/** Knappen stannar där nere tills klassen tas bort */
+function sink(button) {
+  button.classList.add("leaving");
+  return moved(button);
+}
+async function rise(button) {
+  if (button.hidden) return;
+  button.classList.add("arriving");
+  await moved(button);
+  button.classList.remove("arriving");
+}
+
+async function nextWord() {
+  const button = $("next"), id = loadId;
+  if (button.classList.contains("leaving")) return;
+  await sink(button);
+  if (id === loadId) await load();   // man kan ha gått därifrån medan den åkte ner
+  button.classList.remove("leaving");
+  await rise($("ask-hint"));
+}
+
 function showLoadError() {
-  $("result").hidden = true;
+  $("result").hidden = $("countdown").hidden = true;
   $("board").replaceChildren();
   $("keyboard").replaceChildren(
     el("p", { textContent: t("message.offline"), style: "text-align:center" }),
@@ -203,6 +263,10 @@ async function submit() {
       toast(t("message.newDay"));
       return load();
     }
+    if (error.code === "other_device") {
+      toast(t("message.otherDevice"));
+      return load();
+    }
     toast(error.code === "unknown_word" ? t("message.unknownWord") : t("message.offline"));
     shakeRow(r);
     busy = false;
@@ -220,10 +284,13 @@ async function submit() {
   if (id !== loadId) return;
   setActiveRow(game.over ? null : game.guesses.length);
   colorKeys(game);
-  if (game.won) await party();
+  const hint = $("ask-hint");
+  await Promise.all([game.won && party(), game.over && !hint.hidden && sink(hint)]);
+  hint.classList.remove("leaving");
   if (id !== loadId) return;
   busy = false;
   showEnd(true);
+  if (game.over) void rise($("next"));
 }
 
 /** Frågetecknet i Slumpa: frågar om man vill ha en gul bokstav */
@@ -266,11 +333,20 @@ function restart() {
 
 // blur: annars öppnar Enter menyn i stället för att gissa
 const menu = dropdown($("menu-toggle"), $("menu"), { blur: true });
-/** Menyn i Slumpa på mobil, se .menu i style.css. När ordet är klart ligger huset och play-knappen framme i stället. */
-function drawMenu(inMenu) {
+/** Slumpa på mobil, medan man spelar: huset, Hjälp och Börja ny ligger i en meny, med ikon och text. Se .menu i style.css. Annars är de plattor, se .plate. */
+const small = matchMedia("(max-width: 599px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape)");
+let wantsMenu = false;
+function drawMenu(wants = wantsMenu) {
   menu.close();
+  wantsMenu = wants;
+  const inMenu = wants && small.matches;
   document.body.classList.toggle("menu", inMenu);
+  for (const id of ["home", "ask-hint", "restart"]) $(id).classList.toggle("plate", !inMenu && (mode === "daily" || mode === "random"));
 }
+small.addEventListener("change", () => drawMenu());
+
+/** "Ordet var" och ordet i gröna rutor, mitt på brädet, som tonas ner bakom. drawBoard tar bort det när ett nytt bräde ritas. */
+const answerBand = el("p", { id: "result-answer" });
 
 function showEnd(focus = false) {
   drawMenu(mode === "random" && !game.over);
@@ -280,26 +356,38 @@ function showEnd(focus = false) {
   $("result").hidden = !game.over;
   $("keyboard").hidden = game.over;
   $("legend").hidden = game.over;
+  $("countdown").hidden = mode !== "daily" || !game.over;
   if (!game.over) return;
   $("result-title").textContent = game.won ? t("result.wins")[game.guesses.length - 1] : t("result.lost");
-  $("result-answer").textContent = t("result.answer", { word: game.answer });
+  answerBand.replaceChildren(t("room.wordWas"), " ", ...answerTiles(lang, game.answer));
   // Har man klarat ordet står det redan på brädet, om det inte stavas med accenter: ELEVE är "élève"
-  $("result-answer").hidden = game.won && game.answer.toUpperCase() === game.guesses.at(-1);
+  const onBoard = game.won && game.answer.toUpperCase() === game.guesses.at(-1);
+  if (onBoard || !$("board").childElementCount) answerBand.remove();   // brädet kan vara tomt tills servern har svarat, se load
+  else $("board").append(answerBand);
   const stats = soloStats(mode, lang);
   $("stats").replaceChildren(...["played", "won", "streak"].map((name) =>
     el("div", {}, el("dt", { textContent: t(`result.${name}`) }), el("dd", { textContent: stats[name] }))));
-  $("countdown").hidden = mode !== "daily";
   tick();
   if (focus) $("result-title").focus({ preventScroll: true });
 }
 
+/** Klockan i Dagens ord ligger överst på skärmen, men på bred dator och liggande mobil i resultatet. Samma villkor som i style.css. */
+const inResult = matchMedia("(min-width: 960px) and (min-height: 501px), (max-height: 500px) and (orientation: landscape)");
+function placeCountdown() {
+  if (inResult.matches) $("result").append($("countdown"));
+  else document.querySelector("main").prepend($("countdown"));
+}
+inResult.addEventListener("change", placeCountdown);
+placeCountdown();
+
 function tick() {
-  if (mode !== "daily" || !info || !game?.over) return;
+  if (mode !== "daily" || !game?.over) return;
   if (date !== today()) return void load();
   const now = new Date();
   const left = Math.ceil((new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - now) / 1000);
   const parts = [left / 3600, (left / 60) % 60, left % 60].map((n) => String(Math.floor(n)).padStart(2, "0"));
-  $("countdown").textContent = t("result.countdown", { time: parts.join(":") });
+  // Tiden står sist på alla språk, så klockan hamnar på en egen rad under texten
+  $("countdown").replaceChildren(el("span", { textContent: t("result.countdown", { time: "" }) }), digitalClock(parts.join(":")));
 }
 
 /** Rummet skapas när man går från inställningarna till lobbyn, så att det inte blir ett rum av varje försök */
@@ -467,7 +555,7 @@ $("code-form").addEventListener("submit", async (e) => {
   $("code-error").textContent = error;
   $("code").focus();
 });
-$("next").addEventListener("click", load);
+$("next").addEventListener("click", nextWord);
 $("menu-toggle").addEventListener("click", menu.toggle);
 $("ask-hint").addEventListener("click", openHint);
 $("restart").addEventListener("click", () => !busy && $("restart-drawer").showModal());
@@ -520,11 +608,21 @@ document.addEventListener("keyup", (e) => {
   held.delete(e.code);
 });
 addEventListener("blur", releaseKeys);
+/** Har man gissat på en annan enhet medan den här låg i bakgrunden? */
+async function catchUp() {
+  const [id, before] = [loadId, game];
+  await syncDaily();
+  if (id === loadId && !busy && game === before && store.get(gameKey())?.guesses.length > game.guesses.length) load();
+}
 // Fliken kan ha legat öppen över natten
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) return;
-  if (!mode) return drawStart();
+  if (!mode) {
+    drawStart();
+    return void syncStart();
+  }
   if (mode === "daily" && !busy && date !== today() && (game.over || !game.guesses.length)) load();
+  else if (mode === "daily" && !busy && !game.over) void catchUp();
 });
 
 try {
@@ -537,6 +635,8 @@ try {
   requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove("landing")));
   // Lådan hämtar kontot själv
   if (!$("profile-drawer").open) void refresh();
+  onAccount(syncStart);
+  if (!mode) void syncStart();
 } catch (error) {
   console.error(error);
   document.body.prepend(el("p", { textContent: "Spelet kunde inte laddas. Ladda om sidan. / Couldn't load the game. Reload the page.", style: "text-align:center" }));

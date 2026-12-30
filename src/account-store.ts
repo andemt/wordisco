@@ -1,7 +1,7 @@
 import { languages } from "./languages.ts";
 import { AVATARS, cleanName, COLORS, pickAvatar, type MatchResult } from "./room-state.ts";
 
-// Konton, inloggningar och statistik i D1. Tabellerna finns i migrations/.
+// Konton, inloggningar, statistik och dagens ord i D1. Tabellerna finns i migrations/.
 //
 // Varje fråga är ett eget anrop, och andra anrop kan hinna emellan. Räkna därför aldrig
 // ut ett nytt värde här av ett som nyss lästes. Låt databasen göra det i en enda fråga.
@@ -162,6 +162,7 @@ export class AccountStore {
     if ("error" in checked) return checked;
     await this.db.batch([
       this.sql("DELETE FROM stats WHERE account_id = ?", checked.id),
+      this.sql("DELETE FROM daily WHERE account_id = ?", checked.id),
       this.sql("DELETE FROM sessions WHERE account_id = ?", checked.id),
       this.sql("DELETE FROM accounts WHERE id = ?", checked.id),
     ]);
@@ -204,6 +205,51 @@ export class AccountStore {
       this.sql("SELECT played, won, streak FROM stats WHERE account_id = ? AND mode = ? AND lang = ?", id, mode, lang),
     ]);
     return results[0];
+  }
+
+  /**
+   * Sparar dagens ord efter en gissning. `guesses` är alla gissningar hittills. De måste börja med dem som
+   * redan är sparade, annars har man spelat vidare på en annan enhet. Då sparas inget och svaret är false.
+   * Ger null om inloggningen inte gäller.
+   */
+  async saveDaily(token: string, lang: string, number: number, guesses: string[], now = Date.now()): Promise<boolean | null> {
+    const [hash, words] = [await hashToken(token), guesses.join(",")];
+    const [, { results }] = await this.db.batch([
+      this.sql(
+        `INSERT INTO daily (account_id, lang, number, guesses)
+         SELECT account_id, ?2, ?3, ?4 FROM sessions WHERE token_hash = ?1 AND expires_at > ?5
+         ON CONFLICT (account_id, lang) DO UPDATE SET number = ?3, guesses = ?4
+         WHERE number < ?3 OR (number = ?3 AND instr(?4, guesses || ',') = 1)`, hash, lang, number, words, now),
+      this.sql(
+        `SELECT number, guesses FROM daily WHERE lang = ?2 AND account_id =
+         (SELECT account_id FROM sessions WHERE token_hash = ?1 AND expires_at > ?3)`, hash, lang, now),
+    ]);
+    if (!results.length) return null;
+    // Är det sparade nyare är spelaren kvar i gårdagen, i en annan tidszon. Det får hen spela klart, men det sparas inte.
+    return results[0].number > number || results[0].guesses === words;
+  }
+
+  /** Dagens ord på alla språk, eller null om inloggningen inte gäller */
+  async getDaily(token: string, number: number, now = Date.now()): Promise<{ lang: string; guesses: string[] }[] | null> {
+    const id = await this.accountId(token, now);
+    if (id === null) return null;
+    const [{ results }] = await this.db.batch([this.sql("SELECT lang, guesses FROM daily WHERE account_id = ? AND number = ?", id, number)]);
+    return results.map(({ lang, guesses }) => ({ lang, guesses: guesses.split(",") }));
+  }
+
+  /**
+   * Bara för testpanelen, se dev.ts: glömmer dagens ord, så att det går att spela igen. Är det redan räknat
+   * dras det av från statistiken. Efter en förlust går det inte att veta hur lång raden var, så den blir 0.
+   */
+  async forgetDaily(token: string, lang: string, number: number, won: boolean, now = Date.now()) {
+    const id = await this.accountId(token, now);
+    if (id === null) return;
+    await this.db.batch([
+      this.sql("DELETE FROM daily WHERE account_id = ? AND lang = ? AND number = ?", id, lang, number),
+      this.sql(
+        `UPDATE stats SET played = played - 1, won = won - ?4, streak = MAX(streak - 1, 0), last = ?5
+         WHERE account_id = ?1 AND mode = 'daily' AND lang = ?2 AND CAST(last AS INTEGER) = ?3`, id, lang, number, Number(won), String(number - 1)),
+    ]);
   }
 
   /** En färdig match i ett rum */

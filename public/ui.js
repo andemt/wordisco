@@ -110,6 +110,21 @@ export async function party() {
   if (!calm.matches) await wait(1500);
 }
 
+/** Ordet som gröna rutor, som på brädet. Betyder rutorna flera ord ("pêche, péché") får varje ord sina egna. */
+export function answerTiles(lang, words) {
+  return words.split(", ").flatMap((word) => {
+    const box = el("b", { className: "answer" }, ...[...word.toLocaleUpperCase(lang)].map((letter, i) => {
+      const tile = el("i", { textContent: letter });
+      // Rutorna gungar i tur och ordning. Klockan avgör var vågen är, så att den inte börjar om när sidan ritas om.
+      tile.style.animationDelay = `${i * 110 - 3000 - performance.now() % 3000}ms`;
+      return tile;
+    }));
+    box.setAttribute("role", "img");
+    box.setAttribute("aria-label", word);
+    return [box, " "];
+  });
+}
+
 export function shakeRow(r) {
   const row = $("board").children[r];
   row.classList.remove("shake");
@@ -193,3 +208,9 @@ export function toast(message) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => $("toast").classList.remove("show"), 1900);
 }
+
+/** Spelarens lokala datum, som 2026-12-30 */
+export const today = () => {
+  const d = new Date();
+  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+};

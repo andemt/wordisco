@@ -15,7 +15,7 @@ För alla som arbetar i projektet, både människor och AI-assistenter. Läs [do
 
 ### Servern bestämmer
 
-- Lösningsordet får inte skickas till webbläsaren förrän rundan är slut. Undantaget är [demon](docs/decisions.md#demon-har-inget-rum-på-servern).
+- Lösningsordet får inte skickas till webbläsaren förrän rundan är slut. Undantagen är [demon](docs/decisions.md#demon-har-inget-rum-på-servern) och testpanelen, som bara finns med `pnpm dev`.
 - Listan med lösningsord får aldrig ligga i `public/`.
 - Rättning, klocka och poäng sköts på servern.
 - Motståndare får bara se **färgerna** på en gissning, inte bokstäverna.

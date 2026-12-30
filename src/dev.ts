@@ -1,10 +1,13 @@
+import { accounts, sessionOf } from "./accounts.ts";
+import { dayNumber } from "./dates.ts";
 import panel from "./dev-panel.html";
 import { judge } from "./judge.ts";
 import { isLang } from "./languages.ts";
 import type { Room } from "./room.ts";
+import { findSolution, MAX_GUESSES } from "./solo.ts";
 import { solutionWords } from "./words.ts";
 
-// Testpanelen med låtsasspelare. Finns bara när spelet körs med `pnpm dev`, aldrig på det publicerade
+// Testpanelen, med låtsasspelare i rummen och facit i Dagens ord och Slumpa. Finns bara när spelet körs med `pnpm dev`, aldrig på det publicerade
 // spelet. Själva panelen är dev-panel.html.
 
 /** Sätts i wrangler.config.ts */
@@ -55,5 +58,27 @@ export async function letBotWin(request: Request, env: Env): Promise<Response> {
 export async function finishAs(request: Request, env: Env): Promise<Response> {
   const { room, token, place } = await request.json<{ room: string; token: string; place: number }>();
   await (env.ROOMS as unknown as DurableObjectNamespace<Room>).getByName(room).finishAs(token, place);
+  return Response.json({ ok: true });
+}
+
+/** POST /api/dev/solution { lang, mode, ... } -> { answer, display, wrong, maxGuesses }. `wrong` är andra ord, för att missa med flit. */
+export async function showSolution(request: Request): Promise<Response> {
+  const body = await request.json<Record<string, unknown>>();
+  if (!isLang(body.lang)) return Response.json({ error: "bad_lang" }, { status: 400 });
+  const found = findSolution(body.lang, body);
+  if (typeof found === "string") return Response.json({ error: found }, { status: 400 });
+  const { word: answer, display } = found.solution;
+  const others = solutionWords(body.lang, answer.length).filter((word) => word !== answer);
+  const start = Math.floor(Math.random() * (others.length - 2 * MAX_GUESSES));
+  // Dubbelt så många som behövs, om spelaren redan har gissat på några av dem
+  return Response.json({ answer, display, wrong: others.slice(start, start + 2 * MAX_GUESSES), maxGuesses: MAX_GUESSES });
+}
+
+/** POST /api/dev/forget-daily { lang, date, won }: tar bort dagens ord från kontot */
+export async function forgetDaily(request: Request, env: Env): Promise<Response> {
+  const { lang, date, won } = await request.json<{ lang: string; date: string; won: boolean }>();
+  const [token, number] = [sessionOf(request), dayNumber(date, Date.now())];
+  if (number === null) return Response.json({ error: "bad_date" }, { status: 400 });
+  if (token) await accounts(env).forgetDaily(token, lang, number, won);
   return Response.json({ ok: true });
 }

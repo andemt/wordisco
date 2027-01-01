@@ -145,10 +145,7 @@ const views = {
     $("result").hidden = !over;
     $("keyboard").hidden = $("legend").hidden = over;
     if (state === "offline") {
-      $("keyboard").replaceChildren(
-        el("p", { textContent: t("message.offline"), style: "text-align:center" }),
-        el("div", { className: "actions" }, el("button", { type: "button", className: "primary", textContent: t("message.retry") })),
-      );
+      $("keyboard").replaceChildren(...ui.offline());
     }
   },
 

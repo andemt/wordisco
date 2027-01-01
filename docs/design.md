@@ -103,6 +103,7 @@ Alla ikoner ritas på ett ställe: i listan överst i `<body>` i `public/index.h
 | `log-in-stripes-color` | Samma öppna dörr som `exit-color`, med pilen in i stället för ut. Ändras den ena ska den andra ändras | Logga in, i profilen på dator och surfplatta och i Konto på mobil |
 | `delete-stripes-color` | Soptunna, platt och ljusblå med lila ram och tre streck | Radera konto, i Ändra konto |
 | `link-stripes-color` | Två länkar, platta och ljusblå med lila ram | Kopiera länken, i lobbyn på bred dator |
+| `restart-stripes-color` | Rund pil, platt och ljusblå med lila ram och tre streck | Börja ny i Slumpa, och Försök igen när nätet saknas |
 | `key-stripes-color` | Nyckel, platt och ljusblå med lila ram och streck längs skaftet | Ändra konto, i menyn när man är inloggad, och Byt pinkod i Ändra konto |
 | `log-out-stripes-color` | Öppen dörr, platt och ljusblå med lila ram och tre streck | Logga ut, i menyn när man är inloggad |
 | `skate-stripes-color` | Samma sko utan skosnöre och fjädrar, platt och ljusblå med lila ram och tre rader streck längst ner, som `settings-color` | Försprång, på knappen i inställningarna |

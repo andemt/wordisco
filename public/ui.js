@@ -9,6 +9,13 @@ export const el = (tag, props = {}, ...children) => {
   return node;
 };
 export const flag = (lang) => el("img", { src: `/flags/${lang}.svg`, alt: "" });   // storleken står i style.css
+/** Texten och knappen i stället för tangentbordet, när ordet inte gick att hämta */
+export function offline(onclick) {
+  const button = el("button", { type: "button", id: "retry", className: "secondary", onclick });
+  button.innerHTML = '<svg width="28" height="30" aria-hidden="true"><use href="#i-restart-stripes-color"/></svg>';
+  button.append(t("message.retry"));
+  return [el("p", { id: "offline", textContent: t("message.offline") }), button];
+}
 export const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 export const calm = matchMedia("(prefers-reduced-motion: reduce)");
 

@@ -10,7 +10,7 @@ import { closeProfile, drawButton, leaveProfile, myUsername, onAccount, openDraw
 import * as room from "/room.js";
 import { go, goHome, onRoute, replace, route, syncAddress } from "/route.js";
 import { codeFrom, langFrom, LANGS, splitPath, withLang } from "/site.js";
-import { $, aimDrawer, answerTiles, api, colorKeys, drawBoard, drawKeyboard, drawRow, dropdown, el, flag, openDrawer, party, revealRow, setActiveRow, shakeRow, store, toast, today, typeLetter } from "/ui.js";
+import { $, aimDrawer, answerTiles, api, colorKeys, drawBoard, drawKeyboard, drawRow, dropdown, el, flag, offline, openDrawer, party, revealRow, setActiveRow, shakeRow, store, toast, today, typeLetter } from "/ui.js";
 
 // Discokulan bakom brädet är bara dekoration, så den hämtas först när resten av sidan är laddad och ritad
 const loadBall = () => (window.requestIdleCallback ?? ((run) => setTimeout(run, 50)))(() => import("/board-ball.js").catch(() => {}), { timeout: 200 });   // Safari saknar requestIdleCallback
@@ -234,10 +234,7 @@ async function nextWord() {
 function showLoadError() {
   $("result").hidden = $("countdown").hidden = true;
   $("board").replaceChildren();
-  $("keyboard").replaceChildren(
-    el("p", { textContent: t("message.offline"), style: "text-align:center" }),
-    el("div", { className: "actions" }, el("button", { type: "button", className: "primary", textContent: t("message.retry"), onclick: load })),
-  );
+  $("keyboard").replaceChildren(...offline(load));
   $("keyboard").hidden = false;
 }
 

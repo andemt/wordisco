@@ -33,17 +33,18 @@ För alla som arbetar i projektet, både människor och AI-assistenter. Läs [do
 ### Utseende
 
 - Läs [docs/design.md](docs/design.md) innan du ändrar hur något ser ut: färger, knappar och vad som gäller på varje skärm.
-- Liggande mobil har ett högerfält i stället för sidhuvud och sidfot. En låda med mycket innehåll eller med textfält är en egen vy där. Se [Liggande mobil](docs/design.md#liggande-mobil).
+- Liggande mobil har ett högerfält i stället för sidhuvud och sidfot. En låda med mycket innehåll eller med textfält är en egen vy där. Profilen, menyn när man är inloggad, kontostegen och Om är det på stående mobil också. Se [Liggande mobil](docs/design.md#liggande-mobil).
 - Ändras ett beslut om utseendet? Uppdatera docs/design.md i samma ändring.
+- Nya och ändrade designelement ska in på designsidan (`/design` med `pnpm dev`) i samma ändring. Se [Designsidan](docs/design.md#designsidan).
 
 ### Profilen och namnsidan i Disco
 
-- Man väljer namn, figur och färg på två ställen: i profilen (`/profile`, `#profile-form`) och där man skriver sitt namn i Disco (`#name-form` i `public/index.html`). **De ska se ut och fungera likadant.** Ändras den ena ska den andra ändras på samma sätt, i samma ändring och för alla skärmar: stående mobil, liggande mobil och dator.
+- Man väljer namn, figur och färg på två ställen: i profilen (`/profile/change`, `#profile-form`) och där man skriver sitt namn i Disco (`#name-form` i `public/index.html`). **De ska se ut och fungera likadant.** Ändras den ena ska den andra ändras på samma sätt, i samma ändring och för alla skärmar: stående mobil, liggande mobil och dator.
 - Undantaget är det som bara hör till konton i profilen: statistik, Skapa konto, Logga in och rutan om varför man kan skaffa ett konto.
 
 ### Dela rummet och dela spelet
 
-- Man delar på tre ställen: rummet i lobbyn (`#share-room`), hela spelet i Om på startsidan (`#about-share`) och hela spelet på `/share`. Allt använder **samma innehåll** i koden: `#share-body` i `public/index.html`, som visas med `openShare` i `public/room.js`. I lobbyn och Om ligger det i en dialog (`#share-dialog`) och på `/share` i en låda (`#share-drawer`). På bred dator ligger det direkt i lobbyns högra kolumn, utan dela-knapp (`placeShare`). En ändring gäller därför alla tre. Gör ingen egen variant för ett av dem, och kontrollera att ändringen passar på alla ställen och skärmar.
+- Man delar på tre ställen: rummet i lobbyn (`#share-room`), hela spelet i Om på startsidan (`#about-share`) och hela spelet på `/share`. Allt använder **samma innehåll** i koden: `#share-body` i `public/index.html`, som visas med `openShare` i `public/room.js`. I lobbyn och Om ligger det i `#share-dialog` och på `/share` i `#share-drawer`, som ser likadana ut och delar sidfot (`#share-footer`). På bred dator ligger det direkt i lobbyns högra kolumn, utan dela-knapp (`placeShare`). En ändring gäller därför alla tre. Gör ingen egen variant för ett av dem, och kontrollera att ändringen passar på alla ställen och skärmar.
 - Det enda som skiljer är rubriken, länken och det som står vid QR-koden: "Rumskod" och koden i rutor för rummet, och adressen i ett fält som i en webbläsare för spelet.
 
 ### Bygg för det som kommer

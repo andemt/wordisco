@@ -1,4 +1,4 @@
-// Discokulan i Skapa på startsidan, i Nästa på namnsidan när man skapar ett rum, och bakom disketten i Spara.
+// Discokulan i Skapa på startsidan, i Nästa på namnsidan, och bakom disketten i Spara.
 // Den ritas i en canvas, så att rutorna kan vandra runt som på en riktig kula: smalast vid kanterna och bredast i mitten.
 
 import { $, calm } from "/ui.js";

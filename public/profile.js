@@ -7,7 +7,7 @@ import { charBoxes, fieldKeyboard } from "/fields.js";
 import { langName, setLabel, setText, t } from "/i18n.js";
 import { go, replace, route, stepBack } from "/route.js";
 import { DEMO_NAMES, isName, LANGS, nameChars } from "/site.js";
-import { $, api, demoStore, dropdown, el, flag, store, today } from "/ui.js";
+import { $, api, demoStore, el, flag, openDrawer as openAtButton, store, today } from "/ui.js";
 
 /** { username, stats } när man är inloggad. Själva inloggningen ligger i en kaka som koden inte kommer åt. */
 let account = store.get("account");
@@ -18,7 +18,7 @@ let demo = false;
 let memory = store;            // var namnet och utseendet sparas
 /** I demon är ingen inloggad, så att inget där når kontot */
 const loggedIn = () => !!account && !demo;
-let accountForm = "login";     // eller "signup", "change-pin" eller "delete-account", som i adressen
+let accountForm = "login";     // eller något annat i FORMS
 let sending = false;
 
 /** Ett namn från före regeln om tecken kan innehålla annat, som emojier */
@@ -160,7 +160,7 @@ let unsaved;
  */
 export function askUnsaved(actions) {
   unsaved = actions;
-  if (!$("unsaved-drawer").open) $("unsaved-drawer").showModal();
+  openAtButton($("unsaved-drawer"));
   $("unsaved-stay").focus();
 }
 $("unsaved-stay").addEventListener("click", () => $("unsaved-drawer").close());
@@ -180,7 +180,7 @@ $("unsaved-save").addEventListener("click", async () => {
 const drawer = $("profile-drawer");
 const picker = lookPicker($("profile-form"));
 const profileKeys = fieldKeyboard($("profile-keyboard"), { "profile-name": "name" }, { slides: true });
-const accountKeys = fieldKeyboard($("account-keyboard"), { handle: "username", "shown-as": "name", "old-pin": "pin", pin: "pin" }, { closes: false });
+const accountKeys = fieldKeyboard($("account-keyboard"), { handle: "username", "shown-as": "name", "old-pin": "pin", pin: "pin" }, { closes: false, always: true });
 
 let startName = "";            // namnet som stod i fältet från början
 
@@ -208,10 +208,6 @@ drawer.addEventListener("cancel", (e) => {
 export function drawButton() {
   $("profile").replaceChildren(avatar(look));
   setLabel($("profile"), [t("profile.title"), myName()].filter(Boolean).join(": "));
-  // Med konto öppnar knappen en meny, annars profilen
-  const [set, unset, value] = account ? ["aria-expanded", "aria-haspopup", "false"] : ["aria-haspopup", "aria-expanded", "dialog"];
-  $("profile").removeAttribute(unset);
-  if (!$("profile").hasAttribute(set)) $("profile").setAttribute(set, value);
 }
 
 let noteTimer;
@@ -254,9 +250,26 @@ $("profile-guest").querySelector("button").addEventListener("click", () => {
   $("to-account").focus();     // knappen man stod på försvinner
 });
 
-/** Lådan har tre vyer, och en i taget syns */
+/** Formulären för kontot, efter adress */
+const FORMS = { "/account/signup": "signup", "/account/login": "login", "/account/change-pin": "change-pin", "/account/delete": "delete-account" };
+/** Vyn som hör till adressen. Lådan har fyra, och en i taget syns. */
+const viewOf = (path) => ({ "/profile": "menu-view", "/profile/change": "profile-view", "/account": "account-view" })[path] ?? "account-form";
+
 function showView(id) {
-  for (const view of ["profile-view", "account-view", "account-form"]) $(view).hidden = view !== id;
+  for (const view of ["menu-view", "profile-view", "account-view", "account-form"]) $(view).hidden = view !== id;
+  $("account-buttons").hidden = id !== "account-form";   // sidfoten ligger efter formuläret
+  // Med konto går spola tillbaka till menyn, utom från menyn själv
+  const label = t(account && id !== "menu-view" ? "account.back" : "game.home");
+  for (const button of ["profile-home", "profile-start"]) setLabel($(button), label);
+}
+
+/** Menyn när man är inloggad: Ändra profil, Ändra konto och Logga ut */
+function showMenu() {
+  showView("menu-view");
+  $("menu-error").textContent = "";
+  $("profile-title").replaceChildren(t("profile.title"), usernameTag(account.username));
+  $("profile-title").focus();
+  drawer.scrollTop = 0;
 }
 
 function showProfile() {
@@ -294,8 +307,7 @@ function drawAccount() {
   drawTip();
   $("to-account").hidden = $("profile-join").hidden = !!account;
   // Användarnamnet står till höger i rubriken. Får det inte plats glider det fram och tillbaka, se .glide i style.css. Hela finns också i title.
-  $("profile-title").replaceChildren(t("profile.title"),
-    ...(account ? [usernameTag(account.username)] : []));
+  $("profile-title").replaceChildren(...(account ? [t("profile.edit"), usernameTag(account.username)] : [t("profile.title")]));
   // Med konto finns också ett användarnamn, så då måste det framgå vilket namn andra ser
   setText($("profile-name-label"), account ? t("profile.name") : t("profile.guestName"));
   $("profile-account").hidden = true;
@@ -340,20 +352,13 @@ const PINS = { "old-pin": pinBoxes($("old-pin")), pin: pinBoxes($("pin")) };
 function clearPin(id) {
   $(id).value = "";
   PINS[id]();
-  drawReady();
 }
-/** Klubbskylten i Logga in och namnlappen i Skapa konto, på liggande mobil, tänds när pinkoden är ifylld. De går att trycka på ändå, och då står det vad som saknas. */
-function drawReady() {
-  $("account-submit").classList.toggle("ready", $("pin").value.length === $("pin").maxLength);
-}
-$("pin").addEventListener("input", drawReady);
 
-// På mobil är Skapa konto och Byt pinkod ett fält i taget, och på liggande mobil även Logga in. Varje steg är ett steg i historiken,
+// På mobil är Skapa konto, Logga in och Byt pinkod ett fält i taget. Varje steg är ett steg i historiken,
 // så att bakåtknappen fungerar.
 const FIELDS = ["handle", "shown-as", "old-pin", "pin"];
-const landscape = matchMedia("(max-height: 500px) and (orientation: landscape)");
 /** Fälten i ordning när de visas ett i taget, annars null */
-const formSteps = () => ((accountForm === "login" ? landscape : phone).matches && formFields().length > 1 ? formFields() : null);
+const formSteps = () => (phone.matches && formFields().length > 1 ? formFields() : null);
 const formFields = () => ({
   signup: ["handle", "shown-as", "pin"],
   login: ["handle", "pin"],
@@ -370,7 +375,7 @@ const formTitle = () => ({
   "delete-account": t("account.delete"),
 })[accountForm];
 
-/** Etiketten och beskrivningen vid pinkoden. På mobil syns bara beskrivningen. */
+/** Etiketten och beskrivningen vid pinkoden */
 const pinTexts = () => {
   if (accountForm === "delete-account") return [t("account.pin"), t("account.deleteHint")];
   if (accountForm === "change-pin") return [t("account.newPin"), t("account.newPinHint")];
@@ -384,22 +389,21 @@ function drawStep() {
     ...(steps ? [el("span", { textContent: `${step + 1}/${steps.length}` })] : []));
   for (const id of FIELDS) $(`${id}-field`).hidden = !(steps ? steps[step] === id : formFields().includes(id));
   [$("pin-field").querySelector("label").textContent, $("pin-hint").textContent] = pinTexts();
-  $("old-pin-hint").hidden = !steps;   // annars står samma sak i etiketten
   const next = !!steps && step < steps.length - 1;
-  $("account-submit").querySelector("span").textContent = next ? t("account.next") : formTitle();
-  // Ger knappen en pil i stället för sin egen ikon. På liggande mobil ligger Nästa, Logga in och Skapa konto mitt på kanten, se .edge-button i style.css.
+  // På banderollen står ett kort ord när hela inte får plats, på franska och spanska. Hela läses upp.
+  const short = { "change-pin": t("account.changePinShort"), "delete-account": t("account.deleteShort") }[accountForm];
+  $("account-submit").querySelector("span").textContent = next ? t("account.next") : short ?? formTitle();
+  $("account-submit").setAttribute("aria-label", next ? t("account.next") : formTitle());
+  // Nästa har ingen egen ikon
   $("account-submit").classList.toggle("next", next);
-  $("account-submit").classList.toggle("edge-button", next || ["login", "signup"].includes(accountForm));
-  drawReady();
 }
 phone.addEventListener("change", drawStep);
-landscape.addEventListener("change", drawStep);
 
 function showStep(to) {
   step = to;
   if (step !== errorStep) $("account-error").textContent = "";
   drawStep();
-  drawer.scrollTop = 0;
+  drawer.scrollTop = $("account-form").scrollTop = 0;
   accountKeys.focus($(formSteps()?.[step] ?? formFields()[0]));
 }
 
@@ -454,7 +458,7 @@ function showAccountForm(kind, opening) {
   const signup = kind === "signup";
   const login = kind === "login";
   showView("account-form");
-  $("account-form").dataset.kind = kind;     // ger knappen rätt ikon, se style.css
+  drawer.dataset.kind = kind;     // ger knappen rätt ikon, se style.css
   $("handle-hint").hidden = !signup;
   $("pin-hint").hidden = login;
   $("shown-as").value = myName();
@@ -469,48 +473,49 @@ function showAccountForm(kind, opening) {
 }
 
 /** Adresserna som bara finns med konto */
-const needsAccount = (path) => ["/account", "/change-pin", "/delete-account"].includes(path);
+const needsAccount = (path) => ["/account", "/account/change-pin", "/account/delete"].includes(path);
 
-/** Visar lådan på /profile, /login, /signup, /account, /change-pin eller /delete-account */
+/** Visar lådan på /profile, /account och adresserna under dem */
 export async function openDrawer(path) {
   // Är man redan inloggad finns inget att logga in på
-  if (account && (path === "/login" || path === "/signup")) return replace("/profile");
-  if (!account && needsAccount(path)) return replace("/login", 0);
+  if (account && (path === "/account/login" || path === "/account/signup")) return replace("/profile");
+  if (!account && needsAccount(path)) return replace("/account/login", 0);
+  // Utan konto finns ingen meny
+  if (!account && path === "/profile") return replace("/profile/change");
   const opening = !drawer.open;
   if (opening) {
     hideNote();
     tipGone = false;
+    showView(viewOf(path));    // före showModal: på liggande mobil glider menyn in, men inte de andra vyerna
     drawer.showModal();
   }
-  if (path === "/profile") showProfile();
+  if (path === "/profile") showMenu();
+  else if (path === "/profile/change") showProfile();
   else if (path === "/account") showAccount();
-  else showAccountForm(path.slice(1), opening);
+  else showAccountForm(FORMS[path], opening);
   if (!opening) return;
   // Statistiken kan ha ändrats sedan sist. Det man håller på att skriva rörs inte.
   const had = account;
   await refresh();
   if (!drawer.open) return;
-  if (had && !account && needsAccount(route().path)) return replace("/login", 0);
+  if (had && !account && needsAccount(route().path)) return replace("/account/login", 0);
+  if (had && !account && route().path === "/profile") replace("/profile/change");
   if ($("profile-view").hidden) return;
   if (had && !account) {
+    showView("profile-view");  // spola tillbaka går till startsidan nu
     $("profile-error").textContent = errorText("logged_out");
     picker.reset();
   }
   drawAccount();
 }
 
-// Med konto: Ändra profil, Ändra konto och Logga ut. Utan konto går knappen direkt till profilen.
-const profileMenu = dropdown($("profile"), $("profile-menu"));
-$("profile").addEventListener("click", () => {
-  hideNote();
-  if (account) profileMenu.toggle();
-  else go("/profile");
-});
-$("edit-profile").addEventListener("click", () => go("/profile"));
+// Med konto öppnar knappen menyn, annars går den direkt till profilen
+$("profile").addEventListener("click", () => go(account ? "/profile" : "/profile/change"));
+$("edit-profile").addEventListener("click", () => go("/profile/change"));
 $("edit-account").addEventListener("click", () => go("/account"));
-$("to-change-pin").addEventListener("click", () => go("/change-pin"));
-$("to-delete").addEventListener("click", () => go("/delete-account"));
-$("account-close").addEventListener("click", () => drawer.close());
+$("to-change-pin").addEventListener("click", () => go("/account/change-pin"));
+$("to-delete").addEventListener("click", () => go("/account/delete"));
+for (const id of ["menu-close", "account-close"]) $(id).addEventListener("click", () => drawer.close());
 
 profileKeys.closeOutside(drawer);
 
@@ -558,15 +563,19 @@ for (const id of ["to-signup", "profile-signup"]) $(id).addEventListener("click"
   // Det man just valt följer med till kontot
   setLocal(startName = $("profile-name").value.trim(), picker.look);
   picker.reset();
-  go("/signup");
+  go("/account/signup");
 });
 for (const id of ["to-login", "profile-login"]) $(id).addEventListener("click", () => {
   $("account-drawer").close();   // frågan om osparade ändringar kan komma i stället
-  leaveProfile(() => go("/login"));
+  leaveProfile(() => go("/account/login"));
 });
-$("account-back").addEventListener("click", () => stepBack(needsAccount(route().path) ? "/account" : "/profile"));
-// Husen: i sidfoten, och överst i fältet när profilen är en egen sida. Lådans close går till startsidan, se app.js.
-for (const id of ["profile-home", "profile-start"]) $(id).addEventListener("click", closeProfile);
+$("account-back").addEventListener("click", () => stepBack(needsAccount(route().path) ? "/account" : "/profile/change"));
+// Spola tillbaka: i sidfoten, och överst i fältet på liggande mobil. Med konto går den till menyn. Från menyn,
+// och utan konto, går den till startsidan genom att lådan stängs, se app.js.
+for (const id of ["profile-home", "profile-start", "account-up"]) $(id).addEventListener("click", () => {
+  if (account && route().path !== "/profile") leaveProfile(() => stepBack("/profile"));
+  else closeProfile();
+});
 
 $("account-form").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -576,10 +585,10 @@ $("account-form").addEventListener("submit", async (e) => {
   if (steps && step < steps.length - 1) {
     const error = stepError();
     if (error) return showAccountError(error, steps[step]);
-    return go(`/${accountForm}`, step + 1);
+    return go(route().path, step + 1);
   }
   if (accountForm === "change-pin") return changePin();
-  if (accountForm === "delete-account") return pinError("pin") ? showAccountError("bad_pin") : $("delete-drawer").showModal();
+  if (accountForm === "delete-account") return pinError("pin") ? showAccountError("bad_pin") : openAtButton($("delete-drawer"));
   sending = $("account-submit").disabled = true;
   const body = { username: $("handle").value, pin: $("pin").value };
   try {
@@ -646,8 +655,13 @@ $("delete-go").addEventListener("click", () => {
 });
 
 $("log-out").addEventListener("click", async () => {
-  try { await api("/api/account/logout", {}); } catch { return showNote(errorText()); }
-  forget(t("account.loggedOut"));
+  if (sending) return;
+  sending = true;
+  $("menu-error").textContent = "";
+  const error = await api("/api/account/logout", {}).then(() => null, () => errorText());
+  sending = false;
+  if (error) $("menu-error").textContent = error;
+  else forget(t("account.loggedOut"));
 });
 
 /** Utloggad eller raderad: nästa person vid samma skärm börjar från början. `note` visas på startsidan. */

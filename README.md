@@ -23,7 +23,7 @@ Från mobilen på samma wifi: `http://<datorns adress>:8787`. På Mac får du ad
 
 **Testa med många spelare:** med `pnpm dev` finns en testpanel, även på mobilen, bakom roboten högst upp till höger (längst ner på liggande mobil). I ett rum syns den bara för admin. I lobbyn lägger du till låtsasspelare, som får slumpat namn och utseende och gissar själva. Medan man spelar visar panelen rätt svar. Där kan du klara eller missa ordet direkt, korta tiden och välja vilken plats du hamnar på. I **Dagens ord** och **Slumpa** finns också svaret, Klara och Missa. Dagens ord går även att nollställa. Panelen finns inte i det publicerade spelet. Koden finns i `src/dev.ts` och `src/dev-panel.html`.
 
-**Se alla tangentbord och knappar:** med `pnpm dev` finns en designsida på <http://localhost:8787/design>, med alla språk och skärmar. Den visar spelets riktiga sidor i små ramar, så en ändring i `style.css` syns där direkt när man laddar om. Allt står still tills man klickar på en ruta med ▶, annars blir sidan seg. En ny knapp läggs till i listorna i `src/design.html`. Lägena ställs in i `src/design-frame.html`. Sidan finns inte i det publicerade spelet.
+**Se alla tangentbord och knappar:** med `pnpm dev` finns en designsida på <http://localhost:8787/design>, med alla språk och skärmar. Den visar spelets riktiga sidor i små ramar, så en ändring i `style.css` syns där direkt när man laddar om. Allt står still tills man klickar på en ruta med ▶, annars blir sidan seg. Nya designelement måste läggas till där, se [docs/design.md](docs/design.md#designsidan). Sidan finns inte i det publicerade spelet.
 
 ## Dokumentation
 

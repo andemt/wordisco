@@ -1,5 +1,5 @@
 // Spelets eget tangentbord till textfält, för pekskärm och smala fönster. Annars
-// syns det bara med `always`, som i Gå med. Ett vanligt tangentbord fungerar alltid.
+// syns det bara med `always`, som i Gå med och kontostegen. Ett vanligt tangentbord fungerar alltid.
 
 import { fieldRows, t } from "/i18n.js";
 import { nameChars } from "/site.js";

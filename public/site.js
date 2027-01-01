@@ -4,7 +4,7 @@
 
 export const LANGS = ["sv", "en", "no", "fr", "es"];
 /** Alla vyer utom rummen, som har sin kod som adress. En ny vy läggs till här och i app.js. */
-export const VIEWS = ["/", "/daily", "/random", "/create", "/demo", "/join", "/language", "/about", "/share", "/profile", "/login", "/signup", "/account", "/change-pin", "/delete-account"];
+export const VIEWS = ["/", "/daily", "/random", "/create", "/demo", "/join", "/language", "/about", "/share", "/profile", "/profile/change", "/account", "/account/signup", "/account/login", "/account/change-pin", "/account/delete"];
 /** Namn i demon: ditt första, och låtsasspelarnas. Fungerar på alla språk, så de översätts inte. */
 export const DEMO_NAMES = ["Alma", "Bruno", "Clara", "Diego", "Elsa", "Felix", "Greta", "Hugo", "Ines", "Jonas", "Kim", "Leo", "Maja", "Nils", "Olivia", "Pablo", "Rosa", "Sam", "Tilde", "Viktor", "Wilma", "Yasmin", "Zoé", "Åke"];
 /** Landskoder som folk ofta skriver i stället för språkkoden */

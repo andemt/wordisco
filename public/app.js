@@ -77,11 +77,12 @@ const DRAWERS = {
   "/share": { id: "share-drawer", open: () => shareGame("share-drawer") },
   "/join": { id: "join-drawer", open: openJoin },
   "/profile": { id: "profile-drawer", open: openProfile },
-  "/login": { id: "profile-drawer", open: openProfile },
-  "/signup": { id: "profile-drawer", open: openProfile },
+  "/profile/change": { id: "profile-drawer", open: openProfile },
   "/account": { id: "profile-drawer", open: openProfile },
-  "/change-pin": { id: "profile-drawer", open: openProfile },
-  "/delete-account": { id: "profile-drawer", open: openProfile },
+  "/account/signup": { id: "profile-drawer", open: openProfile },
+  "/account/login": { id: "profile-drawer", open: openProfile },
+  "/account/change-pin": { id: "profile-drawer", open: openProfile },
+  "/account/delete": { id: "profile-drawer", open: openProfile },
 };
 
 /** Visar vyn som adressen står på, se route.js */
@@ -94,7 +95,7 @@ function show(event) {
   if (event?.type === "popstate" && leave) {
     restoring = true;
     // Bara Logga in och Skapa konto kan ligga framåt i historiken
-    const ahead = path === "/login" || path === "/signup";
+    const ahead = path === "/account/login" || path === "/account/signup";
     history.go(ahead ? -1 : 1);
     return leave(() => history.go(ahead ? 1 : -1));
   }
@@ -536,8 +537,8 @@ function raiseFooters() {
   const pageLeft = document.documentElement.scrollHeight - scrollY - innerHeight;
   for (const footer of footers) {
     const drawer = footer.closest("dialog");
-    // Om scrollar inuti lådan, och profilen och Gå med gör det utom på liggande mobil
-    const inner = { "about-drawer": $("about-page"), "join-drawer": $("code-form") }[drawer?.id] ?? (footer.closest("#profile-view") && $("profile-page"));
+    // Om scrollar inuti lådan, och profilen, kontostegen och Gå med gör det utom på liggande mobil
+    const inner = { "about-drawer": $("about-page"), "join-drawer": $("code-form") }[drawer?.id] ?? (footer.closest("#profile-view") ? $("profile-page") : footer.id === "account-buttons" && $("account-form"));
     const box = inner && getComputedStyle(inner).overflowY === "auto" ? inner : drawer;
     const left = box ? box.scrollHeight - box.scrollTop - box.clientHeight : pageLeft;
     const fades = box?.id === "about-page";   // där tonar texten ut i stället, som listorna i lobbyn
@@ -554,7 +555,7 @@ addEventListener("resize", raiseFooters);
 const footerContent = new ResizeObserver(raiseFooters);
 footerContent.observe(document.body);
 for (const node of $("name-form").children) footerContent.observe(node);
-for (const node of [...$("profile-page").children, ...$("about-page").children, ...$("code-form").children]) footerContent.observe(node);
+for (const node of [...$("profile-page").children, ...$("about-page").children, ...$("code-form").children, ...$("account-form").children]) footerContent.observe(node);
 for (const dialog of document.querySelectorAll("dialog")) {
   for (const node of [dialog, ...dialog.children]) footerContent.observe(node);
 }

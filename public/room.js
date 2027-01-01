@@ -10,7 +10,7 @@ import "/flag.js";
 import { langName, setLabel, t } from "/i18n.js";
 import { askUnsaved, isUsername, lookPicker, myLook, myName, saveProfile, setDemo } from "/profile.js";
 import { codeFrom, isName, LANGS, withLang } from "/site.js";
-import { answerTiles, $, api, calm, colorKeys, copy, demoStore, drawBoard, drawKeyboard, drawRow, el, flag, openDrawer, party, revealRow, setActiveRow, shakeRow, store, toast, typeLetter, wait } from "/ui.js";
+import { answerTiles, $, api, calm, colorKeys, copy, demoStore, drawBoard, drawKeyboard, drawRow, el, flag, openDrawer, party, podiumStep, revealRow, setActiveRow, shakeRow, store, toast, typeLetter, wait } from "/ui.js";
 import { renderSVG } from "/vendor/uqr.js";
 
 const NO_ROOM = 4004;
@@ -372,9 +372,9 @@ function showNameForm() {
   $("mode-title").textContent = t("profile.heading");
   $("name-home").hidden = !!view;
   $("name-back").hidden = !view;
-  $("name-done").firstElementChild.textContent = view ? t("room.save") : create ? t("account.next") : t("room.enter");
-  $("name-done").dataset.kind = view ? "save" : create ? "create" : "enter";   // bilden i knappen, se style.css
-  $("name-done").classList.toggle("label-middle", !!create && !view);   // bandet över discokulans mitt på liggande mobil
+  $("name-done").firstElementChild.textContent = view ? t("room.save") : t("account.next");
+  $("name-done").dataset.kind = view ? "save" : "create";   // bilden i knappen, se style.css. "create" är Nästa, också för den som går med i ett rum.
+  $("name-done").classList.toggle("label-middle", !view);   // bandet över discokulans mitt på liggande mobil
   $("name-done").lastElementChild.toggleAttribute("hidden", !!view);   // pilen visar att man går vidare
   nameKeys.hide();
   picker.reset();
@@ -655,7 +655,7 @@ function showInfo(row, button, info) {
   hideInfo();
   const close = el("button", { type: "button", className: "bubble-close", onclick: () => { hideInfo(); button.focus(); } });
   setLabel(close, t("room.close"));
-  close.append($("share-close").querySelector("svg").cloneNode(true));
+  close.innerHTML = '<svg width="24" height="24" aria-hidden="true"><use href="#i-close"/></svg>';
   // Första raden får bubblan under sig. De andra får den över, så att den inte hamnar bakom sidfoten.
   const box = el("div", { className: `bubble info-box ${row.previousElementSibling ? "" : "up"}` },
     ...info.map(([name, text]) => el("p", {}, el("b", { textContent: name }), ` – ${text}`)), close);
@@ -698,11 +698,11 @@ function drawCode(box, roomCode) {
 
 /**
  * Dialogen med QR-kod och länk, för rummet i lobbyn och för hela spelet i Om. Utan `roomCode` visas adressen i stället för koden.
- * `id` är rutan som innehållet visas i: dialogen, eller lådan på /share. Innehållet finns bara en gång och flyttas dit. */
+ * `id` är rutan som innehållet visas i: dialogen, eller den på /share. De ser likadana ut. Innehållet finns bara en gång och flyttas dit. */
 export async function openShare({ title, id = "share-dialog", ...content }) {
   await findOrigin();
   const dialog = $(id);
-  dialog.append($("share-body"));
+  dialog.append($("share-body"), $("share-footer"));
   dialog.querySelector("h2").textContent = title;
   fillShare(content);
   if (!dialog.open) dialog.showModal();
@@ -723,7 +723,12 @@ function fillShare({ path, qrLabel, roomCode }) {
     $("share-code").removeAttribute("aria-label");
   }
   clearTimeout(copyTimer);
-  $("copy-text").textContent = t("room.copyLink");
+  drawCopy("room.copyLink", "room.copyShort");
+}
+/** Texten på knappen i lobbyn, och den korta på den runda knappen i dialogen */
+function drawCopy(text, short) {
+  $("copy-text").textContent = t(text);
+  $("copy-short").textContent = t(short);
 }
 
 const roomShare = () => ({ path: withLang(startLang, `/${code}`), qrLabel: t("room.qr"), roomCode: code });
@@ -733,7 +738,7 @@ function placeShare() {
   const body = $("share-body");
   const inline = roomy.matches && !!code && !demo && !$("lobby-step").hidden;
   const placed = body.parentElement === $("lobby-info");
-  if (!inline) return placed && $("share-dialog").append(body);
+  if (!inline) return placed && $("share-dialog").append(body, $("share-footer"));
   if (placed && body.dataset.room === code) return;   // lobbyn ritas om vid varje ändring
   $("share-dialog").close();
   $("lobby-info").prepend(body);
@@ -1134,17 +1139,16 @@ $("start-match").addEventListener("click", () => send({ type: "start" }));
 $("share-room").addEventListener("click", () =>
   openShare({ title: t("room.share"), ...roomShare() }));
 let copyTimer;
-$("copy-link").addEventListener("click", async () => {
+for (const id of ["copy-link", "share-copy"]) $(id).addEventListener("click", async () => {
   // Svaret visas på knappen, eftersom meddelanden hamnar bakom dialogen
   try {
     await copy(shareLink());
-    $("copy-text").textContent = t("room.linkCopied");
-  } catch { $("copy-text").textContent = t("message.shareFail"); }
+    drawCopy("room.linkCopied", "room.linkCopied");
+  } catch { drawCopy("message.shareFail", "room.copyFailShort"); }
   clearTimeout(copyTimer);     // ett nytt tryck börjar om tiden
-  copyTimer = setTimeout(() => { $("copy-text").textContent = t("room.copyLink"); }, 5000);
+  copyTimer = setTimeout(() => drawCopy("room.copyLink", "room.copyShort"), 5000);
 });
 $("share-close").addEventListener("click", (e) => e.currentTarget.closest("dialog").close());
-$("share-dialog").addEventListener("click", (e) => e.target === $("share-dialog") && $("share-dialog").close());
 
 // ---------- Match ----------
 
@@ -1377,7 +1381,7 @@ function tick() {
   if (started && mine(shown).inRound) startRow(shown);   // nu ska markören synas
   if (before > 0) {
     const text = String(Math.min(3, Math.ceil(before / 1000)));
-    if ($("count").textContent !== text) $("count").textContent = text;
+    if ($("count").textContent !== text) $("count").replaceChildren(el("span", { textContent: text }));   // en ny ruta per siffra, se #count span i style.css
   }
   const { inRound, done } = mine(shown);
   $("skip").disabled = before > 0 || shown.me.endsAt - now() <= 5000;
@@ -1540,7 +1544,8 @@ async function present(state) {
   const stopped = () => run !== scoring;
   presenting = state.phase === "finished";
   drawFooter();
-  if (!calm.matches && state.players.some((p) => p.points > 0)) {
+  const counts = !calm.matches && state.players.some((p) => p.points > 0);
+  if (counts) {
     counting = true;
     await countScores(state, stopped);
     if (stopped()) return;
@@ -1548,7 +1553,7 @@ async function present(state) {
   }
   drawScores(shown);           // det senaste, om något har ändrats under tiden
   if (state.phase !== "finished") return;
-  await wait(2000);
+  await wait(counts ? 500 : 2000);   // räknas inget upp behövs tid att läsa listan
   if (stopped()) return;
   memory.set("podium", state.startsAt);   // sista rundans start skiljer matcherna åt
   presenting = showPodium(shown);
@@ -1571,12 +1576,7 @@ function showPodium(state) {
   $("podium").style.setProperty("--winner", `${waits[0]}ms`);
   $("podium-title").replaceChildren(el("span", { textContent: winnerTitle(state) }));
   const steps = best.map(({ p, score, place }, i) => {
-    const step = el("div", { className: `step ${["top", "silver", "bronze"][place - 1]}` },
-      avatar(p),
-      el("b", { textContent: p.name }),
-      el("span", { textContent: t("room.points", { n: score }) }),
-      el("div", { className: "block", textContent: place }));
-    if (place === 1) step.prepend(crown().firstElementChild);
+    const step = podiumStep(avatar(p), p.name, score, place);
     step.style.setProperty("--wait", `${waits[i]}ms`);
     return step;
   });
@@ -1584,11 +1584,11 @@ function showPodium(state) {
   // Är de bara två håller en tom plats ettan kvar i mitten
   $("podium-steps").replaceChildren(...(second ? [second, first, third ?? el("div", { className: "step" })] : [first]));
   if (!calm.matches) throwConfetti(waits[0]);
+  $("podium-close").classList.toggle("waiting", !calm.matches);   // innan den öppnas, annars syns sidfoten glida ut först
   $("podium").showModal();
   drawFooter();                // bakom dialogen, så att knapparna är på plats när den stängs
   // Knappen kommer först när ettan står på pallen
   clearTimeout(crowning);
-  $("podium-close").classList.toggle("waiting", !calm.matches);
   crowning = setTimeout(() => {
     $("podium-close").classList.remove("waiting");
     $("podium-close").focus({ preventScroll: true });

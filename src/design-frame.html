@@ -120,12 +120,11 @@ const FIELDS = { signup: ["handle", "shown-as", "pin"], login: ["handle", "pin"]
 
 /** Ett läge per vy. Argumenten står i design.html. Ger false om läget inte finns på den här skärmen. */
 const views = {
-  start(state) {
+  start() {
     $("start").hidden = false;
     $("daily-date").textContent = new Date().getDate();
     $("status-daily").textContent = t("start.fresh");
     $("status-random").textContent = t("start.unlimited");
-    $("profile").setAttribute("aria-expanded", state === "menu");
   },
 
   /** Dagens ord och Slumpa. state: "colors", "over", "menu" eller "offline" */
@@ -153,12 +152,12 @@ const views = {
     }
   },
 
-  /** Namnsidan i Disco. kind: "create", "enter" eller "save" */
+  /** Namnsidan i Disco. kind: "create" eller "save" */
   name(kind, keys) {
     room("name-form");
     $("name-home").hidden = kind === "save";
     $("name-back").hidden = kind !== "save";
-    $("name-done").firstElementChild.textContent = { create: t("account.next"), enter: t("room.enter"), save: t("room.save") }[kind];
+    $("name-done").firstElementChild.textContent = { create: t("account.next"), save: t("room.save") }[kind];
     $("name-done").dataset.kind = kind;
     $("name-done").classList.toggle("label-middle", kind === "create");
     $("name-done").lastElementChild.toggleAttribute("hidden", kind === "save");
@@ -225,7 +224,8 @@ const views = {
 
   profile(state, keys) {
     open("profile-drawer");
-    for (const id of ["profile-view", "account-view"]) $(id).hidden = id !== (state === "account" ? "account-view" : "profile-view");
+    const view = { menu: "menu-view", account: "account-view" }[state] ?? "profile-view";
+    for (const id of ["menu-view", "profile-view", "account-view"]) $(id).hidden = id !== view;
     $("account-form").hidden = true;
     $("profile-title").textContent = state === "account" ? t("account.edit") : t("profile.title");
     setText($("profile-name-label"), t("profile.guestName"));
@@ -234,27 +234,26 @@ const views = {
     keysFor("profile-keyboard", { "profile-name": "name" }, { slides: true }, "profile-name", keys);
   },
 
-  /** Kontostegen. `field` är fältet man står i. state: "next" för knappen vidare, "ready" när pinkoden är ifylld */
+  /** Kontostegen. `field` är fältet man står i. state: "next" för knappen vidare */
   form(kind, field, state, keys = "open") {
-    const fields = FIELDS[kind], steps = (kind === "login" ? sideways : phone) && fields.length > 1;
+    const fields = FIELDS[kind], steps = phone && fields.length > 1;
     const next = steps && field !== fields.at(-1);
     if (state === "next" && !next) return false;
     open("profile-drawer");
-    $("profile-view").hidden = $("account-view").hidden = true;
+    $("menu-view").hidden = $("profile-view").hidden = $("account-view").hidden = true;
     $("account-form").hidden = false;
-    $("account-form").dataset.kind = kind;
+    $("account-buttons").hidden = false;
+    $("profile-drawer").dataset.kind = kind;
     const title = { signup: t("account.create"), login: t("account.logIn"), "change-pin": t("account.changePin"), "delete-account": t("account.delete") }[kind];
     $("profile-title").replaceChildren(title, ...(steps ? [el("span", { textContent: `${fields.indexOf(field) + 1}/${fields.length}` })] : []));
     for (const id of ["handle", "shown-as", "old-pin", "pin"]) $(`${id}-field`).hidden = steps ? id !== field : !fields.includes(id);
     $("handle-hint").hidden = kind !== "signup";
     $("pin-hint").hidden = kind === "login";
     const button = $("account-submit");
-    button.querySelector("span").textContent = next ? t("account.next") : title;
+    const short = { "change-pin": t("account.changePinShort"), "delete-account": t("account.deleteShort") }[kind];
+    button.querySelector("span").textContent = next ? t("account.next") : short ?? title;
     button.classList.toggle("next", next);
-    button.classList.toggle("edge-button", next || ["login", "signup"].includes(kind));
-    button.classList.toggle("ready", state === "ready");
-    keysFor("account-keyboard", { handle: "username", "shown-as": "name", "old-pin": "pin", pin: "pin" }, { closes: false }, field, keys);
-    if (state === "ready") $("pin").value = "1234";
+    keysFor("account-keyboard", { handle: "username", "shown-as": "name", "old-pin": "pin", pin: "pin" }, { closes: false, always: true }, field, keys);
     for (const id of ["pin", "old-pin"]) charBoxes($(id), () => "★")();
   },
 
@@ -265,13 +264,27 @@ const views = {
     charBoxes($("code"))();
   },
 
+  /** Prispallen, när alla har landat. `count` är hur många som står på den. */
+  podium(count) {
+    const players = [["Alma", 1480], ["Bo", 1215], ["Cleo", 940]].slice(0, count);
+    const avatars = avatarsFor(false);
+    const [first, second, third] = players.map(([name, score], i) => {
+      const step = ui.podiumStep(avatar({ avatar: avatars[i], color: COLORS[i] }), name, score, i + 1);
+      step.style.setProperty("--wait", "0ms");
+      return step;
+    });
+    $("podium").style.setProperty("--winner", "0ms");
+    $("podium-title").textContent = t("room.wonBy", { name: players[0][0] });
+    $("podium-steps").replaceChildren(...(second ? [second, first, third ?? el("div", { className: "step" })] : [first]));
+    open("podium");
+  },
+
   /** Lådor och dialoger som inte behöver något särskilt läge */
   drawer(id, state) {
     open(id);
     if (id === "share-dialog") {
-      $(id).style.cssText = "position: fixed; inset: 0; margin: auto";
       $("share-title").textContent = t("about.share");
-      $("copy-text").textContent = t("room.copyLink");
+      $("copy-short").textContent = t("room.copyShort");
     }
     if (id === "leave-drawer") {
       const admin = state === "admin";

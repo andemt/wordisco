@@ -71,7 +71,7 @@ En lista läses in första gången den behövs och ligger sedan kvar i serverns 
 
 ## Språk och vy i adressen
 
-**Beslut:** varje vy har en egen adress med språket först, till exempel `/sv/profile`. Servern (`src/pages.ts`) skriver in delningstexten på rätt språk i sidan. Samma lösning som i Sauna Master.
+**Beslut:** varje vy har en egen adress med språket först, till exempel `/sv/profile`. Vyer som hör ihop ligger under samma början: `/profile/change` under `/profile`, och `/account/login` under `/account`. Servern (`src/pages.ts`) skriver in delningstexten på rätt språk i sidan. Samma lösning som i Sauna Master.
 
 **Varför:** tjänster som visar en förhandsvisning av en länk kör inte vår JavaScript, och de ser aldrig det som står efter `#`, som vi använde förut. Med riktiga adresser går det också att ladda om sidan utan att lådan stängs.
 

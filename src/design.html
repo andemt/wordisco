@@ -111,8 +111,7 @@ const PRIMARY = {
     ["Gå in, i Gå med", ["join"], "#join-enter"],
   ],
   "Namnsidan i Disco": [
-    ["Nästa, när man skapar ett rum", ["name", "create"], "#name-done"],
-    ["Gå in, på namnsidan", ["name", "enter"], "#name-done"],
+    ["Nästa, när man skapar eller går med i ett rum", ["name", "create"], "#name-done"],
     ["Spara, när man byter namn", ["name", "save"], "#name-done"],
   ],
   "Inställningar och försprång": [
@@ -122,8 +121,7 @@ const PRIMARY = {
   "Lobbyn": [
     ["Starta", ["lobby", "lobby"], "#start-match"],
     ["Starta, för få spelare", ["lobby", "lobby", "few"], "#start-match"],
-    ["Kopiera länken, i dialogen", ["drawer", "share-dialog"], "#copy-link"],
-    ["Kopiera länken, i lobbyn", ["lobby", "lobby"], "#lobby-info #copy-link"],
+    ["Kopiera, i dela-dialogen", ["drawer", "share-dialog"], "#share-copy"],
     ["Gå ur rummet", ["drawer", "leave-drawer"], "#leave-go"],
     ["Stäng rummet för alla", ["drawer", "leave-drawer", "admin"], "#leave-go"],
   ],
@@ -136,7 +134,7 @@ const PRIMARY = {
     ["Sista rundan", ["standings", "last"], "#continue"],
     ["Nästa runda, ingen människa med", ["standings", "disabled"], "#continue"],
     ["Till lobbyn, efter matchen", ["standings", "finished"], "#continue"],
-    ["Se resultatet, på prispallen", ["drawer", "podium"], "#podium-close"],
+    ["Hurra, på prispallen", ["drawer", "podium"], "#podium-close"],
   ],
   "Profilen": [
     ["Spara", ["profile"], "#profile-save"],
@@ -144,13 +142,12 @@ const PRIMARY = {
   ],
   "Kontot": [
     ["Nästa, i kontostegen", ["form", "signup", "handle", "next"], "#account-submit"],
-    ["Skapa konto, innan pinkoden är ifylld", ["form", "signup", "pin"], "#account-submit"],
-    ["Skapa konto, när pinkoden är ifylld", ["form", "signup", "pin", "ready"], "#account-submit"],
-    ["Logga in, innan pinkoden är ifylld", ["form", "login", "pin"], "#account-submit"],
-    ["Logga in, när pinkoden är ifylld", ["form", "login", "pin", "ready"], "#account-submit"],
+    ["Skapa konto", ["form", "signup", "pin"], "#account-submit"],
+    ["Logga in", ["form", "login", "pin"], "#account-submit"],
     ["Byt pinkod", ["form", "change-pin", "pin"], "#account-submit"],
     ["Radera konto", ["form", "delete-account", "pin"], "#account-submit"],
     ["Radera konto, i frågan", ["drawer", "delete-drawer"], "#delete-go"],
+    ["Stäng, i menyn när man är inloggad", ["profile", "menu"], "#menu-close"],
     ["Stäng, i Ändra konto", ["profile", "account"], "#account-close"],
   ],
   "Om": [
@@ -174,6 +171,7 @@ const SECONDARY = {
     ["Inställningar, i försprånget", ["lobby", "head-start"], "#head-start-settings"],
     ["Inställningar, i lobbyn", ["lobby", "lobby"], "#edit-settings"],
     ["Bjud in spelare", ["lobby", "lobby"], "#share-room"],
+    ["Kopiera länken, i lobbyn", ["lobby", "lobby"], "#lobby-info #copy-link"],
     ["Till lobbyn, på resultatet", ["standings", "next"], "#standings-abort"],
     ["Till lobbyn, när man tittar", ["watch"], "#watch-abort, #home"],
     ["Stäng, i Gå ur rummet", ["drawer", "leave-drawer"], "#leave-stay"],
@@ -185,6 +183,10 @@ const SECONDARY = {
   ],
   "Profilen, kontot och Om": [
     ["Till start, i profilen", ["profile"], "#profile-start, #profile-home"],
+    ["Ändra profil, i menyn", ["profile", "menu"], "#edit-profile"],
+    ["Ändra konto, i menyn", ["profile", "menu"], "#edit-account"],
+    ["Logga ut, i menyn", ["profile", "menu"], "#log-out"],
+    ["Tillbaka, i Ändra konto", ["profile", "account"], "#account-up, #profile-home"],
     ["Konto", ["profile"], "#to-account"],
     ["Tillbaka, i kontostegen", ["form", "signup", "pin"], "#account-back"],
     ["Tillbaka, i Konto", ["drawer", "account-drawer"], "#account-drawer-back"],
@@ -206,9 +208,15 @@ const SECONDARY = {
 const MENUS = {
   "Menyer med ikoner": [
     ["Menyn i Slumpa", ["solo", "random", "menu"], "#menu"],
-    ["Profilknappens meny", ["start", "menu"], "#profile-menu"],
   ],
 };
+
+/** Prispallen visas som hela skärmen. [rubrik, vy och argument] */
+const PODIUMS = [
+  ["Tre på pallen", ["podium", "3"]],
+  ["Två på pallen", ["podium", "2"]],
+  ["En på pallen", ["podium", "1"]],
+];
 
 const el = (tag, props = {}, ...children) => {
   const node = Object.assign(document.createElement(tag), props);
@@ -352,7 +360,7 @@ function frame({ lang, screen, view: [view, ...args], target, touch, full, still
 
 // ---------- Sidan ----------
 
-const PARTS = { keyboards: "Tangentbord", primary: "Primära knappar", secondary: "Sekundära knappar", menus: "Menyer" };
+const PARTS = { keyboards: "Tangentbord", primary: "Primära knappar", secondary: "Sekundära knappar", menus: "Menyer", podium: "Prispallen" };
 
 const read = () => new URLSearchParams(location.search);
 /** Delar där man kan välja vidare i en meny. Numret i adressen är platsen i `options`. */
@@ -392,6 +400,16 @@ function buttons(groups, lang, screens) {
   ]);
 }
 
+function podiums(lang, screens) {
+  return PODIUMS.flatMap(([title, view]) => [
+    el("h3", { textContent: title }),
+    el("div", { className: "cells" }, ...screens.map((id) => {
+      const screen = SCREENS[id];
+      return frame({ lang, screen, view, target: "#podium-steps", touch: id !== "wide", full: true, air: 0, size: [screen.width, screen.height], caption: screen.name });
+    })),
+  ]);
+}
+
 function draw() {
   near.disconnect();
   for (const list of [cells, close, loading, shown]) list.clear();
@@ -403,6 +421,7 @@ function draw() {
     primary: () => [el("p", { textContent: inLang }), ...buttons(chosen("primary") ? { [chosen("primary")]: PRIMARY[chosen("primary")] } : PRIMARY, langs[0], screens)],
     secondary: () => [el("p", { textContent: inLang }), ...buttons(SECONDARY, langs[0], screens)],
     menus: () => [el("p", { textContent: inLang }), ...buttons(MENUS, langs[0], screens)],
+    podium: () => [el("p", { textContent: inLang.replace("en knapp", "en bild") }), ...podiums(langs[0], screens)],
   };
   document.querySelector("main").replaceChildren(...picked("show", Object.keys(PARTS)).map((id) =>
     el("section", { id }, el("h2", { textContent: PARTS[id] }), ...content[id]())));

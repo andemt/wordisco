@@ -10,13 +10,14 @@ test("språket läses ur adressen", () => {
   assert.deepEqual(split("/sv"), ["sv", "sv", "/"]);
   assert.deepEqual(split("/en/"), ["en", "en", "/"]);
   assert.deepEqual(split("/en/profile"), ["en", "en", "/profile"]);
+  assert.deepEqual(split("/en/profile/change/"), ["en", "en", "/profile/change"]);
   assert.deepEqual(split("/daily"), [null, null, "/daily"]);
 });
 
 test("förväxlingar och okända språk", () => {
-  assert.deepEqual(split("/se/signup"), ["se", "sv", "/signup"]);
+  assert.deepEqual(split("/se/account/signup"), ["se", "sv", "/account/signup"]);
   assert.deepEqual(split("/EN"), ["EN", "en", "/"]);
-  assert.deepEqual(split("/fi/login"), ["fi", null, "/login"]);
+  assert.deepEqual(split("/fi/account/login"), ["fi", null, "/account/login"]);
 });
 
 test("webbläsarens språk", () => {

@@ -12,6 +12,17 @@ export const flag = (lang) => el("img", { src: `/flags/${lang}.svg`, alt: "" });
 export const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 export const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
+/** En pallplats: figuren `face` på en högtalarlåda med placeringen (1–3) i baselementet. Används också på designsidan. */
+export function podiumStep(face, name, score, place) {
+  const step = el("div", { className: `step ${["top", "silver", "bronze"][place - 1]}` },
+    face,
+    el("b", { textContent: name }),
+    el("span", { textContent: t("room.points", { n: score }) }),
+    el("div", { className: "block" }, el("div", { className: "woofer", textContent: place })));
+  if (place === 1) step.insertAdjacentHTML("afterbegin", '<svg width="26" height="26" aria-hidden="true"><use href="#i-crown"/></svg>');
+  return step;
+}
+
 // Webbläsaren kan neka lagring. Då går det ändå att spela, men inget sparas.
 const openStore = (storage, prefix) => ({
   get(key) { try { return JSON.parse(storage().getItem(prefix + key)); } catch { return null; } },

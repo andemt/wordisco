@@ -2,12 +2,12 @@ import { accounts, sessionOf } from "./accounts.ts";
 import { dayNumber } from "./dates.ts";
 import panel from "./dev-panel.html";
 import { judge } from "./judge.ts";
-import { isLang } from "./languages.ts";
+import { isLang, type Lang } from "./languages.ts";
 import type { Room } from "./room.ts";
 import { findSolution, MAX_GUESSES } from "./solo.ts";
 import { solutionWords } from "./words.ts";
 
-// Testpanelen, med låtsasspelare i rummen och facit i Dagens ord och Slumpa. Finns bara när spelet körs med `pnpm dev`, aldrig på det publicerade
+// Testpanelen, med låtsasspelare i rummen och rätt svar när man spelar. Finns bara när spelet körs med `pnpm dev`, aldrig på det publicerade
 // spelet. Själva panelen är dev-panel.html.
 
 /** Sätts i wrangler.config.ts */
@@ -68,10 +68,35 @@ export async function showSolution(request: Request): Promise<Response> {
   const found = findSolution(body.lang, body);
   if (typeof found === "string") return Response.json({ error: found }, { status: 400 });
   const { word: answer, display } = found.solution;
-  const others = solutionWords(body.lang, answer.length).filter((word) => word !== answer);
+  return Response.json({ answer, display, wrong: wrongWords(body.lang, answer), maxGuesses: MAX_GUESSES });
+}
+
+/** Andra ord än svaret. Dubbelt så många som behövs, om spelaren redan har gissat på några av dem. */
+function wrongWords(lang: Lang, answer: string): string[] {
+  const others = solutionWords(lang, answer.length).filter((word) => word !== answer);
   const start = Math.floor(Math.random() * (others.length - 2 * MAX_GUESSES));
-  // Dubbelt så många som behövs, om spelaren redan har gissat på några av dem
-  return Response.json({ answer, display, wrong: others.slice(start, start + 2 * MAX_GUESSES), maxGuesses: MAX_GUESSES });
+  return others.slice(start, start + 2 * MAX_GUESSES);
+}
+
+/** POST /api/dev/lost-bots { room, prefix } -> { bots }: låtsasspelare i rummet som ingen panel styr */
+export async function lostBots(request: Request, env: Env): Promise<Response> {
+  const { room, prefix } = await request.json<{ room: string; prefix: string }>();
+  return Response.json({ bots: await (env.ROOMS as unknown as DurableObjectNamespace<Room>).getByName(room).lostBots(prefix) });
+}
+
+/** POST /api/dev/room-solution { room, token } -> { lang, answer, display } */
+export async function showRoomSolution(request: Request, env: Env): Promise<Response> {
+  const { room, token } = await request.json<{ room: string; token: string }>();
+  const found = await (env.ROOMS as unknown as DurableObjectNamespace<Room>).getByName(room).solution(token);
+  return found ? Response.json(found) : Response.json({ error: "no_round" }, { status: 400 });
+}
+
+/** POST /api/dev/miss { room, token } -> { last }: fel på alla gissningar utom den sista. `last` är ett fel ord till den. */
+export async function missRound(request: Request, env: Env): Promise<Response> {
+  const { room, token } = await request.json<{ room: string; token: string }>();
+  const stub = (env.ROOMS as unknown as DurableObjectNamespace<Room>).getByName(room);
+  const found = await stub.solution(token);
+  return Response.json({ last: found && await stub.missUntilLast(token, wrongWords(found.lang, found.answer)) });
 }
 
 /** POST /api/dev/forget-daily { lang, date, won }: tar bort dagens ord från kontot */

@@ -147,7 +147,7 @@ export function upgradeRoom(room: Room): Room {
 
 /** `saved` är inställningarna från förra gången, från webbläsaren. Det som inte är giltigt hoppas över. */
 export function createRoom(code: string, lang: Lang, seed: number, now: number, saved?: unknown): Room {
-  const settings: Settings = { langMode: "same", lang, rounds: 3, minutes: 3, winBy: "guesses", length: LENGTH, hostPlays: true, headStart: false, helpY: 1, helpG: 0, botLevel: "medium" };
+  const settings: Settings = { langMode: "same", lang, rounds: 3, minutes: 3, winBy: "speed", length: LENGTH, hostPlays: true, headStart: false, helpY: 1, helpG: 0, botLevel: "medium" };
   return {
     code,
     settings: { ...settings, ...pickSettings(settings, saved as Partial<Settings> | undefined) },
@@ -421,7 +421,7 @@ function addGuess(room: Room, player: Player, word: string, now: number) {
   player.marks.push(judge(word, answer).join(""));
   player.won = word === answer;
   player.done = player.won || player.guesses.length >= player.maxGuesses;
-  if (player.won) player.points = pointsFor(room, player, now);
+  player.points = player.won ? pointsFor(room, player, now) : consolation(player);
 }
 
 /**
@@ -432,6 +432,12 @@ function pointsFor(room: Room, player: Player, now: number) {
   const left = Math.min(1, Math.max(0, (player.endsAt - now) / (player.endsAt - room.startsAt)));
   if (room.settings.winBy === "speed") return 100 + Math.round(500 * left);
   return 100 * (player.maxGuesses + 1 - player.guesses.length) + Math.round(99 * left);
+}
+
+/** Tröstpoäng för den som inte klarar ordet: 5 per grön och 1 per gul i den bästa gissningen */
+function consolation(player: Player) {
+  const count = (marks: string, mark: string) => marks.split(mark).length - 1;
+  return Math.max(0, ...player.marks.map((marks) => 5 * count(marks, "g") + count(marks, "y")));
 }
 
 /**
@@ -629,8 +635,8 @@ export function viewFor(room: Room, token: string, now: number) {
       won: p.won,
       points: over ? p.points : 0,
       score: p.score,
-      // Bara admin och spelaren själv får veta vem som har hjälp
-      ...((me.id === room.admin || p === me) && { helped: !!p.helped }),
+      // Alla får veta vem som har hjälp, men inte vilka bokstäver det är
+      helped: !!p.helped,
     })),
     ...(over && {
       answers: Object.fromEntries(Object.entries(room.words).map(([key, value]) => [key, value.display])),

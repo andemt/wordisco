@@ -1,6 +1,6 @@
 import { handleAccount } from "./accounts.ts";
 import { handleDemo } from "./demo.ts";
-import { addPanel, asGuest, finishAs, forgetDaily, isDev, letBotWin, pickGuess, shortenRound, showSolution } from "./dev.ts";
+import { addPanel, asGuest, finishAs, forgetDaily, isDev, letBotWin, lostBots, missRound, pickGuess, shortenRound, showRoomSolution, showSolution } from "./dev.ts";
 import { handleManifest, handlePage } from "./pages.ts";
 import { connect, createRoom, findRoom } from "./rooms.ts";
 import { BOT_ACCOUNT } from "./room-state.ts";
@@ -53,6 +53,15 @@ export default {
       case "POST /api/dev/solution":
         if (!isDev()) break;
         return showSolution(request);
+      case "POST /api/dev/lost-bots":
+        if (!isDev()) break;
+        return lostBots(request, env);
+      case "POST /api/dev/room-solution":
+        if (!isDev()) break;
+        return showRoomSolution(request, env);
+      case "POST /api/dev/miss":
+        if (!isDev()) break;
+        return missRound(request, env);
       case "POST /api/dev/forget-daily":
         if (!isDev()) break;
         return forgetDaily(request, env);

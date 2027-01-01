@@ -1,5 +1,5 @@
 // Spelarnas figurer. Samma namn finns i src/room-state.ts, som bestämmer vad som är giltigt.
-// Alla ritas i en ruta på 64 × 64 med samma mörka kontur, så att de syns på alla färger.
+// Alla ritas platta i en ruta på 64 × 64. Tjocklek, ljus och skugga läggs på längre ner, se raised.
 
 const INK = "#1f0b3d";
 const CREAM = "#fff1e0";
@@ -47,19 +47,36 @@ const figures = {
     dot(26, 26, 2.8, 3.4) + dot(38, 26, 2.8, 3.4) + dot(26.8, 24.8, 0.9, 0.9, CREAM) + dot(38.8, 24.8, 0.9, 0.9, CREAM) +
     shape("M27 31.500q5-3 10 0l-5 6.500z", "#ffb627") + dot(22.5, 32, 2.2, 1.5, PINK) + dot(41.5, 32, 2.2, 1.5, PINK),
 
+  // Låg sportbil snett framifrån, med nosen åt vänster
   car:
-    shape("M5 43v-7c0-3 2-5 5-5.500l7-1.5 6-9.500c1-2 3-3 5-3h11c2 0 4 1 5 2.500L51 29l4 1c3 .8 5 3 5 6v7c0 1.7-1 2.5-2.5 2.500h-50C6 45.5 5 44.7 5 43z", "#ff5a4f") +
-    shape("M23 29l4.5-7.500c.4-.7 1-1 2-1H32V29zM36 20.500h3c1 0 1.7.4 2.2 1L46 29H36z", "#d8f4ff") +
-    line("M34 33v9M37.5 34h3", 2) + dot(56.5, 36.5, 2, 2.6, "#ffb627") + dot(8, 37, 1.6, 2.4, CREAM) +
-    `<circle cx="18" cy="46" r="7" fill="${INK}"/><circle cx="46.5" cy="46" r="7" fill="${INK}"/>` + dot(18, 46, 3.2, 3.2, CREAM) + dot(46.5, 46, 3.2, 3.2, CREAM),
+    line("M53.5 21v5M58.5 21.5v6", 2.2) + shape("M48.5 16l13.5 1.800v3.700l-13.5-1.800z", "#e8203a") +
+    shape("M8 48h7v7h-7z", "#43306b") +
+    shape("M5 47l-1.500-7c-.3-2 .5-3.500 2.500-4.500L20 28c6-2 14-3 22-3l14 1.500c3 .5 4.500 2.500 4.500 5.500l-.5 9c0 2-1 3-3 3.500L28 50.5H8.500C6.500 50.5 5.500 49.500 5 47z", "#e8203a") +
+    // Sidan ligger i skugga, så att hörnet mot fronten syns
+    `<path d="M27 37c9-4 21-6.500 33.200-6.500L60 41c0 2-1 3-3 3.500L28 50.5z" fill="#b8122e" stroke="none"/>` +
+    `<path d="M10.500 36l11-7.500 4.500-.6L16 35.500z" fill="${CREAM}" stroke="none"/>` +
+    shape("M18 29l9-9.500c1.500-1.500 3-2 5-2.200 7-.6 13 .7 18 4.200l7 6z", "#e8203a") +
+    `<path d="M20.500 28.500l8-8.200q1-1 2.500-1l5.500-.2-4 8.300c-4 .2-8 .6-12 1.100z" fill="#2b3f78" stroke="none"/>` +
+    `<path d="M39 19.200c4 .2 7.500 1.200 10.500 3.200l4.500 3.600c-6-.3-12 0-18.500.9z" fill="#2b3f78" stroke="none"/>` +
+    `<path d="M25.500 26l4.500-4.800M41 24.500l1.500-3" fill="none" stroke="#9fc4ff" stroke-width="1.600"/>` +
+    `<path d="M5.500 36.500c7-1.300 14.500-1.300 21.500.5 9-4 21-6.500 33-6.500" fill="none" stroke="#ff8f9c" stroke-width="1.400"/>` +
+    shape("M26 38l-10.500 2.500 1.500 3.500 8.500-1zM4.800 39l5.200 1.500.5 3-5-.8z", "#ffe27a") +
+    `<path d="M8 46.500h17l.5 2h-17z" fill="${INK}"/>` +
+    `<path d="M45.500 36l6-1.200-3 5.200-2.500.5z" fill="${INK}" stroke="none"/>` +
+    shape("M5 50h23.500l1.500 2.800H7z", "#43306b") + `<path d="M43 47l9-1.900v2L43 49z" fill="#43306b" stroke="none"/>` +
+    dot(37.5, 45, 7, 8.8) + dot(55, 41.5, 5.4, 7.6) +
+    `<ellipse cx="37.500" cy="46" rx="5.600" ry="7.800" fill="#43306b"/><ellipse cx="55" cy="42.300" rx="4.200" ry="6.600" fill="#43306b"/>` +
+    dot(37, 46, 3.5, 5.2, "#d3daea") + dot(54.6, 42.3, 2.6, 4.3, "#d3daea") +
+    line("M37 41.500v9M34.300 43.700l5.400 4.600M39.700 43.700l-5.400 4.600", 1.1) + line("M54.600 38.700v7.200M52.700 40.600l3.800 3.400M56.500 40.600l-3.800 3.400", 0.9),
 
+  // Lite böjd, som en ostbåge
   cucumber:
-    `<g transform="rotate(14 32 32)">` + line("M32 6q0-4 4-5", 3.4) +
-    `<rect x="18" y="5" width="28" height="55" rx="14" fill="#35a853"/>` +
-    `<path d="M24.5 12.500v7M32 9v6M39.5 12.500v7M24.5 48v5M32 49v7M39.5 46v7" fill="none" stroke="#9be58f" stroke-width="2.6"/>` +
-    `<circle cx="26.5" cy="29" r="5" fill="#fff" stroke-width="2"/><circle cx="37.5" cy="29" r="5" fill="#fff" stroke-width="2"/>` +
-    dot(27.3, 29.6, 2.3) + dot(38.3, 29.6, 2.3) + shape("M25.5 37.500h13c0 5-3 7.5-6.5 7.500s-6.5-2.5-6.5-7.500z", INK) +
-    dot(32, 43, 3, 1.6, PINK) + `</g>`,
+    `<g transform="rotate(8 32 32)">` + line("M41 3q.5-4 4-4.5", 3.4) +
+    shape("M23.8 6.5A51 51 0 0 0 23.8 57.5A13 13 0 0 0 46.35 44.5A25 25 0 0 1 46.35 19.5A13 13 0 0 0 23.8 6.5z", "#35a853") +
+    `<path d="M30.5 9.5l-2.5 6.5M37.5 7.5l-2 6M43.5 11.5l-1.500 5M30.5 54.5l-2.5-6.5M37.5 56.5l-2-6M43.5 52.5l-1.500-5" fill="none" stroke="#9be58f" stroke-width="2.6"/>` +
+    `<circle cx="25" cy="27.5" r="5.6" fill="#ffffff"/><circle cx="36" cy="27.5" r="5.6" fill="#ffffff"/>` +
+    dot(25.8, 28.1, 2.4) + dot(36.8, 28.1, 2.4) + shape("M24 36.5h13c0 5-3 7.5-6.5 7.5s-6.5-2.5-6.5-7.5z", INK) +
+    dot(30.5, 42, 3, 1.6, PINK) + `</g>`,
 
   dinosaur:
     shape("M28 9L15 7l8 10zM23 17l-12 3 12 8zM23 28l-11 5 9 6z", "#ff5a4f") +
@@ -110,12 +127,12 @@ const figures = {
     line("M22.5 25.5q3.5-2.5 7 0M34.5 25.5q3.5-2.5 7 0", 2.2) +
     dot(26.5, 30, 2.4, 3) + dot(37.5, 30, 2.4, 3) + dot(27.2, 28.9, 0.8, 0.9, CREAM) + dot(38.2, 28.9, 0.8, 0.9, CREAM) +
     dot(32, 35, 3.4, 2.2) + line("M27.5 39.5q4.5 3.5 9 0", 2.2) +
-    `<g fill="#e3b07a" stroke-width="2"><ellipse cx="17" cy="52.5" rx="8" ry="8"/><ellipse cx="47" cy="52.5" rx="8" ry="8"/>` +
+    `<ellipse cx="17" cy="52.5" rx="8" ry="8" fill="#e3b07a"/><ellipse cx="47" cy="52.5" rx="8" ry="8" fill="#e3b07a"/>` +
     [[10.3, 45.5, 2.2], [14.3, 43, 2.4], [19, 42.6, 2.6], [24, 45, 3.2]].map(([x, y, r]) =>
-      `<circle cx="${x}" cy="${y}" r="${r}"/><circle cx="${64 - x}" cy="${y}" r="${r}"/>`).join("") + `</g>`,
+      `<circle cx="${x}" cy="${y}" r="${r + .6}" fill="#e3b07a"/><circle cx="${64 - x}" cy="${y}" r="${r + .6}" fill="#e3b07a"/>`).join(""),
 
   panda:
-    `<circle cx="15" cy="14" r="8" fill="${INK}"/><circle cx="49" cy="14" r="8" fill="${INK}"/>` +
+    `<circle cx="15" cy="14" r="9" fill="#43306b"/><circle cx="49" cy="14" r="9" fill="#43306b"/>` +
     shape("M32 9C17 9 7 19 7 33c0 14 11 23 25 23s25-9 25-23C57 19 47 9 32 9z", "#fff") +
     `<g fill="${INK}" stroke="none"><ellipse cx="21" cy="31" rx="6.5" ry="8.5" transform="rotate(25 21 31)"/><ellipse cx="43" cy="31" rx="6.5" ry="8.5" transform="rotate(-25 43 31)"/></g>` +
     dot(22, 30, 3.2, 3.6, "#fff") + dot(42, 30, 3.2, 3.6, "#fff") + dot(22.6, 30.6, 1.8, 2.2) + dot(41.4, 30.6, 1.8, 2.2) +
@@ -133,8 +150,8 @@ const figures = {
     shape("M32 5C17 5 9 15 10 30c0 5 1 9 3 12h38c2-3 3-7 3-12C55 15 47 5 32 5z", "#6b3a1e") +
     shape("M16 28c0-9 7-13 16-13s16 4 16 13v9c0 11-7 19-16 19s-16-8-16-19z", "#d99a6c") +
     shape("M14 27c0-10 8-16 19-16 9 0 16 5 17 16-7-1-12-4-15-8-4 5-12 8-21 8z", "#6b3a1e") +
-    `<g fill="#e8f8ff" stroke-width="7"><circle cx="20.5" cy="33" r="9.8"/><circle cx="43.5" cy="33" r="9.8"/></g>` +
-    `<g fill="#e8f8ff" stroke="#ff5a4f" stroke-width="3"><circle cx="20.5" cy="33" r="9.8"/><circle cx="43.5" cy="33" r="9.8"/></g>` +
+    `<g fill="none" stroke="#a8263f" stroke-width="4" transform="translate(1.2 1.8)"><circle cx="20.5" cy="33" r="9.8"/><circle cx="43.5" cy="33" r="9.8"/></g>` +
+    `<g fill="#e8f8ff" stroke="#ff5a4f" stroke-width="4"><circle cx="20.5" cy="33" r="9.8"/><circle cx="43.5" cy="33" r="9.8"/></g>` +
     dot(22, 34, 3.6, 4.4) + dot(42, 34, 3.6, 4.4) + dot(23.2, 32.2, 1.2, 1.4, "#fff") + dot(43.2, 32.2, 1.2, 1.4, "#fff") +
     dot(32, 44, 1.9, 1.3, "#8a5230") + line("M27 49q5 4 10 0", 2.4),
 
@@ -147,7 +164,17 @@ const figures = {
     `<rect x="21" y="43.5" width="22" height="7.5" rx="2.5" fill="${CREAM}" stroke-width="2.2"/>` + line("M26.5 43.5v7.5M32 43.5v7.5M37.5 43.5v7.5", 2),
 };
 
-const colors = { pink: "#ff6f91", orange: "#ff8a3d", amber: "#ffb627", lime: "#c8f04b", green: "#3ddc97", sky: "#6fd6ff", violet: "#a77bff", cream: "#fff1e0" };
+/** Ljus sida, själva färgen och skuggsida. Skuggan är en mättad granne till färgen, inte bara mörkare, så att den blir livfull. */
+const colors = {
+  pink: ["#ffc2d0", "#ff6f91", "#c4186e"],
+  orange: ["#ffd0a3", "#ff8a3d", "#d43a12"],
+  amber: ["#fff0a8", "#ffb627", "#e8670c"],
+  lime: ["#f6ffc2", "#c8f04b", "#56ad1c"],
+  green: ["#bdfbdf", "#3ddc97", "#078a80"],
+  sky: ["#dcf8ff", "#6fd6ff", "#2170e0"],
+  violet: ["#e2d2ff", "#a77bff", "#5a28d0"],
+  cream: ["#ffffff", "#fff1e0", "#e0a07c"],
+};
 
 /** Erbjuds bara den som är inloggad */
 export const ACCOUNT_AVATARS = ["viking", "alien", "heart", "speed110", "bigfoot", "panda", "ninja", "glasses"];
@@ -164,22 +191,87 @@ const star = Array.from({ length: SPIKES * 2 }, (_, i) => {
   return `${(32 + radius * Math.sin(angle)).toFixed(1)},${(32 - radius * Math.cos(angle)).toFixed(1)}`;
 }).join(" ");
 
-/** En figur på sin färg. Storleken sätts i CSS med --size. `member` = spelaren är inloggad, och får taggar och glöd. */
-export function avatar({ avatar: figure, color, member = false }) {
+// ---------- Tjocklek, ljus och skugga ----------
+// Samma stil som soffan och disketten: inga mörka konturer, utan en mörkare sida under varje del och en ljus kant
+// upptill. Ljuset kommer uppifrån vänster.
+
+/** Blandar två färger. `part` är hur mycket det blir av den andra. */
+const mix = (a, b, part) => "#" + [1, 3, 5].map((i) => {
+  const [x, y] = [a, b].map((hex) => parseInt(hex.length === 4 ? hex[(i + 1) / 2].repeat(2) : hex.slice(i, i + 2), 16));
+  return Math.round(x + (y - x) * part).toString(16).padStart(2, "0");
+}).join("");
+
+/** Byter ut varje form i en teckning. `big` får de stora ytorna, och `rest` ögon, munnar och andra smådelar. */
+const eachShape = (markup, big, rest) => markup.replace(/<(path|rect|circle|ellipse) ([^>]*)\/>/g, (all, tag, attributes) => {
+  const fill = attributes.match(/fill="(#[0-9a-f]+)"/)?.[1];
+  const flat = attributes.includes('stroke="none"');   // målat på en annan yta, som en ljus mage
+  const small = flat && tag === "ellipse" && Number(attributes.match(/rx="([\d.]+)"/)[1]) < 7;
+  if (!fill || fill === INK || small) return rest(all);
+  const outline = attributes.replace(/ ?(fill|stroke|stroke-width)="[^"]*"/g, "").trim();
+  return big((look) => `<${tag} ${outline} ${look}/>`, fill, flat);
+});
+
+const raised = (markup) => {
+  // Längst bak: en mjuk kant i kulans skuggfärg runt hela figuren, så att den syns även på en kula i samma färg
+  const behind = eachShape(markup, (draw, fill, flat) => (flat ? "" : draw('fill="@deep" stroke="@deep" stroke-width="3.4" transform="translate(.8 1.1)"')), () => "");
+  const front = eachShape(markup, (draw, fill, flat) => {
+    const face = draw(`fill="${fill}" stroke="none"`) + draw('fill="url(#shade)" stroke="none"');
+    if (flat) return face;
+    const side = mix(fill, INK, .42);
+    return draw(`fill="${side}" stroke="none" transform="translate(1.8 2.6)"`) + draw(`fill="${side}" stroke="none" transform="translate(.9 1.3)"`)
+      + face + draw('fill="none" stroke="url(#rim)" stroke-width="1.5"');
+  }, (all) => all);
+  return behind + front;
+};
+const solid = Object.fromEntries(Object.entries(figures).map(([name, markup]) => [name, raised(markup)]));
+/** Baksidan när figuren snurrar är annars samma bild spegelvänd. En skylt är grå på baksidan. */
+const backs = { speed110: raised(`<circle cx="32" cy="32" r="30" fill="#b9c4da"/>`) };
+
+const stops = (...list) => list.map(([offset, color, opacity = 1]) => `<stop offset="${offset}" stop-color="${color}" stop-opacity="${opacity}"/>`).join("");
+const VIEW = 'viewBox="-7 -7 78 78"';
+let ids = 0;                   // toningarna behöver ett eget id i varje figur
+
+/** Färgen som en blank kula. `figure` ger också toningarna som figuren använder, och skuggan den kastar på kulan. */
+function ball(color, id, { radius = 39, figure = false } = {}) {
+  const [light, base, deep] = colors[color] ?? colors.sky;
+  return `<defs>
+    <radialGradient id="ball-${id}" cx=".36" cy=".28" r=".82">${stops([0, light], [.4, base], [.62, base], [1, deep])}</radialGradient>
+    <radialGradient id="gloss-${id}">${stops([0, "#fff", .9], [1, "#fff", 0])}</radialGradient>
+    ${figure ? `<radialGradient id="shade-${id}" cx=".34" cy=".22" r=".9">${stops([0, "#fff", .42], [.4, "#fff", 0], [.55, INK, 0], [1, INK, .34])}</radialGradient>
+    <linearGradient id="rim-${id}" x2="1" y2="1">${stops([0, "#fff", .85], [.5, "#fff", 0])}</linearGradient>
+    <radialGradient id="cast-${id}">${stops([0, INK, .5], [.7, INK, .3], [1, INK, 0])}</radialGradient>` : ""}
+  </defs><circle cx="32" cy="32" r="${radius}" fill="url(#ball-${id})"/>
+  <ellipse cx="16" cy="9" rx="15" ry="8" transform="rotate(-38 16 9)" fill="url(#gloss-${id})"/>
+  ${figure ? `<ellipse cx="35" cy="38" rx="33" ry="30" fill="url(#cast-${id})"/>` : ""}`;
+}
+
+/**
+ * En figur på sin färg. Storleken sätts i CSS med --size. `member` = spelaren är inloggad, och får taggar och glöd.
+ * `spin` = figuren snurrar. Då ligger flera bilder bakom varandra, så att den får en tjocklek, se .spinning i style.css.
+ */
+export function avatar({ avatar: name, color, member = false, spin = false }) {
   const node = document.createElement("span");
-  node.className = member ? "avatar member" : "avatar";
-  const back = colors[color] ?? colors.sky;
+  node.className = ["avatar", member && "member", spin && "spinning"].filter(Boolean).join(" ");
+  const [, back, deep] = colors[color] ?? colors.sky;
   if (member) node.style.setProperty("--glow", back);
   else node.style.background = back;
+  node.style.setProperty("--rim", mix(deep, INK, .2));   // ringen på profilknappen, se style.css
   node.setAttribute("aria-hidden", "true");
-  node.innerHTML = `<svg viewBox="-7 -7 78 78">${member ? `<polygon points="${star}" fill="${back}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>` : ""}<g stroke="${INK}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">${figures[figure] ?? figures.ghost}</g></svg>`;
+  const id = ++ids;
+  const drawn = solid[name] ? name : "ghost";
+  const figure = (markup) => `<g stroke="${INK}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${markup.replace(/url\(#(shade|rim)\)/g, `url(#$1-${id})`).replaceAll("@deep", deep)}</g>`;
+  const front = figure(solid[drawn]);
+  const layer = (z) => `<svg ${VIEW} class="${Math.abs(z) < 3 ? "edge" : ""}" style="--z: ${z}px">${z === -3 && backs[drawn] ? figure(backs[drawn]) : front}</svg>`;
+  node.innerHTML = `<svg ${VIEW}>${member ? `<polygon points="${star}" fill="${back}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>` : ""}${ball(color, id, { radius: member ? 37.5 : 39, figure: true })}${spin ? "" : front}</svg>`
+    + (spin ? `<span class="turntable">${[-3, -2, -1, 0, 1, 2, 3].map(layer).join("")}</span>` : "");
   return node;
 }
 
 export function swatch(color) {
   const node = document.createElement("span");
   node.className = "swatch";
-  node.style.background = colors[color];
+  node.style.background = colors[color][1];
+  node.innerHTML = `<svg ${VIEW} aria-hidden="true">${ball(color, ++ids)}</svg>`;
   return node;
 }
 

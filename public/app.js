@@ -12,6 +12,10 @@ import { go, goHome, onRoute, replace, route, syncAddress } from "/route.js";
 import { codeFrom, langFrom, LANGS, splitPath, withLang } from "/site.js";
 import { $, answerTiles, api, colorKeys, drawBoard, drawKeyboard, drawRow, dropdown, el, flag, party, revealRow, setActiveRow, shakeRow, store, toast, today, typeLetter } from "/ui.js";
 
+// Discokulan bakom brädet är bara dekoration, så den hämtas först när resten av sidan är laddad och ritad
+const loadBall = () => (window.requestIdleCallback ?? ((run) => setTimeout(run, 50)))(() => import("/board-ball.js").catch(() => {}), { timeout: 200 });   // Safari saknar requestIdleCallback
+if (document.readyState === "complete") loadBall(); else addEventListener("load", loadBall, { once: true });
+
 // Spelspråket. Texterna följer med när man byter, se chooseLang. Det man själv har valt går före
 // språket i adressen, som går före webbläsarens.
 let lang = store.get("lang");
@@ -154,7 +158,7 @@ function drawStart() {
   $("status-random").textContent = (random?.over ? null : status(random)) ?? t("start.unlimited");
   drawButton();
   $("lang").querySelector("img").src = `/flags/${lang}.svg`;
-  $("lang").dataset.flag = lang; // ger kanten flaggans färg, se style.css
+  $("lang").dataset.flag = lang; // ringens färg, och var korset sitter, se style.css
   setLabel($("lang"), t("start.changeLang", { name: langName(lang) }));
   document.querySelectorAll("#drawer button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.lang === lang));
 }
@@ -458,6 +462,29 @@ $("drawer").addEventListener("click", (e) => {
   if (choice) chooseLang(choice.dataset.lang);
   if (choice) $("drawer").close();
 });
+/**
+ * Safari och Firefox kan inte hålla kvar en dialog överst medan den stängs (overlay i style.css), så där försvinner lådan direkt.
+ * Där glider den i stället ner härifrån, lika fort. Den mörka ytan är en skugga runt lådan, för ::backdrop är redan borta.
+ */
+function slideOut(drawer) {
+  drawer.close = () => {
+    if (!drawer.open) return;
+    const { display, transitionDuration } = getComputedStyle(drawer);
+    const dim = getComputedStyle(drawer, "::backdrop").backgroundColor;
+    HTMLDialogElement.prototype.close.call(drawer);
+    if (parseFloat(transitionDuration) === 0) return;   // prispallen, liggande mobil och minskad rörelse
+    drawer.style.display = display;
+    const shadow = (color) => `0 0 0 200vmax ${color}`;
+    drawer.animate([
+      { translate: "0 0", boxShadow: shadow(dim) },
+      { translate: "0 100%", boxShadow: shadow("transparent") },
+    ], { duration: 180, easing: "ease-in", fill: "forwards" }).onfinish = ({ target }) => {
+      drawer.style.display = "";
+      target.cancel();
+    };
+  };
+}
+if (!CSS.supports("overlay", "auto")) document.querySelectorAll(".drawer").forEach(slideOut);
 document.querySelectorAll(".drawer").forEach((drawer) => {
   // Ett tryck på den mörka ytan utanför träffar själva dialogen
   drawer.addEventListener("click", (e) => {

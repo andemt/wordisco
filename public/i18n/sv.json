@@ -5,7 +5,7 @@
     "start": {
       "language": "Språk",
       "changeLang": "Språk: {name}. Byt språk",
-      "about": "Om",
+      "about": "Om Wordisco",
       "disco": "Disco",
       "solo": "Solo",
       "alone": "Spela själv, i din egen takt",
@@ -198,7 +198,7 @@
       "host": "Värden",
       "hostPlays": "Spelar",
       "hostWatches": "Tittar",
-      "waitHost": "Väntar på värden",
+      "waitHost": "Väntar på värden…",
       "sumWatch": "Värden tittar",
       "progress": "{n} av {total} har klarat ordet",
       "more": "+{n} till",
@@ -236,7 +236,7 @@
       "helpWhere": "Bokstäver från start, högst {max} tillsammans. Välj i lobbyn vilka som får dem.",
       "helped": "får hjälp",
       "edit": "Ändra inställningar",
-      "alone": "Väntar på att kompisar ska gå med…",
+      "alone": "Väntar på att spelare ska gå med…",
       "close": "Stäng",
       "sumRounds": "Rundor: {n}",
       "sumMinutes": "{n} min per runda",
@@ -252,7 +252,7 @@
       "full": "Rummet är fullt",
       "reconnecting": "Återansluter…",
       "title": "Rum {code}",
-      "share": "Bjud in kompisar",
+      "share": "Bjud in spelare",
       "copyLink": "Kopiera länken",
       "linkCopied": "Kopierad!",
       "qr": "QR-kod till rummet",
@@ -284,7 +284,7 @@
       "sumFastest": "Snabbast vinner",
       "changed": "{name} ändrade inställningarna",
       "start": "Starta",
-      "waitStart": "{name} startar när alla är här",
+      "waitStart": "{name} startar när alla är här…",
       "round": "Runda {n} av {max}",
       "solvedWait": "Klarat! Väntar på de andra.",
       "lostWait": "Inga gissningar kvar. Väntar på de andra.",
@@ -300,11 +300,10 @@
       "last": "Sista rundan",
       "lastShort": "Sista",
       "again": "Till lobbyn",
-      "waitNext": "Väntar på {name}",
+      "waitNext": "Väntar på {name}…",
       "points": "{n} poäng",
       "solvedIn": "klarade på {n}",
-      "notSolved": "klarade inte ordet",
-      "satOut": "var inte med"
+      "notSolved": "klarade inte ordet"
     }
   }
 }

@@ -5,7 +5,7 @@
     "start": {
       "language": "Idioma",
       "changeLang": "Idioma: {name}. Cambiar idioma",
-      "about": "Acerca de",
+      "about": "Acerca de Wordisco",
       "disco": "Disco",
       "solo": "Solo",
       "alone": "Juega a tu aire, a tu ritmo",
@@ -198,7 +198,7 @@
       "host": "Anfitrión",
       "hostPlays": "Juega",
       "hostWatches": "Mira",
-      "waitHost": "Esperando al anfitrión",
+      "waitHost": "Esperando al anfitrión…",
       "sumWatch": "El anfitrión mira",
       "progress": "{n} de {total} han resuelto la palabra",
       "more": "+{n} más",
@@ -236,7 +236,7 @@
       "helpWhere": "Letras iniciales, {max} como máximo en total. Elige en la sala de espera quién las recibe.",
       "helped": "recibe ayuda",
       "edit": "Cambiar ajustes",
-      "alone": "Esperando a que entren tus amigos…",
+      "alone": "Esperando a que entren jugadores…",
       "close": "Cerrar",
       "sumRounds": "Rondas: {n}",
       "sumMinutes": "{n} min por ronda",
@@ -252,7 +252,7 @@
       "full": "La sala está llena",
       "reconnecting": "Reconectando…",
       "title": "Sala {code}",
-      "share": "Invitar a amigos",
+      "share": "Invitar a jugadores",
       "copyLink": "Copiar el enlace",
       "linkCopied": "¡Copiado!",
       "qr": "Código QR de la sala",
@@ -284,7 +284,7 @@
       "sumFastest": "Gana el más rápido",
       "changed": "{name} ha cambiado los ajustes",
       "start": "Empezar",
-      "waitStart": "{name} empezará cuando estén todos",
+      "waitStart": "{name} empezará cuando estén todos…",
       "round": "Ronda {n} de {max}",
       "solvedWait": "¡Resuelta! Esperando a los demás.",
       "lostWait": "Sin intentos. Esperando a los demás.",
@@ -300,11 +300,10 @@
       "last": "Última ronda",
       "lastShort": "Última",
       "again": "Sala de espera",
-      "waitNext": "Esperando a {name}",
+      "waitNext": "Esperando a {name}…",
       "points": "{n} puntos",
       "solvedIn": "la resolvió en {n}",
-      "notSolved": "no la resolvió",
-      "satOut": "no jugó"
+      "notSolved": "no la resolvió"
     }
   }
 }

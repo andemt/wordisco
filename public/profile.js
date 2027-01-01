@@ -136,8 +136,9 @@ export function lookPicker(form) {
   };
   function draw() {
     for (const button of figures.children) {
-      button.replaceChildren(avatar({ ...picker.look, avatar: button.dataset.avatar }));
-      button.setAttribute("aria-pressed", button.dataset.avatar === picker.look.avatar);
+      const active = button.dataset.avatar === picker.look.avatar;
+      button.replaceChildren(avatar({ ...picker.look, avatar: button.dataset.avatar, spin: active }));
+      button.setAttribute("aria-pressed", active);
     }
     for (const button of colors.children) button.setAttribute("aria-pressed", button.dataset.color === picker.look.color);
   }

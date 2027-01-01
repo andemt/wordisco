@@ -1,5 +1,6 @@
-// Frågetecknet i Slumpa på dator: en skylt i böjd plåt med upphöjd kant och glödlampor i, som skyltarna vid amerikanska landsvägar.
-// Plåten räknas ut en gång, första gången skylten syns, med ljuset uppifrån vänster som i arrow.js. Sedan ritas bara lamporna om.
+// Frågetecknet i Slumpa på dator, och pilarna i Till lobbyn: en skylt i böjd plåt med upphöjd kant och glödlampor i, som skyltarna vid amerikanska landsvägar.
+// Plåten räknas ut en gång, med ljuset uppifrån vänster som i arrow.js. Det är tungt för en mobil, så det görs i en ledig stund efter att sidan har laddats.
+// Sedan ritas bara lamporna om. I menyn i Slumpa på mobil står skylten still, med alla lampor tända.
 
 import { clamp, smooth } from "/arrow.js";
 import { $, calm } from "/ui.js";
@@ -10,22 +11,24 @@ const LAP = 1400;   // så ofta en lampa tänds, i millisekunder
 const YELLOW = { rim: [255, 200, 72], tray: [186, 112, 14], side: [112, 66, 8] };
 const LAMP = [-.457, -.685, .567];
 
-const { cos, hypot, max, min, sin, sqrt, PI } = Math;
+const { abs, cos, hypot, max, min, sin, sqrt, PI } = Math;
 const steps = (count, point) => Array.from({ length: count + 1 }, (_, i) => point(i / count));
 const degrees = (angle) => angle * PI / 180;
 const around = ([x, y], radius, angle) => [x + radius * cos(degrees(angle)), y + radius * sin(degrees(angle))];
 /** En böj från a till c, som dras mot b */
 const bend = (a, b, c) => steps(10, (t) => [0, 1].map((k) => a[k] * (1 - t) ** 2 + b[k] * 2 * t * (1 - t) + c[k] * t * t));
 
+// Det här räknas flera miljoner gånger. Därför är avståndet i kvadrat, utan hypot, och roten dras bara en gång i toStroke.
 const toLine = (x, y, [ax, ay], [bx, by]) => {
   const ex = bx - ax, ey = by - ay, t = clamp(((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey));
-  return hypot(x - ax - ex * t, y - ay - ey * t);
+  const dx = x - ax - ex * t, dy = y - ay - ey * t;
+  return dx * dx + dy * dy;
 };
 // Avståndet till kanten på en form: negativt inuti
 const toStroke = (x, y, points, half) => {
   let distance = Infinity;
   for (let i = 1; i < points.length; i++) distance = min(distance, toLine(x, y, points[i - 1], points[i]));
-  return distance - half;
+  return sqrt(distance) - half;
 };
 
 // Storlek och överkant i ritningen, kantens bredd, lampornas storlek, färgen, formen och lamporna.
@@ -38,21 +41,37 @@ const question = {
   lamps: [...[190, 236, 282, 328, 374].map((angle, i) => [...around(top, 11.5, angle), i]), [28.5, 31, 5], [26, 51.5, 7]],
 };
 
-/** Plåten i en färg. mask är i stället ytan innanför listen, som lamporna sitter i. */
-function build({ width, height, top, rim: border, toEdge }, { rim, tray, side }, mask = false) {
+// Två pilar framåt i Till lobbyn, utan lampor
+const ahead = {
+  width: 56, height: 46, top: -1, rim: 2.7, bulb: 0, color: YELLOW, lamps: [],
+  toEdge: (x, y) => min(toTriangle(x, y, 4), toTriangle(x, y, 31)) - 2.5,
+};
+/** Avståndet till en pil som börjar vid left */
+function toTriangle(x, y, left) {
+  const points = [[left, 4.5], [left + 20, 21], [left, 37.5], [left, 4.5]], inside = x > left && x < left + 20 * (1 - abs(y - 21) / 16.5);
+  return toStroke(x, y, points, 0) * (inside ? -1 : 1);
+}
+
+/** metal är plåten i en färg. inside är ytan innanför listen, som lamporna sitter i. */
+function build({ width, height, top, rim: border, toEdge }, { rim, tray, side }) {
   /** Kanten är en rundad list. Innanför den ligger plåten lägre. */
   const level = (x, y) => {
     const s = -toEdge(x, y);
     return s > 0 && s < border ? border * .76 * sqrt(max(0, 1 - (2 * s / border - 1) ** 2)) : 0;
   };
   const w = width * SCALE, h = height * SCALE;
-  const canvas = Object.assign(document.createElement("canvas"), { width: w, height: h }), ctx = canvas.getContext("2d"), image = ctx.createImageData(w, h);
+  const layer = () => {
+    const canvas = Object.assign(document.createElement("canvas"), { width: w, height: h }), ctx = canvas.getContext("2d");
+    return { canvas, ctx, image: ctx.createImageData(w, h) };
+  };
+  const metal = layer(), inside = layer();
   for (let i = 0; i < w * h; i++) {
     const x = (i % w + .5) / SCALE, y = (Math.floor(i / w) + .5) / SCALE + top;
     const edge = toEdge(x, y), face = clamp(.5 - edge * SCALE);
+    if (edge > DEPTH + 1) continue;   // för långt bort för att ens tjockleken ska nå hit
     // Tjockleken: samma form, längre ner
     let below = Infinity;
-    for (let d = 1; d <= DEPTH; d++) below = min(below, toEdge(x, y - d));
+    if (face < 1) for (let d = 1; d <= DEPTH; d++) below = min(below, toEdge(x, y - d));
     const alpha = max(face, clamp(.5 - below * SCALE));
     if (!alpha) continue;
     const nx = (level(x - .3, y) - level(x + .3, y)) / .6, ny = (level(x, y - .3) - level(x, y + .3)) / .6, length = hypot(nx, ny, 1);
@@ -62,21 +81,29 @@ function build({ width, height, top, rim: border, toEdge }, { rim, tray, side },
     const shine = onRim * smooth(.8, .99, light), shade = smooth(border - .5, border + 2.5, -toEdge(x - border * .47, y - border * .7));
     const fall = 1.08 - (y - top) / height * .3;   // ljusare upptill
     for (let k = 0; k < 3; k++) {
-      const metal = rim[k] * (.44 + .75 * light) * fall, plate = tray[k] * (.55 + .55 * shade) * fall;
-      const color = plate + (metal - plate) * onRim, glossy = color + (255 - color) * shine * .75;
-      image.data[i * 4 + k] = side[k] + (min(255, glossy) - side[k]) * face;
+      const list = rim[k] * (.44 + .75 * light) * fall, plate = tray[k] * (.55 + .55 * shade) * fall;
+      const color = plate + (list - plate) * onRim, glossy = color + (255 - color) * shine * .75;
+      metal.image.data[i * 4 + k] = inside.image.data[i * 4 + k] = side[k] + (min(255, glossy) - side[k]) * face;
     }
-    image.data[i * 4 + 3] = (mask ? face * (1 - onRim) : alpha) * 255;
+    metal.image.data[i * 4 + 3] = alpha * 255;
+    inside.image.data[i * 4 + 3] = face * (1 - onRim) * 255;
   }
-  ctx.putImageData(image, 0, 0);
-  return canvas;
+  for (const { ctx, image } of [metal, inside]) ctx.putImageData(image, 0, 0);
+  return { metal: metal.canvas, inside: inside.canvas };
+}
+
+const built = new Map();
+/** Skyltar med samma form delar på plåten */
+function plates(shape) {
+  if (!built.has(shape)) built.set(shape, build(shape, shape.color));
+  return built.get(shape);
 }
 
 function sign(canvas, shape) {
-  const { bulb, lamps, top, color } = shape;
+  const { bulb, lamps, top } = shape;
   const ctx = canvas.getContext("2d");
   const glass = Object.assign(document.createElement("canvas"), { width: canvas.width, height: canvas.height }).getContext("2d");
-  let metal, inside, frame = 0;
+  let metal, inside, still = false, frame = 0;
 
   const spot = (on, x, y, r, colors) => {
     const fill = on.createRadialGradient(x - r * .15, y - r * .2, 0, x, y, r);
@@ -100,7 +127,7 @@ function sign(canvas, shape) {
     ctx.globalCompositeOperation = "lighter";
     for (const [x, y, turn] of lamps) {
       const p = ((now / LAP - turn * .08) % 1 + 1) % 1;   // tänd en stund, sedan svagare
-      const glow = calm.matches ? 1 : .22 + .78 * max(1 - smooth(.3, .55, p), smooth(.85, 1, p));
+      const glow = still ? 1 : .22 + .78 * max(1 - smooth(.3, .55, p), smooth(.85, 1, p));
       ctx.globalAlpha = glow;
       spot(ctx, x, y, bulb * 2.75, [[0, "#ffc861aa"], [.4, "#ff9a3a55"], [1, "#ff7a2000"]]);   // skenet på plåten
       glass.globalAlpha = 1;
@@ -123,16 +150,21 @@ function sign(canvas, shape) {
   }
   function step(now) {
     draw(now);
-    frame = calm.matches ? 0 : requestAnimationFrame(step);
+    frame = still || !lamps.length ? 0 : requestAnimationFrame(step);
   }
   // Räknar bara när skylten syns, så att den inte drar batteri i onödan
   new IntersectionObserver((entries) => {
     cancelAnimationFrame(frame);
     if (!entries.at(-1).isIntersecting) return;
-    metal ??= build(shape, color);
-    inside ??= build(shape, color, true);
+    ({ metal, inside } = plates(shape));
+    still = calm.matches || document.body.classList.contains("menu");
     step(performance.now());
   }).observe(canvas);
 }
 
 sign($("hint-sign"), question);
+document.querySelectorAll(".ahead").forEach((canvas) => sign(canvas, ahead));
+
+// Räkna ut frågetecknet i förväg, annars låser sig mobilen när man öppnar menyn
+const prepare = () => (window.requestIdleCallback ?? ((run) => setTimeout(run, 300)))(() => plates(question));   // Safari saknar requestIdleCallback
+if (document.readyState === "complete") prepare(); else addEventListener("load", prepare, { once: true });

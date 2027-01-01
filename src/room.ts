@@ -65,6 +65,35 @@ export class Room extends DurableObject<Env> {
     this.commit();
   }
 
+  /** Testpanelens låtsasspelare som har tappat anslutningen. Panelen känner igen sina på början av token. Bara för testpanelen, se dev.ts. */
+  lostBots(prefix: string) {
+    return Object.entries(this.room?.players ?? {}).filter(([token, p]) => token.startsWith(prefix) && p.offlineAt !== null)
+      .map(([token, { name, avatar, color, lang, account }]) => ({ token, look: { name, avatar, color, lang }, member: account === rules.BOT_ACCOUNT }));
+  }
+
+  /** Rätt svar för spelaren i rundan som pågår. Bara för testpanelen, se dev.ts. */
+  solution(token: string) {
+    const player = this.room?.players[token];
+    if (this.room?.phase !== "playing" || !player) return null;
+    // En värd som tittar kan ha ett språk som ingen spelar på
+    const lang = rules.langOf(this.room, player);
+    const [found, { word, display }] = this.room.words[lang] ? [lang, this.room.words[lang]] : Object.entries(this.room.words)[0] as [Lang, { word: string; display: string }];
+    return { lang: found, answer: word, display };
+  }
+
+  /** Gissar på `wrong` tills spelaren har en gissning kvar. Ger ett ord till den, eller null. Bara för testpanelen, se dev.ts. */
+  missUntilLast(token: string, wrong: string[]): string | null {
+    const player = this.room?.players[token];
+    if (!this.room || !player) return null;
+    const unused = wrong.filter((word) => !player.guesses.includes(word));
+    const last = unused.pop() ?? null;
+    while (player.guesses.length < player.maxGuesses - 1) {
+      if (rules.act(this.room, token, { type: "guess", word: unused.pop() ?? "", round: this.room.round }, Date.now(), words)) return null;
+    }
+    this.commit();
+    return last;
+  }
+
   /** Avslutar rundan med spelaren på en viss plats. Bara för testpanelen, se dev.ts. */
   finishAs(token: string, place: number) {
     if (!this.room) return;

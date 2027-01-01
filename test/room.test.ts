@@ -56,8 +56,23 @@ test("ett nytt rum börjar med de sparade inställningarna", () => {
   for (const broken of [undefined, null, "x", 5, []]) assert.equal(createRoom("K7PX", "sv", 1, 0, broken).settings.lang, "sv");
 });
 
+test("den som inte klarar ordet får tröstpoäng för sin bästa gissning", () => {
+  for (const winBy of ["guesses", "speed"]) {
+    const room = setup({ rounds: 1, minutes: 2, winBy });
+    play(room, anna, { type: "start" }, 0);
+    // Ordet är MUSIK
+    play(room, anna, guess("MAMMA"), 4000);   // en grön
+    assert.equal(room.players[anna].points, 5);
+    play(room, anna, guess("KUSIN"), 5000);   // tre gröna och en gul
+    play(room, anna, guess("PAPPA"), 6000);   // bara grått tar inte bort poängen
+    assert.equal(viewFor(room, anna, 6000).players.find((p) => p.name === "Anna")!.points, 0, "visas först när rundan är slut");
+    advance(room, 1_000_000);
+    assert.deepEqual(Object.values(room.players).map((p) => p.score), [16, 0], "ingen gissning ger 0");
+  }
+});
+
 test("en hel match med poäng", () => {
-  const room = setup({ rounds: 1, minutes: 2 });
+  const room = setup({ rounds: 1, minutes: 2, winBy: "guesses" });
   play(room, anna, { type: "start" }, 0);
   assert.equal(play(room, anna, guess("MUSIK"), 1000), "round_over", "nedräkningen pågår");
   assert.equal(play(room, anna, guess("QQQQQ"), 4000), "unknown_word");
@@ -68,7 +83,7 @@ test("en hel match med poäng", () => {
   for (let i = 0; i < 6; i++) play(room, bo, guess("KAFFE"), 65_000);
   assert.equal(room.phase, "finished");
   // Andra gissningen: 500, halva tiden kvar: 50
-  assert.deepEqual(Object.values(room.players).map((p) => p.score), [550, 0]);
+  assert.deepEqual(Object.values(room.players).map((p) => p.score), [550, 1], "Bo får tröstpoäng för en gul");
   assert.equal(play(room, anna, { type: "lobby" }, 66_000), null);
   assert.equal(room.phase, "lobby");
 });
@@ -82,9 +97,10 @@ test("minst gissningar eller snabbast avgör", () => {
     play(room, anna, guess("MUSIK"), 122_500);
     return Object.values(room.players).map((p) => p.score);
   };
-  assert.deepEqual(scores(), [600, 598], "en gissning färre slår alltid tiden");
+  assert.deepEqual(scores("guesses"), [600, 598], "en gissning färre slår alltid tiden");
   assert.deepEqual(scores("speed"), [102, 596]);
-  assert.deepEqual(scores("annat"), [600, 598], "ogiltiga värden hoppas över");
+  assert.deepEqual(scores(), [102, 596], "snabbast är förvalt");
+  assert.deepEqual(scores("annat"), [102, 596], "ogiltiga värden hoppas över");
 });
 
 test("ingen ser andras bokstäver eller ordet under rundan", () => {
@@ -306,7 +322,7 @@ test("försprång: bara admin väljer, och bara den som får hjälp ser den", ()
   play(room, anna, { type: "settings", settings: { helpY: 0, helpG: 4 } }, 0);
   assert.deepEqual([room.settings.helpY, room.settings.helpG], [2, 2], "högst 3 av varje och 4 tillsammans");
   assert.deepEqual(viewFor(room, anna, 0).players.map((p) => p.helped), [false, true, true]);
-  assert.deepEqual(viewFor(room, bo, 0).players.map((p) => p.helped), [undefined, true, undefined]);
+  assert.deepEqual(viewFor(room, bo, 0).players.map((p) => p.helped), [false, true, true], "alla ser vilka som får hjälp");
 
   play(room, anna, { type: "start" }, 0);
   assert.equal(play(room, anna, { type: "help", player: 2, on: false }, 0), "bad_request", "ändras bara i lobbyn");

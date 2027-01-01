@@ -5,7 +5,7 @@
     "start": {
       "language": "Langue",
       "changeLang": "Langue : {name}. Changer de langue",
-      "about": "À propos",
+      "about": "À propos de Wordisco",
       "disco": "Disco",
       "solo": "Solo",
       "alone": "Joue en solo, à ton rythme",
@@ -198,7 +198,7 @@
       "host": "Hôte",
       "hostPlays": "Joue",
       "hostWatches": "Regarde",
-      "waitHost": "En attente de l’hôte",
+      "waitHost": "En attente de l’hôte…",
       "sumWatch": "L’hôte regarde",
       "progress": "{n} sur {total} ont trouvé le mot",
       "more": "+{n} autres",
@@ -236,7 +236,7 @@
       "helpWhere": "Lettres au départ, {max} au maximum en tout. Choisis dans la salle d’attente qui les reçoit.",
       "helped": "reçoit de l’aide",
       "edit": "Modifier les réglages",
-      "alone": "En attente de tes amis…",
+      "alone": "En attente de joueurs…",
       "close": "Fermer",
       "sumRounds": "Manches : {n}",
       "sumMinutes": "{n} min par manche",
@@ -252,7 +252,7 @@
       "full": "Le salon est complet",
       "reconnecting": "Reconnexion…",
       "title": "Salon {code}",
-      "share": "Inviter des amis",
+      "share": "Inviter des joueurs",
       "copyLink": "Copier le lien",
       "linkCopied": "Copié !",
       "qr": "Code QR du salon",
@@ -284,7 +284,7 @@
       "sumFastest": "Le plus rapide gagne",
       "changed": "{name} a modifié les réglages",
       "start": "Lancer",
-      "waitStart": "{name} lancera la partie quand tout le monde sera là",
+      "waitStart": "{name} lancera la partie quand tout le monde sera là…",
       "round": "Manche {n} sur {max}",
       "solvedWait": "Trouvé ! En attente des autres.",
       "lostWait": "Plus d’essais. En attente des autres.",
@@ -300,11 +300,10 @@
       "last": "Dernière manche",
       "lastShort": "Dernière",
       "again": "Salle d’attente",
-      "waitNext": "En attente de {name}",
+      "waitNext": "En attente de {name}…",
       "points": "{n} points",
       "solvedIn": "trouvé en {n}",
-      "notSolved": "n’a pas trouvé le mot",
-      "satOut": "n’a pas joué"
+      "notSolved": "n’a pas trouvé le mot"
     }
   }
 }

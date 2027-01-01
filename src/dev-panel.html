@@ -34,19 +34,19 @@ root.innerHTML = `
   /* På liggande mobil ligger den längst ner till höger när panelen är stängd */
   @media (max-height: 500px) and (orientation: landscape) { #toggle[aria-pressed="false"] { top: auto; bottom: max(10px, env(safe-area-inset-bottom)); right: calc(env(safe-area-inset-right) + 10px); } }
   svg { display: block; width: 100%; height: 100%; }
-  #panel { position: fixed; z-index: 10; inset: 0 0 0 auto; width: min(310px, 100vw); padding: 13px 14px 16px; display: flex; flex-direction: column; gap: 12px;
+  #panel { position: fixed; z-index: 10; inset: 0 0 0 auto; width: min(310px, 100vw); padding: 13px 14px 16px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto;
     background: #150729; color: #fff1e0; border-left: 2px solid #4c2a80; font-size: 15px; line-height: 1.35; }
   h2 { margin: 0; font-size: 19px; line-height: 34px; }
   p { margin: 0; color: #d6c6ec; }
   #note { color: #ffb627; }
   .line { display: flex; gap: 6px; }
   .line button { flex: 1; }
-  #room-tools, #solo-tools { display: contents; }
+  #word-tools, #round-tools, #bot-tools { display: contents; }
   #answer { color: #fff1e0; font-size: 26px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
   #place { align-items: center; }
   #shorten button { padding: 0 4px; white-space: nowrap; }
-  #bots { list-style: none; margin: 0 -14px; padding: 0 14px; overflow-y: auto; flex: 1; }
-  li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto auto auto; align-items: center; gap: 6px; padding: 5px 0; }
+  #bots { list-style: none; margin: 0; padding: 0; }
+  li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto auto; align-items: center; gap: 6px; padding: 5px 0; }
   li.away { opacity: .55; }
   li div { line-height: 1.2; }
   li b, li small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -60,23 +60,25 @@ root.innerHTML = `
 <aside id="panel" hidden>
   <h2>Testpanel</h2>
   <p id="note" hidden></p>
-  <div id="solo-tools" hidden>
+  <div id="word-tools" hidden>
     <p>Rätt svar</p>
     <p id="answer"></p>
-    <div class="line"><button type="button" id="solve">Klara ordet</button><button type="button" id="fail">Missa ordet</button></div>
+    <div class="line" id="guesses"><button type="button" id="solve">Klara ordet</button><button type="button" id="fail">Missa ordet</button></div>
     <button type="button" id="forget">Nollställ dagens ord</button>
   </div>
-  <div id="room-tools">
-  <div class="line"><button type="button" id="add">+ 1 spelare</button><button type="button" id="add5">+ 5</button></div>
-  <p>Spelar själva</p>
-  <div class="line" id="speeds">
-    <button type="button" data-speed="off">Av</button><button type="button" data-speed="normal">Normalt</button><button type="button" data-speed="fast">Snabbt</button>
+  <div id="round-tools" hidden>
+    <div class="line" id="shorten"><button type="button" data-seconds="15">15 sekunder kvar</button><button type="button" data-seconds="5">5 sekunder kvar</button></div>
+    <div class="line" id="place"><span>Jag kom</span><button type="button" data-place="1">1</button><button type="button" data-place="2">2</button><button type="button" data-place="3">3</button><button type="button" data-place="4">4</button></div>
   </div>
-  <div class="line" id="shorten"><button type="button" data-seconds="15">15 sekunder kvar</button><button type="button" data-seconds="5">5 sekunder kvar</button></div>
-  <div class="line" id="place" hidden><span>Jag kom</span><button type="button" data-place="1">1</button><button type="button" data-place="2">2</button><button type="button" data-place="3">3</button><button type="button" data-place="4">4</button></div>
-  <div class="line"><button type="button" id="guess-all">Alla gissar nu</button><button type="button" id="clear">Ta bort alla</button></div>
-  <p id="total"></p>
-  <ul id="bots"></ul>
+  <div id="bot-tools" hidden>
+    <div class="line"><button type="button" id="add">+ 1 spelare</button><button type="button" id="add5">+ 5</button></div>
+    <p>Spelar själva</p>
+    <div class="line" id="speeds">
+      <button type="button" data-speed="off">Av</button><button type="button" data-speed="normal">Normalt</button><button type="button" data-speed="fast">Snabbt</button>
+    </div>
+    <button type="button" id="clear">Ta bort alla</button>
+    <p id="total"></p>
+    <ul id="bots"></ul>
   </div>
 </aside>`;
 const $ = (id) => root.getElementById(id);
@@ -90,18 +92,25 @@ if (!(speed in SPEEDS)) speed = "normal";
 
 const save = () => write(sessionStorage, "wordisco-dev:bots", { room, bots: bots.map(({ token, look, member, smart, pace, away }) => ({ token, look, member, smart, pace, away })) });
 
+/** Så känner vi igen låtsasspelarna i rummet, se syncBots */
+const PREFIX = "dev-";
+
+/** Olika bra och olika snabba, så att poängen sprids ut som med riktiga spelare */
+const newSkill = () => ({
+  smart: 0.3 + Math.random() * 0.7,   // hur ofta gissningen är genomtänkt. De allra sämsta skulle få 0 poäng och hamna lika.
+  pace: 0.4 + Math.random() ** 2 * 4,
+});
+
 function newBot() {
   const used = new Set(bots.map((bot) => bot.look.name));
   const free = NAMES.filter((name) => !used.has(name));
   const member = Math.random() < 0.4;   // låtsas vara inloggad, och får då välja bland alla figurer
   return {
     // Inte randomUUID, som saknas på wifi-adressen eftersom den inte har https
-    token: Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => n.toString(16).padStart(8, "0")).join(""),
+    token: PREFIX + Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => n.toString(16).padStart(8, "0")).join(""),
     look: { name: free.length ? any(free) : `Spelare ${bots.length + 1}`, avatar: any(avatarsFor(member)), color: any(COLORS), lang: any(LANGS) },
     member,
-    // Olika bra och olika snabba, så att poängen sprids ut som med riktiga spelare
-    smart: 0.3 + Math.random() * 0.7,   // hur ofta gissningen är genomtänkt. De allra sämsta skulle få 0 poäng och hamna lika.
-    pace: 0.4 + Math.random() ** 2 * 4,
+    ...newSkill(),
     away: false,
   };
 }
@@ -110,14 +119,12 @@ function addBot(bot) {
   bots.push(bot);
   bot.row = document.createElement("li");
   bot.row.innerHTML = `<div><b></b><small></small></div>
-    <button type="button" data-do="guess">Gissa</button>
     <button type="button" data-do="away" title="Tappa anslutningen, eller kom tillbaka">⏻</button>
     <button type="button" data-do="leave" title="Lämna rummet">✕</button>`;
   bot.row.prepend(avatar({ ...bot.look, member: bot.member }));
   bot.row.querySelector("b").textContent = bot.look.name;
   bot.row.addEventListener("click", (e) => {
     const action = e.target.closest("button")?.dataset.do;
-    if (action === "guess") guess(bot);
     if (action === "away") toggleAway(bot);
     if (action === "leave") leave(bot);
   });
@@ -126,9 +133,11 @@ function addBot(bot) {
   draw();
 }
 
+// ?bot gör att servern bortser från ditt konto. Med ?bot=member räknas spelaren som inloggad.
+const openSocket = (bot) => new WebSocket(`${location.origin.replace("http", "ws")}/api/rooms/${room}/live?bot${bot.member ? "=member" : ""}`);
+
 function connect(bot) {
-  // ?bot gör att servern bortser från ditt konto. Med ?bot=member räknas spelaren som inloggad.
-  const ws = new WebSocket(`${location.origin.replace("http", "ws")}/api/rooms/${room}/live?bot${bot.member ? "=member" : ""}`);
+  const ws = openSocket(bot);
   bot.socket = ws;
   ws.onopen = () => ws.send(JSON.stringify({ type: "join", token: bot.token, ...bot.look }));
   ws.onmessage = (e) => {
@@ -171,9 +180,48 @@ function forget(bot) {
   draw();
 }
 
+const left = new Set();        // tokens som är på väg ut, så att syncBots inte tar tillbaka dem
+
 function leave(bot) {
-  if (bot.socket?.readyState === WebSocket.OPEN) bot.socket.send(JSON.stringify({ type: "leave" }));
+  left.add(bot.token);
+  const leaving = JSON.stringify({ type: "leave" });
+  if (bot.socket?.readyState === WebSocket.OPEN) bot.socket.send(leaving);
+  else if (bot.state || bot.away) {
+    // Har den tappat anslutningen vet rummet inte att den tas bort. Då går den in igen och lämnar direkt.
+    const ws = openSocket(bot);
+    ws.onopen = () => {
+      ws.send(JSON.stringify({ type: "join", token: bot.token, ...bot.look }));
+      ws.send(leaving);
+    };
+    ws.onmessage = (e) => { if (JSON.parse(e.data).type === "error") ws.close(); };
+    ws.onclose = (e) => { if (e.code !== LEFT) left.delete(bot.token); };   // servern kan vara nere
+  }
   forget(bot);
+}
+
+let synced = null;             // rummet och antalet frånkopplade spelare när vi senast frågade
+let syncing = false;
+
+/**
+ * Tar tillbaka låtsasspelare som är frånkopplade i rummet men inte finns i panelen. Det händer till exempel om servern
+ * startar om medan sidan laddas om. Frågar bara när man kommer in i rummet och när fler eller färre är frånkopplade.
+ */
+async function syncBots() {
+  const state = `${room}:${document.querySelectorAll("#players li.away").length}`;
+  if (syncing || synced === state) return;
+  syncing = true;
+  const asked = room;
+  try {
+    const { bots: lost } = await api("/api/dev/lost-bots", { room: asked, prefix: PREFIX });
+    if (asked === room) {
+      for (const bot of lost) {
+        if (!left.has(bot.token) && !bots.some((it) => it.token === bot.token)) addBot({ ...bot, ...newSkill(), away: false });
+      }
+      save();
+      synced = state;
+    }
+  } catch { await wait(2000); }   // servern startar om
+  syncing = false;
 }
 
 function toggleAway(bot) {
@@ -265,13 +313,11 @@ function draw() {
   requestAnimationFrame(() => {
     drawing = false;
     $("clear").disabled = !bots.length;
-    $("guess-all").disabled = !bots.some(canGuess);
     $("total").textContent = bots.length ? `${bots.length} låtsasspelare` : "";
     for (const button of $("speeds").children) button.setAttribute("aria-pressed", button.dataset.speed === speed);
     for (const bot of bots) {
       bot.row.className = bot.away ? "away" : "";
       bot.row.querySelector("small").textContent = status(bot);
-      bot.row.querySelector('[data-do="guess"]').disabled = !canGuess(bot);
     }
   });
 }
@@ -296,7 +342,6 @@ document.addEventListener("pointerdown", (e) => {
 $("add").addEventListener("click", () => add(1));
 $("add5").addEventListener("click", () => add(5));
 $("clear").addEventListener("click", () => [...bots].forEach(leave));
-$("guess-all").addEventListener("click", () => bots.forEach(guess));
 $("shorten").addEventListener("click", (e) => {
   const seconds = Number(e.target.closest("button")?.dataset.seconds);
   if (!seconds) return;
@@ -324,35 +369,51 @@ $("speeds").addEventListener("click", (e) => {
 // Panelen tar aldrig fokus, så att Enter fortfarande gissar i spelet
 root.addEventListener("mousedown", (e) => e.preventDefault());
 
-// ---------- Dagens ord och Slumpa ----------
+// ---------- Rätt svar ----------
 
-let solo = null;               // { mode, lang, key, word, answer, wrong, maxGuesses } när man är i Dagens ord eller Slumpa
+let puzzle = null;               // { id, mode, lang, key, word, answer, wrong, maxGuesses } i Dagens ord och Slumpa, { id, mode: "room", answer, chosen } i en runda. chosen = Klara eller Missa är valt.
 
 /** Det sparade spelet. Dagens ord sparas först när man har gissat, se load() i app.js. */
-const soloGame = () => store.get(solo.key) ?? { guesses: [], marks: [], over: false, won: false, ...(!myUsername() && { guest: true }) };
+const soloGame = () => store.get(puzzle.key) ?? { guesses: [], marks: [], over: false, won: false, ...(!myUsername() && { guest: true }) };
+
+async function fetchAnswer(mine, path, body) {
+  puzzle = mine;
+  $("answer").textContent = "…";
+  let text;
+  try {
+    const data = await api(path, body);
+    Object.assign(mine, data);
+    text = data.display;
+  } catch (error) { text = error.code ?? "Fel"; }
+  if (mine === puzzle) $("answer").textContent = text;
+}
+
+/** Ordet i rundan som pågår i rummet. Mellan rundorna syns resultatlistan i stället för spelet, så varje runda hämtas på nytt. */
+function followRound() {
+  const playing = room && document.body.classList.contains("admin") && document.querySelector("#game main").offsetHeight > 0;
+  if (!playing) return false;
+  const id = `room:${room}`;
+  if (puzzle?.id !== id) void fetchAnswer({ id, mode: "room" }, "/api/dev/room-solution", { room, token: store.get("player") });
+  // Det finns ingen aktiv rad när man är klar eller tittar, och under 3-2-1 går det inte att gissa
+  const over = puzzle.chosen || !document.querySelector("#board .row.active") || !document.getElementById("count").hidden;
+  $("solve").disabled = $("fail").disabled = over || !puzzle.answer;
+  for (const button of $("place").querySelectorAll("button")) button.disabled = over;
+  $("forget").hidden = true;
+  return true;
+}
 
 /** Hämtar rätt svar när ett nytt ord börjar. Ger false om man inte är i Dagens ord eller Slumpa. */
 function followSolo() {
   const { lang, path } = splitPath(location.pathname);
   const mode = { "/daily": "daily", "/random": "random" }[path];
-  if (!mode || !lang || document.getElementById("game").hidden) {
-    solo = null;
-    return false;
-  }
+  if (!mode || !lang || document.getElementById("game").hidden) return false;
   const key = mode === "daily" ? dailyKey(myUsername(), lang, today()) : `random:${lang}`;
   const saved = store.get(key);
   if (mode === "random" && !saved) return false;   // ordet är inte slumpat än
   const word = mode === "daily" ? { mode, date: today() } : { mode, seed: saved.seed, round: saved.round };
   const id = JSON.stringify([key, word]);
-  if (solo?.id !== id) {
-    const mine = solo = { id, mode, lang, key, word };
-    $("answer").textContent = "…";
-    api("/api/dev/solution", { lang, ...word }).then((data) => {
-      Object.assign(mine, data);
-      if (mine === solo) $("answer").textContent = data.display;
-    }, (error) => mine === solo && ($("answer").textContent = error.code ?? "Fel"));
-  }
-  $("solve").disabled = $("fail").disabled = !solo.answer || !!saved?.over;
+  if (puzzle?.id !== id) fetchAnswer({ id, mode, lang, key, word }, "/api/dev/solution", { lang, ...word });
+  $("solve").disabled = $("fail").disabled = !puzzle.answer || !!saved?.over;
   $("forget").hidden = mode !== "daily";
   $("forget").disabled = !saved?.guesses.length;
   return true;
@@ -366,7 +427,7 @@ const typed = () => document.querySelector("#board .row.active")?.textContent ??
  * Spelet tar inte emot tangenter medan det hämtar ordet eller vänder en rad. Då försöker vi igen.
  */
 async function guessWord(word) {
-  for (let tries = 0; tries < 100 && solo; tries++) {
+  for (let tries = 0; tries < 100 && puzzle; tries++) {
     for (const _ of word) pressKey("Backspace");
     if (!typed()) pressKey(word[0]);
     if (typed()) {
@@ -379,15 +440,16 @@ async function guessWord(word) {
 
 /** Fyller alla rader utom den sista med fel ord, och gissar sedan fel på den sista */
 async function fail() {
-  const { id, lang, key, word, maxGuesses } = solo;
+  if (puzzle.mode === "room") return failRound();
+  const { id, lang, key, word, maxGuesses } = puzzle;
   const game = soloGame();
-  const wrong = solo.wrong.filter((it) => !game.guesses.includes(it));
+  const wrong = puzzle.wrong.filter((it) => !game.guesses.includes(it));
   const last = wrong.pop();
   const guesses = [...game.guesses, ...wrong].slice(0, maxGuesses - 1);
   try {
     if (guesses.length > game.guesses.length) {
       const judged = await api("/api/solo/guess", { lang, guesses, ...word });
-      if (solo?.id !== id) return;                    // man har gått därifrån
+      if (puzzle?.id !== id) return;                    // man har gått därifrån
       store.set(key, { ...game, ...judged, guesses });
       dispatchEvent(new PopStateEvent("popstate"));   // ritar om vyn med de nya raderna, se route.js
     }
@@ -395,9 +457,20 @@ async function fail() {
   } catch (error) { note(`Det gick inte (${error.code ?? error.message}).`); }
 }
 
+/** Samma sak i ett rum, där servern har gissningarna */
+async function failRound() {
+  try {
+    const { last } = await api("/api/dev/miss", { room, token: store.get("player") });
+    if (last) await guessWord(last);
+  } catch (error) {
+    if (puzzle) puzzle.chosen = false;
+    note(`Det gick inte (${error.code ?? error.message}).`);
+  }
+}
+
 /** Som om man aldrig hade spelat dagens ord, varken här eller på kontot */
 async function forgetDaily() {
-  const { lang, key, word } = solo;
+  const { lang, key, word } = puzzle;
   const game = soloGame();
   try {
     if (myUsername()) await api("/api/dev/forget-daily", { lang, date: word.date, won: game.won });
@@ -412,29 +485,44 @@ async function forgetDaily() {
     location.reload();
   } catch (error) { note(`Det gick inte (${error.code ?? error.message}).`); }
 }
-$("solve").addEventListener("click", () => guessWord(solo.answer));
-$("fail").addEventListener("click", fail);
+$("solve").addEventListener("click", () => {
+  puzzle.chosen = true;
+  void guessWord(puzzle.answer);
+});
+$("fail").addEventListener("click", () => {
+  puzzle.chosen = true;
+  void fail();
+});
 $("forget").addEventListener("click", forgetDaily);
 
 /** Följer med in i och ut ur rum. Laddar man om sidan kommer samma spelare tillbaka. */
 function follow() {
   const inRoom = document.body.classList.contains("in-room") && !document.body.classList.contains("demo");   // demon har egna låtsasspelare
   const inSolo = followSolo();
-  $("solo-tools").hidden = !inSolo;
-  $("room-tools").hidden = inSolo;
-  // Panelen syns bara i lobbyn och i spelet. Inte i inställningarna eller försprånget, och inte när man skriver sitt namn, för den som går med först blir admin, och det ska vara du.
-  root.host.hidden = !inSolo && (!inRoom || !document.getElementById("name-form").hidden
-    || ["setup-step", "head-start-step"].some((id) => document.getElementById(id).offsetHeight > 0));
+  const inRound = !inSolo && followRound();
+  if (!inSolo && !inRound) puzzle = null;
+  // I ett rum syns panelen bara för admin. Klassen sätts i room.js. I lobbyn handlar den om låtsasspelarna, i rundan om svaret,
+  // tiden och platsen. Den syns inte i inställningarna, försprånget eller på resultatet, och inte när man skriver sitt namn.
+  const shows = (id) => document.getElementById(id).offsetHeight > 0;
+  const inLobby = inRoom && document.body.classList.contains("admin") && shows("lobby")
+    && !["name-form", "setup-step", "head-start-step"].some(shows);
+  root.host.hidden = !inSolo && !inRound && !inLobby;
+  if (room && (inRound || inLobby)) void syncBots();
+  $("word-tools").hidden = !inSolo && !inRound;
+  $("round-tools").hidden = !inRound;
+  $("bot-tools").hidden = !inLobby;
+  $("guesses").hidden = document.body.classList.contains("watching");
   // Platserna finns bara när jag själv spelar. Med många spelare ser låtsasspelarna inte alla, därför räknas de också.
-  $("place").hidden = !document.querySelector("#game main").offsetHeight || document.body.classList.contains("watching");
-  const inRound = Math.max(1 + bots.filter((bot) => me(bot)?.inRound).length,
+  $("place").hidden = document.body.classList.contains("watching");
+  const competing = Math.max(1 + bots.filter((bot) => me(bot)?.inRound).length,
     ...bots.map((bot) => bot.state?.players.filter((p) => p.inRound).length ?? 0));
-  for (const button of $("place").querySelectorAll("button")) button.hidden = button.dataset.place > inRound;
+  for (const button of $("place").querySelectorAll("button")) button.hidden = button.dataset.place > competing;
   // När man backar är adressen en annan ett ögonblick, medan spelet frågar om man vill lämna
   const now = inRoom ? codeFrom(location.pathname.split("/").pop()) ?? room : null;
   if (now === room) return;
   [...bots].forEach(leave);
   room = now;
+  synced = null;
   const saved = read(sessionStorage, "wordisco-dev:bots");
   if (room && saved?.room === room) saved.bots.forEach(addBot);
   save();

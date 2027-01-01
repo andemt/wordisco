@@ -20,7 +20,7 @@ Versionsindelningen är ett förslag.
 ## Startsidan
 
 - Loggan, språket och profilen ligger på en mörkare topp, med en vågig underkant. Samma topp, med lägre vågor, finns överst i spelet, i rummets alla steg och på resultatet.
-- Loggan står till vänster. Till höger om den ligger profilknappen och språket, som en rund flagga utan text. På dator och stående mobil ligger flaggan under profilknappen, på liggande mobil och bred dator till vänster om den.
+- Loggan står till vänster. Till höger om den ligger profilknappen och språket, som en blank kula med flaggan på, utan text. På dator och stående mobil ligger flaggan under profilknappen, på liggande mobil och bred dator till vänster om den.
 - Flaggan visar vilket språk som gäller. Den öppnar en låda där man byter.
 - Valet gäller både orden och alla texter i spelet. Första gången används språket i adressen, annars webbläsarens om vi har det, annars engelska. Se [Adresser](#adresser).
 - Språket väljs här, aldrig inne i spelet.
@@ -58,7 +58,7 @@ Språket står först i alla adresser, som i Sauna Master: `/sv/profile`, `/en/d
 - Delar man en länk är texten i förhandsvisningen på adressens språk, och på engelska om språk saknas. Texten är densamma för alla sidor och finns under `share` i språkfilerna. Bilden är också på adressens språk, `public/og/<språk>.png`, och görs av `tools/og-image.html`. Ett nytt språk behöver en egen bild.
 - Rummets länk och QR-kod har språket som den som delar använder.
 
-**Nytt språk:** lägg till det i `public/site.js`, `src/languages.ts`, `src/words.ts`, `src/pages.ts` och språklådan i `public/index.html`. Det behöver också en textfil i `public/i18n/`, en flagga i `public/flags/` (ritad i 4:3, se [design.md](design.md#flaggor)), en färg till den runda flaggans kant (`data-flag` i `public/style.css`), två ordlistor i `src/words/`, med källan i `src/words/LICENSES.md`, och en skärmdump till Om i `public/screens/`.
+**Nytt språk:** lägg till det i `public/site.js`, `src/languages.ts`, `src/words.ts`, `src/pages.ts` och språklådan i `public/index.html`. Det behöver också en textfil i `public/i18n/`, en flagga i `public/flags/` (ritad i 4:3, se [design.md](design.md#flaggor)), en färg till den runda flaggans ring (`data-flag` i `public/style.css`), två ordlistor i `src/words/`, med källan i `src/words/LICENSES.md`, och en skärmdump till Om i `public/screens/`.
 
 **Skärmdumparna i Om:** en per språk, i `public/screens/<språk>.webp`. De är tagna i en runda i Disco med låtsasspelare, på en stående mobil på 360 × 640 px i dubbel upplösning. Ta om dem när spelet ser annorlunda ut.
 
@@ -75,8 +75,8 @@ Språket står först i alla adresser, som i Sauna Master: `/sv/profile`, `/en/d
 - Ändrar man namn eller figur i ett rum ändras det också på kontot.
 - Fem fel pinkoder i rad låser inloggningen i en kvart. Fortsätter det blir det dubbelt så länge varje gång, högst ett dygn. Rätt kod nollställer räkningen. När tre försök eller färre är kvar står antalet efter felet. Den som redan är inloggad märker inget.
 - Utan konto visar en ruta i profilen varför man kan skaffa ett. Den ligger ovanför knapparna, försvinner efter 6 sekunder och kommer tillbaka nästa gång lådan öppnas. Stänger man den med krysset visas den inte igen i den webbläsaren, förrän någon loggar ut.
-- Har man ändrat namn, figur eller färg och lämnar profilen på annat sätt än med Spara, kommer en fråga med tre val: lämna och spara, lämna utan att spara eller fortsätta redigera. Går det inte att spara, till exempel för att namnet saknas, är man kvar och ser felet. Det gäller huset, ett tryck utanför lådan, Esc, webbläsarens knappar och Logga in. Skapa konto frågar inte, för dit följer ändringarna med. Namnsidan i Disco frågar på samma sätt. Laddar man om eller stänger fliken kommer ingen fråga.
-- Längst till vänster i profilens sidfot finns ett hus, som går till startsidan. Utan konto ligger Konto-knappen mellan huset och Spara. På liggande mobil ligger det överst i fältet till höger, som på andra sidor.
+- Har man ändrat namn, figur eller färg och lämnar profilen på annat sätt än med Spara, kommer en fråga med tre val: lämna och spara, lämna utan att spara eller fortsätta redigera. Går det inte att spara, till exempel för att namnet saknas, är man kvar och ser felet. Det gäller spola tillbaka, ett tryck utanför lådan, Esc, webbläsarens knappar och Logga in. Skapa konto frågar inte, för dit följer ändringarna med. Namnsidan i Disco frågar på samma sätt. Laddar man om eller stänger fliken kommer ingen fråga.
+- Längst till vänster i profilens sidfot finns spola tillbaka, som går till startsidan. Utan konto ligger Konto-knappen mellan den och Spara. På liggande mobil ligger den överst i fältet till höger, som på andra sidor.
 - När man är inloggad står användarnamnet, med en ikon framför, till höger i profilens rubrik. Det tar högst 40 % av bredden. Får det inte plats glider det fram och tillbaka.
 - Utan konto finns en kontoknapp till vänster om Spara i profilen. Den öppnar en egen låda med Skapa konto och Logga in, och samma text om varför man kan skaffa ett konto. På liggande mobil är den en egen vy, med Tillbaka överst i fältet till höger. Den har ingen egen adress.
 - Logga in och Skapa konto har samma sidfot, som ligger kvar längst ner: en pil för Tillbaka till vänster, och knappen som går vidare.
@@ -90,7 +90,7 @@ Språket står först i alla adresser, som i Sauna Master: `/sv/profile`, `/en/d
 - Test: i pinkodens steg på liggande mobil, i både Skapa konto och Logga in, ligger sifferknapparna till vänster och rutorna till höger.
 - Test: i profilen, namnsidan i Disco, Skapa konto, Logga in och Gå med på liggande mobil är tangentbordet delat, med en halva på var sida om namnfältet och mellanslag under det. I Gå med står rutorna för rumskoden under varandra mellan halvorna. Den gula tangenten som stänger tangentbordet ligger längst ner till höger. I stående läge ligger den till höger om mellanslag. Bara profilen och namnfältet i rummen har en sådan tangent.
 - På liggande mobil har inställningarna, försprånget och lobbyn samma fält till höger som profilen, i stället för topp och sidfot. Huset ligger överst och resten av knapparna längst ner, med dela-knappen ovanför de andra i lobbyn. I lobbyn ligger rumskoden ovanför infon om inställningarna. I inställningarna och försprånget finns varken koden eller dela-knappen.
-- På liggande mobil är profilen, Skapa konto, Logga in och Gå med en egen sida i stället för en låda, med ett fält till höger i stället för topp och sidfot: ett hus överst, som går till startsidan (i Skapa konto och Logga in Tillbaka i stället), och knapparna längst ner. Det är samma `dialog` i koden, och bara `public/style.css` skiljer dem åt.
+- På liggande mobil är profilen, Skapa konto, Logga in och Gå med en egen sida i stället för en låda, med ett fält till höger i stället för topp och sidfot: spola tillbaka överst, som går till startsidan (i Skapa konto och Logga in ett steg tillbaka), och knapparna längst ner. Det är samma `dialog` i koden, och bara `public/style.css` skiljer dem åt.
 - I profilen och där man skriver sitt namn i Disco står man direkt i namnfältet, med tangentbordet öppet, om man saknar namn. Har man redan ett namn får fältet inget fokus, varken på dator eller mobil. Tangentbordet öppnas först när man trycker i fältet, så att figurerna syns. På mobil står frågan inne i det tomma fältet.
 - **Ändra konto** har två val, Byt pinkod och Radera konto. Båda kräver pinkoden man har, och fel kod räknas mot samma låsning som vid inloggning.
   - **Byt pinkod** har två fält: den nuvarande koden och den nya. På dator syns de samtidigt. På mobil är de två steg, som i Skapa konto. Är den nuvarande fel märks det först i sista steget, och då kommer man tillbaka till det första. Båda fälten töms, så att man skriver om båda koderna. Den nya koden får inte vara samma som den nuvarande. Det räknas inte som ett försök. Alla andra enheter loggas ut. Efteråt kommer man till startsidan, och en inforuta säger att koden är bytt.
@@ -138,12 +138,12 @@ Språket står först i alla adresser, som i Sauna Master: `/sv/profile`, `/en/d
 ### Inställningar och lobby
 
 - Admin börjar på sidan **Inställningar** och går sedan vidare till **lobbyn**. Kompisarna kommer direkt till lobbyn.
-- Rumskoden och en dela-knapp finns i lobbyn, och i inställningarna när rummet är skapat, utom på liggande mobil. Dela-knappen öppnar en dialog med QR-kod, rumskoden och en knapp som kopierar länken. På knappen står det i 5 sekunder att länken är kopierad. Om på startsidan delar hela spelet med samma dialog.
-- I lobbyn ser alla vilka som är med och vilka inställningar som gäller. Är spelarna många scrollar bara listan, inte hela sidan. Admin kan gå tillbaka och ändra dem.
+- Rumskoden och en dela-knapp finns i lobbyn, och i inställningarna när rummet är skapat, utom på liggande mobil. Dela-knappen öppnar en dialog med QR-kod, rumskoden och en knapp som kopierar länken. På bred dator finns ingen dela-knapp: där ligger samma innehåll framme i lobbyn. På knappen står det i 5 sekunder att länken är kopierad. Om på startsidan delar hela spelet med samma dialog.
+- I lobbyn ser alla vilka som är med och vilka inställningar som gäller. Är spelarna många scrollar bara listan, inte hela sidan. På stående mobil syns alltid minst två hela rader för admin, och tre för de andra, innan listan tonas ut. Är listan högst tre rader visas den alltid hel, också raden ”Minst en spelare till”. Får de inte plats scrollar sidan också. Admin kan gå tillbaka och ändra dem.
 - Admin kan starta när minst en kompis eller en [bot](#bottar) är inne.
 - Knapparna i Inställningar, Försprång, lobbyn och på resultatet ligger alltid kvar längst ner på skärmen. Sidfoten får en skugga uppåt när det finns mer att scrolla fram under den. Det gäller alla sidfötter, även i lådorna.
 - Tillbaka, både pilen och webbläsarens knapp, går ett steg i taget: Byt namn → Lobby → Inställningar → startsidan. Har man varit i Försprång är den ett eget steg. Under en match finns inga steg: admin får frågan om att avbryta spelet, och andra om att lämna rummet. Där man skriver sitt namn ligger knappen i sidfoten: ett hus när man är på väg in i rummet, och en pil när man byter namn i lobbyn. Sidan ska se ut och fungera som profilen, även på liggande mobil. Se [Instruktioner](../INSTRUCTIONS.md#profilen-och-namnsidan-i-disco).
-- **Att avbryta:** under en runda finns ingen knapp för en admin som spelar, men webbläsarens bakåtknapp frågar om man vill avbryta. Mellan rundorna, och när värden tittar, ligger soffan längst till vänster i sidfoten. Efter en fråga går alla tillbaka till lobbyn, och får veta vem som avbröt. Rummet är kvar, men matchens poäng försvinner. Andra spelare kan inte avbryta för alla. De har en pil, som frågar om de vill gå ur rummet.
+- **Att avbryta:** under en runda finns ingen knapp för den som spelar, men webbläsarens bakåtknapp frågar om man vill avbryta, eller lämna om man inte är admin. Mellan rundorna, och när värden tittar, ligger soffan längst till vänster i sidfoten. Efter en fråga går alla tillbaka till lobbyn, och får veta vem som avbröt. Rummet är kvar, men matchens poäng försvinner. Andra spelare kan inte avbryta för alla. Den som kom in mitt i en runda har också soffan, men går till lobbyn ensam.
 - **Att lämna:** innan man lämnar rummet kommer en fråga.
   - En spelare väljer mellan att gå ur och att stanna kvar.
   - Admin kan stänga rummet för alla, eller lämna och låta den som varit med längst ta över.
@@ -152,7 +152,7 @@ Språket står först i alla adresser, som i Sauna Master: `/sv/profile`, `/en/d
 
 - Bara admin kan ändra inställningarna, men **alla ser ändringarna direkt**.
 - Servern skickar lobbyns hela läge vid varje ändring. Då visar alla skärmar samma sak, även för den som kommer in sent.
-- Inställningar: språk, antal rundor (1, 3 eller 5), tid per runda (2, 3 eller 5 minuter) och vad som avgör (minst gissningar eller snabbast). De går bara att ändra i lobbyn. Spelspråket väljs i en låda, eftersom språken är för många för en rad.
+- Inställningar: språk, antal rundor (1, 3 eller 5), tid per runda (2, 3 eller 5 minuter) och vad som avgör (snabbast eller minst gissningar). De går bara att ändra i lobbyn. Spelspråket väljs i en låda, eftersom språken är för många för en rad.
 - Det man väljer sparas i webbläsaren, och nästa rum man skapar börjar med samma inställningar. Spelspråk som man aldrig har valt följer startsidans språk.
 - Tappar admin anslutningen sker det efter 30 sekunder.
 - Den som tappar anslutningen eller laddar om sidan kommer tillbaka till samma bräde.
@@ -175,7 +175,7 @@ För konferenser och klassrum: värden startar spelet från scenen och låter g�
 
 Så att man kan spela Disco även när ingen kompis är med.
 
-- Admin lägger till bottar i lobbyn, med den streckade raden sist i listan, och tar bort dem med krysset på deras rad. Högst **3** i ett rum.
+- Admin lägger till bottar i lobbyn, med den streckade knappen under listan, och tar bort dem med krysset på deras rad. I listan har de en ljusblå ram och kommer efter admin och en själv, före de andra spelarna. Högst **3** i ett rum.
 - De heter Bip, Bop och Boogie och har en egen robotfigur, som ingen annan kan välja. I lobbyn står det också "bot" längst till höger på raden, före admins kryss.
 - **Bottar** i inställningarna är Lätta, Medel (förvalt) eller Svåra, lika för alla. Det styr hur ofta de slarvar och hur snabbt de gissar. I en simulering klarar lätta ungefär 6 ord av 10, medel 9 av 10 och svåra nästan alla. Nivåerna står i `src/bots.ts`.
 - De räknas in i gränsen på 10 spelare, men en människa går före: är rummet fullt försvinner den bot som kom sist när en kompis går med.
@@ -188,7 +188,7 @@ Så att man kan spela Disco även när ingen kompis är med.
 
 - Där man skriver sitt namn väljer man också figur: skelett, spöke, enhörning, hund, pingvin, bil, gurka eller dinosaurie. Bakgrunden har åtta färger: rosa, orange, gul, limegrön, grön, blå, lila och vit. Figurerna och färgerna ligger fyra per rad på stående mobil och åtta per rad på liggande mobil och dator.
 - Den som är inloggad kan också välja viking, utomjording, hjärta, den svenska hastighetsskylten med 110, Bigfoot, panda, ninja eller en person med stora glasögon. De syns i väljaren både i profilen och i lobbyn, och alla i rummet ser dem. Servern godtar dem bara med konto. Loggas man ut slumpas en av de vanliga figurerna.
-- Man kan ändra sig i lobbyn genom att trycka på sin egen rad, som har en ram runt. Det är samma namn och figur som i [profilen](#profil-och-konto).
+- Man kan ändra sig i lobbyn genom att trycka på sin egen rad, som har en penna längst till höger och en gul ram runt hela raden, även skoknappen, och ljusare bakgrund än de andra. Det är samma namn och figur som i [profilen](#profil-och-konto).
 - Figuren syns i lobbyn, vid motståndarnas bräden och i resultatet. Flera kan ha samma.
 - Där har inloggade spelare en taggig kant och en svag glöd i sin egen färg, i stället för en slät cirkel. Andra får bara veta att man är inloggad, inte vilket konto man har.
 - En ny figur läggs till i `public/avatars.js`, i `src/room-state.ts` och i språkfilerna. Är den bara för inloggade ska den också stå i `ACCOUNT_AVATARS` i båda filerna, i stället för i `AVATARS` på servern.
@@ -199,14 +199,16 @@ Så att man kan spela Disco även när ingen kompis är med.
 - Nedräkning 3-2-1, sedan börjar tiden för alla samtidigt.
 - Klockan blir gul när 20 sekunder är kvar. De sista 10 blir den rosa och ringer: den skakar till varje sekund och ringar sprids runt den. Den som redan är klar får ingen sådan varning, men en värd som tittar ser den.
 - På dator och stående mobil tonas motståndarnas bräden och klockan längst ner bort när 15 sekunder är kvar, och en stor klocka tonas in på motståndarnas plats. Det gäller även den som är klar. Utan motståndare ligger klockan kvar längst ner. Liggande mobil och en värd som tittar har klockan på samma plats hela rundan.
-- **Poäng**, där admin väljer vad som avgör. Inget klarat ord ger 0.
-  - **Minst gissningar** (förvalt): 600 för rätt på första gissningen, 500 på andra och så vidare ner till 100 på sjätte. Tiden ger högst 99 till, så den skiljer bara dem som behövde lika många.
-  - **Snabbast:** bara tiden räknas, från 600 när rundan börjar ner till 100 när den är slut.
+- **Poäng**, där admin väljer vad som avgör. Den som inte klarar ordet får tröstpoäng för sin bästa gissning i rundan: 5 per grön och 1 per gul. Med fem bokstäver blir det högst 20, och ett klarat ord ger alltid minst 100. Bara grått, eller ingen gissning, ger 0.
+  - **Snabbast** (förvalt): bara tiden räknas, från 600 när rundan börjar ner till 100 när den är slut.
+  - **Minst gissningar:** 600 för rätt på första gissningen, 500 på andra och så vidare ner till 100 på sjätte. Tiden ger högst 99 till, så den skiljer bara dem som behövde lika många.
 - Rundan är slut när alla är klara eller tiden är ute. Den som varit borta i 30 sekunder väntar vi inte på.
-- Ordet och poängen visas först när rundan är slut. Min egen rad har en ljus ram. Resultatlistan börjar som efter förra rundan, räknar upp poängen och låter spelarna glida till sina nya platser. Admin startar nästa.
-- Efter sista rundan visas en prispall med de tre bästa: en stor dialog på dator, en låda på stående mobil och en egen vy på liggande, två sekunder efter att poängen räknats klart. Går admin till lobbyn i förväg får de andra se klart och följer med när de stänger den. Laddar man om sidan innan man har sett den visas den då. Trycker man någonstans på skärmen kommer mer konfetti. Knappen stänger den, så att man ser resultatlistan igen. Knappen kommer när ettan står på pallen. Trycker man på rubriken om vem som vann visas prispallen igen.
-- När matchen är slut finns ett hus till vänster i sidfoten i stället för pilen i toppen. Mellan rundorna är pilen kvar. Huset och knappen till lobbyn visas först när prispallen har öppnats, så att de är på plats när man stänger den. Visas ingen prispall kommer de två sekunder efter att poängen räknats klart.
-- **Den som kommer in mitt i en runda** får titta på de andra till rundan är slut, i samma vy som [en värd som tittar](#värden-tittar): de 10 bästa bräden, bara färgerna, och klockan. Där står att hen är med från nästa runda, eller i nästa spel om det är den sista. I stället för soffan finns pilen som lämnar rummet. Tar hen över som admin blir den en soffa. Hen räknas som en vanlig spelare, även mot gränsen på 10 eller 50.
+- Ordet och poängen visas först när rundan är slut. Min egen rad har en ljus ram. Får inte alla plats är det bara listan som scrollar, och min rad visas i mitten av den (på liggande mobil scrollar hela sidan). Resultatlistan börjar som efter förra rundan, räknar upp poängen och låter spelarna glida till sina nya platser. Admin startar nästa.
+- Efter sista rundan visas en prispall med de tre bästa: en stor dialog på dator, en låda på stående mobil och en egen vy på liggande, två sekunder efter att poängen räknats klart. Den som har 0 poäng kommer inte upp på pallen, utom trean om hen är ensam på tredje plats. Delar flera på tredje platsen är den tom, oavsett poäng. Går admin till lobbyn följer de andra med direkt, även om de har prispallen öppen. Den som inte har hunnit se vem som vann får se det först, och följer med 1,5 sekunder senare. Laddar man om sidan innan man har sett den visas den då. Trycker man någonstans på skärmen kommer mer konfetti. Knappen stänger den, så att man ser resultatlistan igen. Knappen kommer när ettan står på pallen. Trycker man på rubriken om vem som vann visas prispallen igen.
+- När matchen är slut har admin bara Till lobbyn, och alla andra följer med. Webbläsarens bakåtknapp gör samma sak. Ingen har någon knapp som lämnar rummet på resultatet. Det gör man från lobbyn.  
+  **Alla kan gå till lobbyn efter matchen**, med Till lobbyn, utan att vänta på admin. Den som inte är admin går dit själv, och de andra är kvar på resultatet. Tillbaka i lobbyn lämnar rummet, efter en fråga, som annars. Spelspråket går inte att byta förrän admin också är i lobbyn. Det sköts bara i webbläsaren, så laddar man om sidan ser man resultatet igen. Lämnar admin rummet och man själv tar över följer alla med till lobbyn.
+  Mellan rundorna har bara admin knappar. De andra lämnar rummet med webbläsarens bakåtknapp. Till lobbyn visas först när prispallen har öppnats, så att den är på plats när man stänger den. Visas ingen prispall kommer den två sekunder efter att poängen räknats klart.
+- **Den som kommer in mitt i en runda** får titta på de andra till rundan är slut, i samma vy som [en värd som tittar](#värden-tittar): de 10 bästa bräden, bara färgerna, och klockan. Där står att hen är med från nästa runda, eller i nästa spel om det är den sista. Soffan går till lobbyn, och webbläsarens bakåtknapp gör samma sak. Det gäller bara den egna skärmen: matchen fortsätter för de andra, och rummet lämnar man från lobbyn. Där står samma text om när hen är med, och när nästa runda börjar kommer hen in i den av sig själv. Tar hen över som admin visas matchen igen, och då avbryter soffan den för alla. Hen ser resultatet men står inte med i det förrän hen har spelat en runda. Hen räknas som en vanlig spelare, även mot gränsen på 10 eller 50.
 - Den som kommer in mellan två rundor ser resultatlistan.
 - Inget ord upprepas i samma rum.
 
@@ -229,6 +231,7 @@ Admin väljer ett av två lägen:
 
 - **Samma språk:** alla spelar på samma språk och får samma ord.
 - **Valfritt språk:** var och en väljer sitt språk. Alla med samma språk får samma ord. Resultatet visar varje språks ord, och en flagga efter varje spelares namn. Raden Spela på är då kvar i inställningarna, men avstängd.
+- Språket för rummet, och ens eget i lobbyn, väljs på dator i en fällmeny med två kolumner, som ligger ovanpå raderna under. På mobil öppnas en låda.
 - Språket i ett rum gäller bara orden och tangentbordet. Texterna följer alltid det man har valt på startsidan, och det valet ändras aldrig av rummet.
 
 ### Bokstäver per språk
@@ -257,21 +260,22 @@ Tangenterna ligger som på ett vanligt tangentbord i landet, så franskan har AZ
 
 Gör att till exempel ett yngre barn kan spela på riktigt mot vuxna. I koden heter det `headStart`.
 
-- Admin öppnar vyn **Försprång** med bebisknappen i inställningarna. Högst upp slår man på och av det. Valen sparas även när det är av. Tills man har varit där eller stängt den visar inställningarna en bubbla som pekar på knappen och säger vad försprång är. Det sparas i webbläsaren.
+- Admin öppnar vyn **Försprång** med skoknappen i inställningarna. På bred dator ligger det i stället till höger på samma sida som inställningarna, utan knapp. Högst upp slår man på och av det. Valen sparas även när det är av. Då syns de nedtonade och går inte att ändra. Tills man har varit där eller stängt den visar inställningarna en bubbla som pekar på knappen och säger vad försprång är. Det sparas i webbläsaren.
 - **Alla som får hjälp får samma hjälp:** 0–3 gula och 0–3 gröna bokstäver, minst 1 och högst 4 tillsammans.
   - **Gula:** bokstäver som finns i ordet. De är gula på tangentbordet från start, utan plats. De är alltid andra bokstäver än de gröna, och en bokstav som finns flera gånger visas en gång. Ord som MAMMA kan därför ge färre.
   - **Gröna:** bokstäver på rätt plats. De syns svagt på raden man fyller i och är gröna på tangentbordet. Man skriver ändå hela ordet själv och kan prova något annat.
-- Vilka som får hjälpen väljer admin i lobbyn, med en bebisknapp på varje spelares rad. Knapparna syns bara för admin och bara när försprång är på. Valen ligger kvar till nästa match. När det finns en annan spelare visas en bubbla som pekar på den första spelarens knapp, tills admin har stängt den eller tryckt på en bebisknapp.
+- Vilka som får hjälpen väljer admin i lobbyn, med en skoknapp på varje spelares rad. Knapparna syns bara för admin och bara när försprång är på. Valen ligger kvar till nästa match. När det finns en annan spelare visas en bubbla som pekar på den första spelarens knapp, tills admin har stängt den eller tryckt på en skoknapp.
 - Servern slumpar nya bokstäver varje runda och skickar dem bara till dem som får hjälp. Alla med samma ord får samma bokstäver.
 - Hjälpen ger inget poängavdrag.
-- I lobbyn ser alla att försprång är på och hur mycket. Vem som får hjälp ser bara admin och spelaren själv.
-- **Förslag:** alla ser vem som har hjälp, till exempel med en symbol vid namnet.
+- I lobbyn ser alla att försprång är på och hur mycket. De ser också vilka som får hjälp, med en rullskridsko med vinge längst till höger på raden. Admin ser det på skoknapparna. Vilka bokstäver man får ser bara man själv.
 - **Förslag:** en spelare kan be admin om hjälp i lobbyn.
 - **Förslag:** högst 1 bokstav vid 3-bokstavsord, 2 vid 4 och 3 vid 5.
 - **Förslag:** andra sorters hjälp, som extra gissningar, längre tid eller en lista med lätta barnord.
 
 ## Tema
 
-Brädet är ett dansgolv som börjar blinka när man löser ordet. Samtidigt glider tangentbordet ner ur skärmen. I Dagens ord och Slumpa på dator och stående mobil är det bara tangenterna som sjunker. Bakgrunden står kvar, och resultatet kommer upp på den.
+Brädet är ett dansgolv som börjar blinka när man löser ordet. Samtidigt glider tangentbordet ner ur skärmen. På dator och stående mobil är det bara tangenterna som sjunker. Bakgrunden står kvar, och resultatet kommer upp på den, eller i Disco texten om att man väntar på de andra.
+
+Bakom brädet snurrar en stor, svag discokula medan man spelar, i alla lägen. Se [Skärmar](design.md#skärmar).
 
 **Förslag:** i multiplayer är admin DJ och vinnaren får discokulan.

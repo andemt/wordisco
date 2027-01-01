@@ -5,7 +5,7 @@
     "start": {
       "language": "Language",
       "changeLang": "Language: {name}. Change language",
-      "about": "About",
+      "about": "About Wordisco",
       "disco": "Disco",
       "solo": "Solo",
       "alone": "Play on your own, at your own pace",
@@ -198,7 +198,7 @@
       "host": "Host",
       "hostPlays": "Plays",
       "hostWatches": "Watches",
-      "waitHost": "Waiting for the host",
+      "waitHost": "Waiting for the host…",
       "sumWatch": "Host is watching",
       "progress": "{n} of {total} have solved the word",
       "more": "+{n} more",
@@ -236,7 +236,7 @@
       "helpWhere": "Letters from the start, {max} at most in total. Choose who gets them in the lobby.",
       "helped": "gets help",
       "edit": "Change settings",
-      "alone": "Waiting for friends to join…",
+      "alone": "Waiting for players to join…",
       "close": "Close",
       "sumRounds": "Rounds: {n}",
       "sumMinutes": "{n} min per round",
@@ -252,7 +252,7 @@
       "full": "The room is full",
       "reconnecting": "Reconnecting…",
       "title": "Room {code}",
-      "share": "Invite friends",
+      "share": "Invite players",
       "copyLink": "Copy the link",
       "linkCopied": "Copied!",
       "qr": "QR code for the room",
@@ -284,7 +284,7 @@
       "sumFastest": "Fastest wins",
       "changed": "{name} changed the settings",
       "start": "Start",
-      "waitStart": "{name} starts when everyone is here",
+      "waitStart": "{name} starts when everyone is here…",
       "round": "Round {n} of {max}",
       "solvedWait": "Solved! Waiting for the others.",
       "lostWait": "No guesses left. Waiting for the others.",
@@ -300,11 +300,10 @@
       "last": "Final round",
       "lastShort": "Final",
       "again": "Back to lobby",
-      "waitNext": "Waiting for {name}",
+      "waitNext": "Waiting for {name}…",
       "points": "{n} points",
       "solvedIn": "solved in {n}",
-      "notSolved": "didn't solve it",
-      "satOut": "wasn't playing"
+      "notSolved": "didn't solve it"
     }
   }
 }

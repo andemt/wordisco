@@ -5,7 +5,7 @@
     "start": {
       "language": "Språk",
       "changeLang": "Språk: {name}. Bytt språk",
-      "about": "Om",
+      "about": "Om Wordisco",
       "disco": "Disco",
       "solo": "Solo",
       "alone": "Spill alene, i ditt eget tempo",
@@ -198,7 +198,7 @@
       "host": "Verten",
       "hostPlays": "Spiller",
       "hostWatches": "Ser på",
-      "waitHost": "Venter på verten",
+      "waitHost": "Venter på verten…",
       "sumWatch": "Verten ser på",
       "progress": "{n} av {total} har klart ordet",
       "more": "+{n} til",
@@ -236,7 +236,7 @@
       "helpWhere": "Bokstaver fra start, høyst {max} til sammen. Velg i lobbyen hvem som får dem.",
       "helped": "får hjelp",
       "edit": "Endre innstillinger",
-      "alone": "Venter på at venner skal bli med…",
+      "alone": "Venter på at spillere skal bli med…",
       "close": "Lukk",
       "sumRounds": "Runder: {n}",
       "sumMinutes": "{n} min per runde",
@@ -252,7 +252,7 @@
       "full": "Rommet er fullt",
       "reconnecting": "Kobler til igjen…",
       "title": "Rom {code}",
-      "share": "Inviter venner",
+      "share": "Inviter spillere",
       "copyLink": "Kopier lenken",
       "linkCopied": "Kopiert!",
       "qr": "QR-kode til rommet",
@@ -284,7 +284,7 @@
       "sumFastest": "Raskest vinner",
       "changed": "{name} endret innstillingene",
       "start": "Start",
-      "waitStart": "{name} starter når alle er her",
+      "waitStart": "{name} starter når alle er her…",
       "round": "Runde {n} av {max}",
       "solvedWait": "Klart! Venter på de andre.",
       "lostWait": "Ingen forsøk igjen. Venter på de andre.",
@@ -300,11 +300,10 @@
       "last": "Siste runde",
       "lastShort": "Siste",
       "again": "Til lobbyen",
-      "waitNext": "Venter på {name}",
+      "waitNext": "Venter på {name}…",
       "points": "{n} poeng",
       "solvedIn": "klarte det på {n}",
-      "notSolved": "klarte ikke ordet",
-      "satOut": "var ikke med"
+      "notSolved": "klarte ikke ordet"
     }
   }
 }

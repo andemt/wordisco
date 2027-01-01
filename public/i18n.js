@@ -80,7 +80,7 @@ export function setTextLang(lang) {
   document.querySelectorAll("[data-i18n]").forEach((node) => setText(node, t(node.dataset.i18n)));
   document.querySelectorAll("[data-i18n-aria]").forEach((node) => {
     const text = t(node.dataset.i18nAria);
-    if (node.matches("button")) setLabel(node, text);
+    if (node.matches("button:not(#ask-hint)")) setLabel(node, text);   // Hjälp har namnet på banderollen, så den behöver ingen ruta
     else node.setAttribute("aria-label", text);
   });
 }

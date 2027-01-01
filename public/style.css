@@ -30,7 +30,19 @@
   /* Vågornas höjd: startsidans topp, sidhuvud och sidfötter, lådor och dialoger. Bredden rymmer sex vågor: högre värde ger längre vågor. */
   --bars-large: 9px; --bars-medium: 6px; --bars-small: 4px;
   --bars-wide: 1920px; --bars-panel: 2400px; --bars-short: 1200px; /* stora ytor, lådor och dialoger, raden under tangentbordet */
+  --strip-color: var(--top);
 }
+/* Sidfoten, på ett ställe: i spelet, på Discos sidor och resultat, och i lådorna. Ändra måtten här, så följer knapparna, rubriken, texten i mitten och brädets storlek med.
+   --strip-side är luften från knapparna till skärmens kanter, i spelet och på stående mobil även på Discos sidor före matchen och i lådorna. Den är minst 8 px, som luften i body.
+   --strip-pad är luften upptill, --strip-row raden, --strip-edge luften nertill och --strip hela höjden: 64 px på dator. --strip-mid är radens mitt, räknat från fönstrets nederkant.
+   På stående mobil är höjden 50 px och gäller spelet, Discos sidor och resultat, och lådorna. Liggande mobil har ingen sidfot. */
+@media (min-height: 501px), (orientation: portrait) {
+  :root {
+    --strip-side: 8px; --strip-pad: 12px; --strip-row: 44px; --strip-edge: max(8px, env(safe-area-inset-bottom));
+    --strip: calc(var(--strip-pad) + var(--strip-row) + var(--strip-edge)); --strip-mid: calc(var(--strip-edge) - 8px + (var(--strip-pad) + var(--strip-row) + 8px) / 2);
+  }
+}
+@media (max-width: 599px) and (orientation: portrait) { :root { --strip-row: 30px; } }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 /* text-size-adjust: annars förstorar iPhone texten på egen hand i liggande läge */
@@ -61,7 +73,7 @@ dialog:focus, dialog:focus-visible { outline: none; }
   -webkit-mask: var(--hanging); mask: var(--hanging);
 }
 /* Samma vågor urklippta ur färgen, ovanför sidfötter: */
-.drawer-footer::before, :is(#start, #lobby, #name-form, #standings) .step-buttons::after, #watch-footer::after, #keyboard::after, #result::after, body:not(.watching) #game:has(> main:not([hidden])) > header.band::after {
+.drawer-footer::before, :is(#start, #lobby, #name-form, #standings) .step-buttons::after, #watch-footer::after, #keyboard::after, #result::after, #waiting::after, body:not(.watching) #game:has(> main:not([hidden])) > header.band::after {
   height: calc(var(--bar) + 1px); /* 1 px överlapp */
   --cut: var(--bars) repeat-x var(--bar-x, 50%) calc(-1 * var(--bar)) / var(--bar-tile, var(--bars-wide)) calc(2 * var(--bar)), linear-gradient(#000 0 0);
   -webkit-mask: var(--cut); -webkit-mask-composite: xor; mask: var(--cut); mask-composite: exclude;
@@ -95,6 +107,17 @@ header.band { --bar: var(--bars-medium); margin-bottom: 14px; }
   position: absolute; inset: 0; pointer-events: none; -webkit-background-clip: text; background-clip: text;
 }
 :is(h1, .wordmark)::before { background-image: linear-gradient(145deg, var(--amber) calc(var(--cut) - .5px), transparent calc(var(--cut) + .5px)); }
+/* Test: bara på startsidan, inte i .wordmark, åker färgerna längs med snittet, snett uppåt höger, ett varv på 14 sekunder. 55 grader är snittets riktning, 145 - 90. Snittet ligger i masken, så att det står still medan färgerna rör sig.
+   Varvet är 80 % långt: en färg var 20:e procent, som tonar hela vägen över i nästa. Det börjar och slutar med samma färg, så att det inte hoppar. */
+@property --hue-shift { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
+h1:not(.wordmark)::before { /* :not, för att väga tyngre än :is(h1, .wordmark) ovanför */
+  --half: linear-gradient(145deg, #000 calc(var(--cut) - .5px), transparent calc(var(--cut) + .5px));
+  background-image: repeating-linear-gradient(55deg, #ffe680 var(--hue-shift), var(--amber) calc(var(--hue-shift) + 20%), #ff8a1f calc(var(--hue-shift) + 40%), var(--amber) calc(var(--hue-shift) + 60%), #ffe680 calc(var(--hue-shift) + 80%));
+  -webkit-mask: var(--half); mask: var(--half);
+  animation: hue-shift 14s linear infinite;
+}
+@keyframes hue-shift { to { --hue-shift: 80%; } }
+@media (prefers-reduced-motion: reduce) { h1:not(.wordmark)::before { animation: none; } }
 /* Halvorna möts kant i kant utan att överlappa. plus-lighter lägger ihop de halvgenomskinliga pixlarna i skarven, så att det inte blir en mörk springa.
    Glidningen är cos och sin för 145 grader. Flyttas snittet åt höger skär det i pricken över i:et. */
 :is(h1, .wordmark)::after {
@@ -115,17 +138,21 @@ img { display: block; width: var(--flag, 20px); height: auto; aspect-ratio: 4 / 
 .langs { --flag: 32px; }
 
 #start-bar { display: flex; flex-direction: column-reverse; align-items: center; gap: 2px; margin-right: -3px; } /* så att ikonerna linjerar med knapparnas kant */
-/* Ytterst en kant i en av flaggans färger, och innanför den samma mörka ring som på figuren */
 #lang { position: relative; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: none; }
-#lang::after { content: ""; position: absolute; inset: 6px; border: 2px solid var(--top); border-radius: 50%; }
+/* Ytterst en ring i en av flaggans färger. Figuren bredvid har en likadan, i en mörkare ton av sin egen färg. */
 #lang img { width: 38px; height: 38px; border: 3px solid var(--edge, var(--light)); border-radius: 50%; }
-/* Korset sitter till vänster i flaggan. 3,4 px åt höger, så att det hamnar närmare mitten av cirkeln men fortfarande till vänster. */
-#lang:is([data-flag="sv"], [data-flag="no"]) img { object-position: calc(50% + 3.4px) 50%; }
 #lang[data-flag="sv"] { --edge: #fecc02; }
 #lang[data-flag="es"] { --edge: #f1bf00; }
 #lang[data-flag="en"] { --edge: #c8102e; }
 #lang[data-flag="no"] { --edge: #ba0c2f; }
 #lang[data-flag="fr"] { --edge: #ce1126; }
+/* Flaggan är en blank kula, med samma ljus och blänk som färgerna i profilen, se ball i avatars.js */
+#lang::after {
+  content: ""; position: absolute; inset: 6px; border-radius: 50%; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-7 -7 78 78'%3E%3CradialGradient id='b' cx='.36' cy='.28' r='.82'%3E%3Cstop stop-color='%23fff' stop-opacity='.55'/%3E%3Cstop offset='.4' stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='.62' stop-color='%231f0b3d' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%231f0b3d' stop-opacity='.6'/%3E%3C/radialGradient%3E%3CradialGradient id='g'%3E%3Cstop stop-color='%23fff' stop-opacity='.9'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0'/%3E%3C/radialGradient%3E%3Ccircle cx='32' cy='32' r='39' fill='url(%23b)'/%3E%3Cellipse cx='16' cy='9' rx='15' ry='8' transform='rotate(-38 16 9)' fill='url(%23g)'/%3E%3C/svg%3E") 50% / 100% 100%;
+}
+/* Korset sitter till vänster i flaggan. 3,4 px åt höger, så att det hamnar närmare mitten av kulan men fortfarande till vänster. */
+#lang:is([data-flag="sv"], [data-flag="no"]) img { object-position: calc(50% + 3.4px) 50%; }
 /* Flyter under profilknappen, ovanpå det som ligger där. Utgår från hela toppen. Pilen pekar på figurens mitt, 19 px från innehållets högerkant. */
 #start-top { z-index: 1; }
 #profile-note, #profile-menu { --arrow: calc(100% - 22px); position: absolute; top: calc(var(--over) + 59px); right: calc(max(0px, 50% - var(--content) / 2) - 6px); width: max-content; max-width: 100%; }
@@ -139,10 +166,8 @@ img { display: block; width: var(--flag, 20px); height: auto; aspect-ratio: 4 / 
   #profile-menu button:hover { background: color-mix(in srgb, var(--top) 88%, white); }
 }
 #profile { --size: 38px; flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: none; }
-/* Samma inre kant som spellägesknapparna. Figuren krymps så att den får plats innanför. */
-#profile .avatar { position: relative; }
-#profile .avatar::after { content: ""; position: absolute; inset: 3px; border: 2px solid var(--top); border-radius: 50%; }
-#profile .avatar svg { transform: scale(.86); }
+#profile .avatar { border: 3px solid var(--rim); } /* mörkare än kulan, så att ringen syns mot den */
+#profile .avatar svg { clip-path: circle(50%); }
 #modes { display: grid; gap: 10px; width: 100%; max-width: var(--content); margin: auto 0; padding: 16px 0 clamp(6px, 8dvh - 36px, 44px); } /* i höga fönster mer luft under än över, så att innehållet står lite ovanför mitten. På mobil 0, se längre ner. */
 #modes h2 { font: 700 19px/1.3 "Familjen Grotesk", system-ui, sans-serif; }
 .mode {
@@ -258,6 +283,7 @@ input:is(:focus, .typing) { outline-color: transparent; box-shadow: inset 0 0 0 
 .drawer:not([open]) { pointer-events: none; }
 .drawer::backdrop { background-color: transparent; }
 .drawer[open]::backdrop { background-color: #1f0b3dcc; }
+@media (min-height: 501px), (orientation: portrait) { .drawer:where(:not(#podium))[open]::backdrop { background-color: #4c2a80cc; } } /* Test: --floor, ljusare än lådan, som har startsidans bakgrund. 80 % täckande. */
 @starting-style {
   .drawer[open] { translate: 0 100%; }
   .drawer[open]::backdrop { background-color: transparent; }
@@ -308,16 +334,17 @@ header { display: grid; grid-template-columns: 44px 1fr 44px; align-items: cente
 @media (hover: hover) and (pointer: fine) {
   :is(#home, #peek, #skip, #ask-hint, #restart):not(:disabled):hover { background-color: color-mix(in srgb, var(--top) 94%, white); }
 }
-#home :is(.sofa, .house) { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-/* Huset i Dagens ord och Slumpa. I ett rum soffan för admin, som avbryter matchen, och pilen för andra. */
+#game :is(#home, #watch-abort, #standings-abort) .sofa { width: 28px; height: 23px; }
+#home .house { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+/* Huset i Dagens ord och Slumpa. I ett rum soffan till lobbyn, när man tittar. */
 #home:not(.abort) .sofa, #home.abort .arrow, .in-room #home .house, body:not(.in-room) #home .arrow { display: none; }
 /* Test: knapparna i Dagens ord och Slumpa är plattor med rundade hörn. De primära sticker in från skärmens kant. Plattan är själva knappen.
      .plate         primär: frågetecknet och sedan spegelpilen, i Slumpa
      .plate.minor   sekundär, och mindre: spola tillbaka och Börja ny
    Klassen sätts i app.js: huset är samma knapp i ett rum, och i Slumpa på mobil ligger alla tre i en meny medan man spelar, se .menu. Här står utseendet och platsen på dator och stående mobil. Liggande mobil står längre ner. */
 @property --sink { syntax: "<length>"; inherits: true; initial-value: 0px; } /* hur långt plattan har sjunkit. Anmäld, så att den går att animera. */
-@property --flare { syntax: "<number>"; inherits: false; initial-value: 0; } /* skenet bakom frågetecknet, 0 till 1 */
-#game { --plate: color-mix(in srgb, var(--top) 89%, black); }
+@property --flare { syntax: "<number>"; inherits: false; initial-value: 0; } /* skenet bakom frågetecknet och spegelpilen, 0 till 1 */
+:is(#game, #about-drawer, #join-drawer, #profile-drawer, #account-drawer) { --plate: color-mix(in srgb, var(--top) 89%, black); }
 #game .plate { border: 0; background: var(--plate); box-shadow: none; }
 #game .plate:not(:disabled):is(:hover, :active) { background-color: var(--plate); transform: none; }
 #game .plate:disabled { display: none; } /* Börja ny: innan man har gissat är ordet redan nytt */
@@ -337,28 +364,28 @@ header { display: grid; grid-template-columns: 44px 1fr 44px; align-items: cente
 #restart .stripes { stroke-width: 1.85; }
 #menu-toggle[aria-expanded="true"] .drawn { --front: var(--amber); }
 
-/* Bilderna i de primära: frågetecknet i sign.js, med ett varmt sken på plattan när man håller musen på det, och spegelpilen i arrow.js */
-#ask-hint.plate { transition: --flare 240ms ease-out; background: radial-gradient(closest-side, rgb(255 186 50 / calc(var(--flare) * .36)), rgb(255 186 50 / calc(var(--flare) * .14)) 55%, transparent) 50% 50% / 86% 104% no-repeat, var(--plate); }
-@media (hover: hover) { #ask-hint.plate:hover { --flare: 1; } }
+/* Bilderna i de primära: frågetecknet i sign.js och spegelpilen i arrow.js, med ett varmt sken på plattan när man håller musen på dem */
+:is(#ask-hint, #next).plate { transition: --flare 240ms ease-out; background: radial-gradient(closest-side, rgb(255 186 50 / calc(var(--flare) * .36)), rgb(255 186 50 / calc(var(--flare) * .14)) 55%, transparent) 50% 50% / 86% 104% no-repeat, var(--plate); }
+@media (hover: hover) { :is(#ask-hint, #next).plate:hover { --flare: 1; } }
 .plate .glyph { display: block; width: auto; height: 62px; filter: drop-shadow(1px 3px 3px #0c0220a0); }
 #next-picture { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; border-radius: inherit; } /* klipper bilden men inte ljuset utanför knappen */
 #next-arrow { display: block; width: 68px; height: 68px; filter: drop-shadow(1px 4px 4px #0c0220b3); }
 
 /* Dator och stående mobil: i raden längst ner. Primär går från fönstrets nederkant till 6 px ovanför raden. Sekundär ligger fritt, mitt på radens höjd. */
 @media (min-height: 501px), (orientation: portrait) {
-  #game { --minor: 58px; --minor-high: 46px; --major: 108px; --between: 8px; }
+  :is(#game, #about-drawer, #profile-drawer, #join-drawer) { --minor: 58px; --minor-high: 46px; --major: 108px; --between: 8px; }
   #game > header:has(#home.plate) { grid-template-columns: calc(var(--minor) + 4px) minmax(0, 1fr); }
   #game > header:has(#home.plate):has(#restart:not([hidden], :disabled)) { grid-template-columns: calc(2 * var(--minor) + 4px + var(--between)) minmax(0, 1fr); }
   #game > header:has(#home.plate) .heading { pointer-events: none; } /* rubrikens ruta går över hela raden, så annars tar den klicken på frågetecknet */
   #game .plate {
-    --rise: 6px; --sink: 0px; --over: calc(var(--bar) + 6px + var(--rise) - var(--sink)); --glow: color-mix(in srgb, var(--top) 97%, #b48cff);
+    --rise: 6px; --sink: 0px; --over: calc(var(--strip-pad) + var(--rise) - var(--sink)); --glow: color-mix(in srgb, var(--strip-color) 97%, #b48cff);
     --low: calc(var(--strip-edge) - 8px); /* listen längst ner på en iPhone. Bilden står ovanför den. */
     position: relative; width: var(--major); height: calc(var(--over) + var(--strip-row) + var(--strip-edge)); margin: calc(-1 * var(--over)) 0 calc(-1 * var(--strip-edge)); padding: 0 0 var(--low);
     border-radius: 14px 14px 0 0;
   }
   #game .plate.minor {
-    --low: 0px; --air: calc((var(--bar) + 6px + var(--strip-row) + 8px - var(--minor-high)) / 2); /* luften till radens kanter, uppe och nere */
-    width: var(--minor); height: var(--minor-high); margin: calc(var(--air) - var(--bar) - 6px) 0 calc(var(--air) - 8px); border-radius: 14px; justify-self: start;
+    --low: 0px; --air: calc((var(--strip-pad) + var(--strip-row) + 8px - var(--minor-high)) / 2); /* luften till radens kanter, uppe och nere */
+    width: var(--minor); height: var(--minor-high); margin: calc(var(--air) - var(--strip-pad)) 0 calc(var(--air) - 8px); border-radius: 14px; justify-self: start;
   }
   #game .plate:not(:disabled):active { --sink: 3px; } /* plattan blir lägre i stället för att flyttas, så att sidan inte växer nedåt */
   #game .plate.minor:not(:disabled):active { --sink: 0px; transform: translateY(2px); } /* den har luft under sig */
@@ -384,7 +411,7 @@ header { display: grid; grid-template-columns: 44px 1fr 44px; align-items: cente
      Plattan blir lägre här med, och bilden ligger kvar på den och klipps nertill. */
   .leaving { animation: plate-down 200ms ease-in forwards; }
   .arriving { animation: plate-down 320ms cubic-bezier(.4, 0, .7, -.4) reverse; }
-  @keyframes plate-down { to { --sink: calc(var(--bar) + 12px + var(--strip-row) + var(--strip-edge)); } }
+  @keyframes plate-down { to { --sink: var(--gone, calc(var(--strip) + 6px)); } }
   #game :is(.leaving, .arriving) { overflow-y: clip; padding-bottom: 0; }
   #game :is(.leaving, .arriving), :is(.leaving, .arriving) #next-picture { place-items: start center; place-content: start center; }
   :is(.leaving, .arriving) .glyph { transform: translateY(4px); }
@@ -392,12 +419,45 @@ header { display: grid; grid-template-columns: 44px 1fr 44px; align-items: cente
   @media (prefers-reduced-motion: reduce) { .leaving, .arriving { animation: none; } }
 }
 @media (max-width: 599px) and (orientation: portrait) {
-  #game { --minor: 52px; --minor-high: 42px; --major: 84px; }
+  :is(#game, #about-drawer, #profile-drawer, #join-drawer) { --minor: 52px; --minor-high: 42px; --major: 84px; }
   #game .plate.minor { border-radius: 11px; }
   .plate .drawn { width: 38px; }
   /* På resultatet i Slumpa behöver knapparna hela raden, så där står bara flaggan kvar till höger. Rubriken läses upp. */
   body:not(.menu) #game.random .heading > :not(#mode-flag, #mode-title) { display: none; }
   body:not(.menu) #game.random #mode-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+/* Test: på dator ligger den primära på en rund platta med skugga, som sticker upp ur raden och kapas av fönstrets nederkant. Den viktigaste knappen på namnsidan i Disco har klassen .round och ser likadan ut. Ta bort blocket så är den en platta från fönstrets kant, som på stående mobil.
+   Den är fixed, så att sidan inte växer när den åker ner under fönstrets kant. */
+@media (min-width: 600px) and (min-height: 501px) {
+  #game { --round: 90px; --below: 18px; --u: calc(var(--round) / 108); --label: calc(26 * var(--u)); } /* plattans storlek, hur mycket av den som ligger under fönstrets kant, måttet som allt på den räknas i, och textens storlek */
+  #game :is(.plate:not(.minor), .round) {
+    --low: 0px; position: fixed; left: 50%; bottom: calc(var(--strip-edge) - 8px - var(--below) - var(--sink)); translate: -50% 0; /* --low: 0, så att bilden står mitt i hela cirkeln, bakom banderollen */
+    width: var(--round); height: var(--round); margin: 0; padding: 0 0 var(--low); border-radius: 50%;
+    box-shadow: 0 4px 10px #0c0220b3, 0 1px 3px #0c0220b3, inset 0 1px #b48cff2e;
+  }
+  /* Knappens namn, på en gul banderoll vid fönstrets nederkant. Framsidan följer cirkelns rundning, och ändarna är vikta bakåt och sticker ut på sidorna, lite längre ner. De är mörkare in mot cirkeln, som av dess skugga. Banderollen är ::before och till 20 % genomskinlig, utom när man håller musen på knappen. Texten är ::after.
+     Skärmläsare läser aria-label på knappen. .round har texten i en span. */
+  #game .plate:not(.minor)::before, #game .round::before {
+    content: ""; position: absolute; inset: calc(58 * var(--u)) calc(-20 * var(--u)) auto; z-index: 1; width: auto; height: calc(32 * var(--u)); opacity: .8; transition: opacity 240ms ease-out;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-20 58 148 32'%3E%3CradialGradient id='t' gradientUnits='userSpaceOnUse' cx='54' cy='54' r='72'%3E%3Cstop offset='.75' stop-color='%235a3208'/%3E%3Cstop offset='.84' stop-color='%23a96f14'/%3E%3Cstop offset='.95' stop-color='%23e0a02c'/%3E%3C/radialGradient%3E%3Cpath d='M17 66H-17L-10.5 77.5L-17 89H17zM91 66H125L118.5 77.5L125 89H91z' fill='url(%23t)'/%3E%3Cpath d='M9.1 84L17.5 89V82zM98.9 84L90.5 89V82z' fill='%238a5410'/%3E%3Cpath d='M.3 60A54 54 0 0 0 9.1 84H98.9A54 54 0 0 0 107.7 60z' fill='%23ffc53d'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  }
+  @media (hover: hover) { #game :is(.plate:not(.minor), .round):hover::before { opacity: 1; } }
+  #game .plate:not(.minor)::after, #game .round > span {
+    content: attr(aria-label); content: attr(aria-label) / ""; position: absolute; inset: calc(58 * var(--u)) calc(-20 * var(--u)) auto; z-index: 1; display: flex; align-items: center; justify-content: center; width: auto; height: calc(32 * var(--u)); scale: none;
+    box-sizing: border-box; margin: 0; padding: 0 0 calc(4 * var(--u)); background: none;
+    color: var(--ink); font-size: calc(var(--label) * .66); line-height: 1; font-weight: 700; white-space: nowrap;
+  }
+  :is(#ask-hint, #next).plate { background-position: 50% calc(-.52 * var(--low) - 2px), 0 0; } /* skenet följer med bilden upp */
+  #ask-hint .glyph { height: calc(62 * var(--u)); }
+  #next-arrow { width: calc(64 * var(--u)); height: calc(64 * var(--u)); }
+  #game #next.plate:lang(es) { --label: calc(22 * var(--u)); } /* Otra palabra och Nouveau mot är längst */
+  #game #next.plate:lang(fr) { --label: calc(20 * var(--u)); }
+  #game .plate:is(.leaving, .arriving) { --gone: calc(var(--round) - var(--below) + 12px + var(--strip-edge)); overflow: visible; padding-bottom: var(--low); place-items: center; place-content: center; }
+  #game .plate:is(.leaving, .arriving) #next-picture { place-items: center; place-content: center; }
+  #game .plate :is(.glyph, #next-arrow) { transform: none; }
+}
+@media (min-width: 960px) and (min-height: 501px) {
+  #game { --round: 108px; --below: 24px; }
 }
 /* Undersidornas rubrik: W / Inställningar */
 .heading { grid-area: 1 / 2; display: flex; align-items: baseline; justify-content: center; gap: 7px; min-width: 0; font-size: 20px; line-height: 1.3; }
@@ -419,7 +479,6 @@ main { flex: 1; display: flex; flex-direction: column; align-items: center; just
    186 px är toppen, förklaringen och luften, och sedan kommer tangentbordets tre rader, se .key. */
 #game { --rows: calc(3 * clamp(44px, 7.4dvh, 56px) + env(safe-area-inset-top) + env(safe-area-inset-bottom)); --rest: calc(186px + var(--rows)); }
 .in-room #game { --rest: calc(204px + var(--rows)); } /* motståndarna i stället för förklaringen */
-.in-room #game:has(#home[hidden]):has(#peek[hidden]):has(#skip[hidden]) { --rest: calc(186px + var(--rows)); } /* utan knapp är toppen lägre */
 /* --board är brädets bredd och --small hur stora raderna är som man inte skriver på. De står på main, för klockan i Dagens ord räknar också med dem. */
 main { --small: .76; --board: max(180px, min(100%, 330px, (100dvh - var(--rest)) * var(--fill, 1.03))); }
 #board { display: grid; gap: 5px; width: var(--board); container-type: inline-size; }
@@ -532,6 +591,9 @@ body:has(#board.party) { overflow-y: clip; } /* så att sidan inte går att scro
 .key.wide { flex: 1.8 1 0; max-width: 84px; font-size: 15px; }
 /* Gissa ser ut som .primary i solo, även i rum. Den inre kanten är smalare, så att texten får plats på små skärmar, och följer tangentens ovansida. */
 .key[data-key="Enter"] { --face: var(--amber); color: var(--ink); }
+.word i { font-style: normal; }
+.guess-shape { display: none; } /* bara på bred dator */
+.enter-arrow { display: none; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .key[data-key="Enter"]::after { content: ""; position: absolute; inset: 3px 3px 7px; border: 1.5px solid var(--room); border-radius: 4px; }
 .key[data-key="Enter"]:is(:active, [data-down])::after { inset: 6px 3px 4px; }
 @media (hover: hover) and (pointer: fine) {
@@ -540,6 +602,7 @@ body:has(#board.party) { overflow-y: clip; } /* så att sidan inte går att scro
 }
 /* Sudda är rosa, som ingen bokstav kan bli. Mellanrummet gör det svårare att råka gissa när man vill sudda. */
 #keyboard .key[data-key="Backspace"] { flex-grow: 1.3; margin-right: 8px; }
+@media (max-width: 599px) and (orientation: portrait) { #keyboard .key[data-key="Backspace"] { margin-right: 0; } } /* på stående mobil ligger Gissa lika nära som de andra tangenterna */
 :is(#keyboard, .field-keyboard) .key[data-key="Backspace"] { font-size: 22px; line-height: 1; --face: var(--pink); color: var(--ink); }
 .key.g { --face: var(--green); } .key.y { --face: var(--amber); border-radius: 22px; } .key.x { --face: var(--off); }
 
@@ -558,7 +621,7 @@ body:has(#board.party) { overflow-y: clip; } /* så att sidan inte går att scro
 #countdown > span:first-child { display: block; padding: 5px 4px; }
 /* Siffrorna ritas i clock.js, två och två på en platta. Släckta streck syns svagt. */
 .clock { display: block; margin: 4px 7% 0; padding: 2px; border-radius: 9px; background: #000; }
-.clock svg { display: block; width: 100%; height: auto; fill: #ff3b30; }
+.clock svg { display: block; width: 100%; height: auto; fill: var(--amber); } /* test: gul. Innan var den röd, #ff3b30 */
 .clock rect { fill: #1f1b1b; }
 .clock path:not(.on) { opacity: .13; }
 @media (min-width: 600px) and (min-height: 501px) { #countdown { margin-top: 10px; } } /* på dator */
@@ -594,14 +657,12 @@ main:has(> #countdown:not([hidden])) #rival-area { display: none; } /* tom här,
 .in-room #legend { display: none; }
 /* Motståndarna ligger tätt under skärmens överkant, och brädet mitt i det som är kvar */
 .in-room #board { margin-block: auto; }
-/* Medan man spelar ligger toppen längst ner, under tangentbordet, på stående mobil och dator, med staplar som de andra sidfötterna.
+/* Medan man spelar eller tittar ligger toppen längst ner, under tangentbordet, på stående mobil och dator, med staplar som de andra sidfötterna.
    Tangentbordet stannar precis ovanför, så --strip måste vara hela höjden. Liggande mobil har sin egen lösning längre ner. */
 @media (min-height: 501px), (orientation: portrait) {
-  body:not(.watching) #game:has(> main:not([hidden])) { --strip-row: 44px; --strip-edge: max(8px, env(safe-area-inset-bottom)); --strip: calc(var(--bars-medium) + 6px + var(--strip-row) + var(--strip-edge)); }
-  body:not(.watching) #game:has(> main:not([hidden])):has(#home[hidden]):has(#peek[hidden]):has(#skip[hidden]) { --strip-row: 30px; } /* bara rubriken och klockan */
-  body:not(.watching) #game:has(> main:not([hidden])) > header.band { order: 1; position: sticky; bottom: 0; z-index: 2; height: var(--strip); margin: 0 0 calc(-1 * max(10px, env(safe-area-inset-bottom))); padding: calc(var(--bar) + 6px) 0 var(--strip-edge); }
-  body:not(.watching) #game:has(> main:not([hidden])) > header.band::before { top: var(--bar); }
-  body:not(.watching) #game:has(> main:not([hidden])) > header.band::after { top: 0; --bar-tile: var(--bars-short); --bar-x: calc(50% + 70px); } /* kortare vågor än tangentbordets, och förskjutna, så att de inte ser likadana ut */
+  body #game:has(> main:not([hidden])) > header.band { order: 1; position: sticky; bottom: 0; z-index: 2; height: var(--strip); margin: 0 0 calc(-1 * max(10px, env(safe-area-inset-bottom))); padding: var(--strip-pad) max(0px, var(--strip-side) - 8px) var(--strip-edge); }
+  body #game:has(> main:not([hidden])) > header.band::before { top: var(--bar); }
+  body #game:has(> main:not([hidden])) > header.band::after { top: 0; --bar-tile: var(--bars-short); --bar-x: calc(50% + 70px); } /* kortare vågor än tangentbordets, och förskjutna, så att de inte ser likadana ut */
   body:not(.watching) #game:has(> main:not([hidden])) > #keyboard::before { bottom: calc(-1 * var(--bars-medium)); } /* fortsätter bakom vågen i raden under */
   body:not(.watching) #game:has(> main:not([hidden])) > #keyboard { bottom: var(--strip); margin-bottom: 0; padding-bottom: 8px; }
   body:not(.watching) #game:has(> main:not([hidden])) .row { scroll-margin: 10px 0 310px; }
@@ -616,31 +677,41 @@ main:has(> #countdown:not([hidden])) #rival-area { display: none; } /* tom här,
   #rivals:not([hidden]) + #final-timer.alarm { color: var(--ink); scale: 1; transform-origin: center; --ripple: scale(1.4, 1.5); }
   .final :is(#rivals, #timer) { opacity: 0; pointer-events: none; transition: opacity 500ms; }
   .final #rivals:not([hidden]) + #final-timer { opacity: 1; transition: opacity 500ms 350ms; }
-  /* Dagens ord och Slumpa: ljusast överst och mörkare neråt, med brädet, tangentbordet och raden längst ner. Rutorna är mörkare än bakgrunden. */
-  :root:has(body:not(.in-room) #game:not([hidden])) { background: var(--foot); }
-  body:not(.in-room):has(#game:not([hidden])) { background: none; } /* färgen på :root syns över hela fönstret */
-  body:not(.in-room) #game:not([hidden]) #keyboard { --front: 68%; }
-  body:not(.in-room) #game:not([hidden]) #keyboard::before, body:not(.in-room) #game:not([hidden]) #keyboard::after { background: var(--room); }
+  /* Spelet, i alla lägen: ljusast överst och mörkare neråt, med brädet, tangentbordet och raden längst ner. Rutorna är mörkare än bakgrunden. */
+  :root:has(body > #game:not([hidden]) > main:not([hidden])) { background: var(--foot); }
+  body:has(> #game:not([hidden]) > main:not([hidden])) { background: none; } /* färgen på :root syns över hela fönstret */
+  body:not(.watching) #game:has(> main:not([hidden])) #keyboard { --front: 68%; }
+  body:not(.watching) #game:has(> main:not([hidden])) #keyboard::before, body:not(.watching) #game:has(> main:not([hidden])) #keyboard::after { background: var(--room); }
   /* Resultatet tar tangentbordets plats, med samma höjd, färg och våg: tre rader tangenter, två mellanrum och luften runt om */
-  #result {
+  :is(#result, #waiting) {
     --bar: var(--bars-medium);
     position: relative; isolation: isolate; display: grid; align-content: center; margin: 0 -8px;
     min-height: calc(3 * clamp(44px, 7.4dvh, 56px) + 14px + var(--bar) + 18px); padding: calc(var(--bar) + 6px) 18px 6px;
   }
-  /* I Dagens ord och Slumpa står bakgrunden kvar när ordet är klarat. Bara tangenterna sjunker, bakom raden längst ner, och sedan kommer resultatets innehåll upp på samma plats. */
-  body:not(.in-room) #game:has(> main > #board.party) > #keyboard { animation: none; }
-  body:not(.in-room) #game:has(> main > #board.party) > #keyboard > .keys { animation: keys-out 400ms ease-in forwards; }
+  /* Bakgrunden står kvar när ordet är klarat. Bara tangenterna sjunker, bakom raden längst ner, och sedan kommer resultatets innehåll upp på samma plats. */
+  body:not(.watching) #game:has(> main > #board.party) > #keyboard { animation: none; }
+  body:not(.watching) #game:has(> main > #board.party) > #keyboard > .keys { animation: keys-out 400ms ease-in forwards; }
   #game:has(> main > #board.party) > #result > * { animation: result-in 300ms ease-out; }
   @keyframes keys-out { to { transform: translateY(max(40dvh, 300px)); } }
   @keyframes result-in { from { transform: translateY(max(40dvh, 300px)); } }
-  #result::before, #result::after { content: ""; position: absolute; z-index: -1; left: calc(50% - 50vw); width: 100vw; background: var(--room); pointer-events: none; }
-  #result::before { top: var(--bar); bottom: calc(-1 * var(--bar)); }
-  #result::after { top: 0; }
-  /* Test: raden längst ner i Dagens ord och Slumpa har en rak kant, utan våg, linje och toning, både medan man spelar och på resultatet */
-  body:not(.in-room) #game:has(> main:not([hidden])) > header.band::before { top: 0; }
-  body:not(.in-room) #game:has(> main:not([hidden])) > header.band::after { content: none; }
-  body:not(.in-room) #game:not([hidden]) .row { --tile: var(--room); }
-  body:not(.in-room) #game:not([hidden]) .row.active { --tile: var(--top); } /* mörkast, så att den syns mest */
+  :is(#result, #waiting)::before, :is(#result, #waiting)::after { content: ""; position: absolute; z-index: -1; left: calc(50% - 50vw); width: 100vw; background: var(--room); pointer-events: none; }
+  :is(#result, #waiting)::before { top: var(--bar); bottom: calc(-1 * var(--bar)); }
+  :is(#result, #waiting)::after { top: 0; }
+  /* Disco: den som spelar har ingen knapp ut ur rummet under rundan. I demon ligger ögat och spolknappen där, på samma platta som i Dagens ord och Slumpa.
+     Plattan, rundan och klockan står mitt på radens höjd. --gap är luften till radens kanter, som --air i .plate.minor. */
+  .in-room #game:has(> main:not([hidden])) > header.band { grid-template-columns: calc(var(--minor) + 4px) 1fr calc(var(--minor) + 4px); }
+  .in-room #game:has(> main:not([hidden])) :is(#peek, #skip) {
+    --gap: calc((var(--strip-pad) + var(--strip-row) + 8px - var(--minor-high)) / 2); width: calc(var(--minor) + 4px); height: var(--minor-high);
+    margin: calc(var(--gap) - var(--strip-pad)) 0 calc(var(--gap) - 8px); border: 0; border-radius: 14px; background: var(--plate); box-shadow: 0 0 10px 6px color-mix(in srgb, var(--strip-color) 97%, #b48cff);
+  }
+  .in-room #game:has(> main:not([hidden])) > header.band > :is(.heading, #timer) { translate: 0 -2px; }
+  /* Raden längst ner har en rak kant, utan våg, linje och toning, både medan man spelar och när man är klar */
+  body #game:has(> main:not([hidden])) > header.band::before { top: 0; background: var(--strip-color); }
+  body #game:has(> main:not([hidden])) > header.band::after { content: none; }
+  body:not(.watching) #game:has(> main:not([hidden])) .row { --tile: var(--room); }
+  body:not(.watching) #game:has(> main:not([hidden])) #rivals .mini i:not(.g, .y, .x) { background: var(--room); }
+  body #game:has(> main:not([hidden])) #count { background: #5b3795d9; } /* nedräkningen, i bakgrundens färg */
+  body:not(.watching) #game:has(> main:not([hidden])) .row.active { --tile: var(--top); } /* mörkast, så att den syns mest */
 }
 :is(#start-match, #continue):disabled { --color: var(--floor); color: #b9a5d6; cursor: default; }
 #start-match, #continue, .to-lobby, .look-form .primary { width: 100%; }
@@ -649,7 +720,14 @@ main:has(> #countdown:not([hidden])) #rival-area { display: none; } /* tom här,
 .look-form label { font-size: 19px; font-weight: 700; }
 .look-form input { display: block; width: 100%; min-height: 52px; margin-top: 6px; }
 .avatar { flex: none; display: block; width: var(--size, 36px); height: var(--size, 36px); border-radius: 50%; overflow: hidden; }
-.avatar svg { display: block; width: 100%; height: 100%; }
+.avatar svg, .swatch svg { display: block; width: 100%; height: 100%; }
+/* Figuren man har valt snurrar ett varv, står stilla en stund och börjar om. Kulan bakom står still.
+   Den är sju bilder bakom varandra. De mellersta är mörka och syns som en kant när figuren står på sidan. */
+.avatar.spinning { position: relative; perspective: 240px; }
+.turntable { position: absolute; inset: 0; transform-style: preserve-3d; animation: turn 5s infinite; }
+.turntable svg { position: absolute; inset: 0; transform: translateZ(var(--z)); }
+.turntable .edge { filter: brightness(.35); }
+@keyframes turn { 0% { transform: rotateY(0); animation-timing-function: ease-in-out; } 50%, 100% { transform: rotateY(360deg); } }
 /* Inloggade spelare i ett rum. Taggarna når lite utanför rutan, så att figuren är lika stor som andras. */
 .avatar.member { border-radius: 0; overflow: visible; filter: drop-shadow(0 0 calc(var(--size, 36px) * .13) var(--glow)); }
 .avatar.member svg { overflow: visible; }
@@ -666,9 +744,9 @@ main:has(> #countdown:not([hidden])) #rival-area { display: none; } /* tom här,
 @media (min-width: 600px), (max-height: 500px) and (orientation: landscape) {
   .figures, .colors { grid-template-columns: repeat(8, minmax(0, 1fr)); }
 }
-.figures button:not([aria-pressed="true"]) { opacity: .55; }
+.figures button:not([aria-pressed="true"]) { opacity: .75; }
 .figures [aria-pressed="true"], .colors [aria-pressed="true"] { box-shadow: 0 0 0 3px var(--back, var(--room)), 0 0 0 6px var(--ring, var(--light)); }
-.swatch { display: block; width: 100%; aspect-ratio: 1; border-radius: 50%; }
+.swatch { display: block; width: 100%; aspect-ratio: 1; border-radius: 50%; overflow: hidden; }
 
 /* Inforuta med en pil mot en knapp. Pilen pekar ner, eller upp med .up. --arrow är var på bredden den sitter.
    Med en .bubble-close går den att stänga. */
@@ -688,8 +766,13 @@ main:has(> #countdown:not([hidden])) #rival-area { display: none; } /* tom här,
 @keyframes hover-hint { to { transform: translateY(4px); } }
 
 /* Profilen, i en låda. På liggande mobil är den en egen sida, se längre ner. */
-#profile-home, #about-home, #account-drawer-back, #name-done .ball, .sofa-button :is(.short, .seat), .cloth, #account-submit :is(svg, .short), #name-done:not(:has([hidden])) .save, #continue.flag-button :is(.short, .seat, .couch, .arrow) { display: none; }
+#profile-home, #about-home, #account-drawer-back, #name-done .ball, .sofa-button :is(.short, .seat, .bulbs, .ahead), .cloth, #account-submit :is(svg, .short), #name-done:not(:has([hidden])) .save, #continue.flag-button :is(.short, .seat, .couch, .arrow, .bulbs, .ahead) { display: none; }
 .drawer { --back: var(--floor); }
+/* Test: på dator och stående mobil har lådorna, utom prispallen, samma bakgrund som startsidan */
+@media (min-height: 501px), (orientation: portrait) {
+  .drawer:where(:not(#podium)) { --back: var(--room); background: var(--room); }
+  .drawer #share-code { --back: var(--room); }
+}
 #profile-title { display: flex; justify-content: space-between; gap: 12px; } /* steget, som 1/3, står längst till höger */
 #profile-title .username { flex: none; display: flex; align-items: center; max-width: 40%; font-weight: 400; }
 .username svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
@@ -703,7 +786,7 @@ main:has(> #countdown:not([hidden])) #rival-area { display: none; } /* tom här,
 /* Mörkt band kant i kant med lådan. Staplarna hänger neråt som i rubriken: de är urklippta ur bandet, så att innehållet syns i dem. */
 .drawer-footer {
   --bar: var(--bars-small); --bar-tile: var(--bars-panel);
-  position: sticky; bottom: 0; z-index: 1; background: var(--top);
+  position: sticky; bottom: 0; z-index: 1; background: var(--strip-color);
   margin: 26px -16px 0; padding: 10px var(--inset, 26px) max(10px, env(safe-area-inset-bottom));
 }
 /* Ligger i formuläret, som är smalare än lådan */
@@ -713,7 +796,7 @@ main:has(> #countdown:not([hidden])) #rival-area { display: none; } /* tom här,
 #join-drawer[open] { display: flex; flex-direction: column; }
 #join-drawer .drawer-footer { margin-top: auto; }
 .drawer-footer::before {
-  content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); pointer-events: none; background: var(--top);
+  content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); pointer-events: none; background: var(--strip-color);
 }
 .drawer-footer .primary { width: 100%; }
 /* Skugga uppåt när innehåll ligger dolt bakom sidfoten. Klassen sätts i app.js.
@@ -823,11 +906,11 @@ p.hint { margin: -3px 0 12px; font-size: 15px; line-height: 1.3; color: #d6c6ec;
 #room-code span, #share-code:not(.address) span, #share-code.address::after { box-shadow: inset 0 0 0 3px var(--light), inset 0 0 0 5px var(--back, var(--room)); }
 #share-code { --back: var(--floor); } /* dialogens och lådans bakgrund */
 #share-room { justify-self: end; width: var(--tile); min-height: var(--tile); } /* lika hög som kodens rutor */
-.to-lobby, #profile-save, #account-submit, #continue, #start-match, #join-enter { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.to-lobby, #profile-save, #account-submit, #continue, #start-match, #join-enter, #about-close { display: flex; align-items: center; justify-content: center; gap: 10px; }
 /* Test: Nästa och Gå in på dator och stående mobil har discokulan och biljetten till vänster, som Skapa och Gå med på startsidan.
    Kanten är en skugga i stället för en ram, så att de kan ligga ovanpå den och kapas av knappens ytterkant. Texten står 10 px till höger om knappens mitt, ungefär som på startsidan. */
 @media (min-height: 501px), (orientation: portrait) {
-  #name-done, #join-enter, .sofa-button, .flag-button, #profile-save { position: relative; overflow: hidden; border: 0; padding: 0 calc(var(--shown) - 12px) 0 calc(var(--shown) + 8px); box-shadow: inset 0 0 0 3px var(--color), inset 0 0 0 5px var(--room); }
+  #name-done, #join-enter, .sofa-button, .flag-button, #profile-save, #about-close { position: relative; overflow: hidden; border: 0; padding: 0 calc(var(--shown) - 12px) 0 calc(var(--shown) + 8px); box-shadow: inset 0 0 0 3px var(--color), inset 0 0 0 5px var(--room); }
   #name-done[data-kind="create"] { --ball: 80px; --shown: 55px; }
   #name-done[data-kind="create"] .ball { display: block; position: absolute; top: 50%; left: calc(var(--shown) - var(--ball)); translate: 0 -50%; width: var(--ball); height: var(--ball); border-radius: 50%; box-shadow: 0 0 0 2px var(--room); }
   #name-done[data-kind="enter"], #join-enter { --high: 56px; --shown: 58px; }
@@ -839,6 +922,10 @@ p.hint { margin: -3px 0 12px; font-size: 15px; line-height: 1.3; color: #d6c6ec;
   /* Spara har en lutande diskett, i profilen och när man byter namn i lobbyn */
   :is(#profile-save, #name-done[data-kind="save"]) { --high: 56px; --shown: 58px; }
   :is(#profile-save, #name-done[data-kind="save"]) .save { position: absolute; top: 50%; left: calc(var(--shown) - var(--high) * 74 / 68); translate: 0 -50%; width: calc(var(--high) * 74 / 68); height: var(--high); }
+  /* Tack i Om har en gul vinylskiva med W på etiketten. Den snurrar hela tiden. */
+  #about-close { --shown: 62px; --disc: 84px; }
+  #about-close svg { position: absolute; top: 50%; left: calc(var(--shown) - var(--disc)); translate: 0 -50%; width: var(--disc); height: var(--disc); }
+  #about-close .grooves { animation-play-state: running; }
   /* Starta, och nästa runda på ställningen, har den vajande målflaggan, utan stång, fast i vänsterkanten. Den är urblekt och hänger still tills ni är tillräckligt många. */
   .flag-button { --flag-plain: 1; --shown: 57px; --flag: 65px; }
   .flag-button:disabled { --flag-light: #a594bd; --flag-dark: #4b3570; --flag-gloss: .08; }
@@ -849,6 +936,7 @@ p.hint { margin: -3px 0 12px; font-size: 15px; line-height: 1.3; color: #d6c6ec;
   #name-done[data-kind="enter"], #join-enter { --high: 48px; --shown: 48px; }
   :is(#profile-save, #name-done[data-kind="save"]) { --high: 48px; --shown: 47px; }
   .flag-button { --shown: 49px; --flag: 56px; }
+  #about-close { --shown: 50px; --disc: 70px; }
   /* Här står knappen bredvid två andra, så texten får så mycket plats som möjligt. ::after håller den bara 10 px från mitten när det finns plats över. */
   .sofa-button { --shown: 44px; --sofa: 53px; }
   .sofa-button, .flag-button, #profile-save { padding-right: 10px; }
@@ -863,7 +951,7 @@ p.hint { margin: -3px 0 12px; font-size: 15px; line-height: 1.3; color: #d6c6ec;
   #continue.flag-button .full { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 /* Hus och inställningar till vänster, vidare till höger */
-.step-buttons { display: flex; justify-content: center; gap: 10px; }
+.step-buttons, .share-buttons { display: flex; justify-content: center; gap: 10px; }
 .icon { flex: none; display: grid; place-items: center; width: var(--icon); padding: 0; }
 #share-room svg, .icon svg, #profile-menu svg, #account-choices svg, #account-options svg, #profile-save svg, #account-submit svg, #join-enter svg, .to-lobby svg, #continue .arrow { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 symbol { overflow: visible; } /* så att inget klipps i kanten, till exempel på målflaggan */
@@ -961,14 +1049,22 @@ symbol { overflow: visible; } /* så att inget klipps i kanten, till exempel på
 #my-lang { order: -1; } /* överst, ovanför spelarna */
 #my-lang:has(> [hidden]) { display: none; } /* annars blir det ett tomt mellanrum ovanför rubriken */
 #players-title { margin-bottom: -8px; font: 700 19px/1.3 "Familjen Grotesk", system-ui, sans-serif; }
-/* Är spelarna många får listan egen scroll, så att resten av lobbyn står still. Den tar höjden som blir över men är aldrig
-   högre än sitt innehåll. Minst tre rader syns. Får inte ens de plats scrollar hela sidan. --count sätts i room.js.
-   Luften runt om gör att fokusringen inte klipps. */
-#players {
-  list-style: none; margin: -4px; padding: 4px; display: grid; grid-auto-rows: max-content; align-content: start; gap: 5px;
-  flex: 1 1 0px; overflow-anchor: none; min-height: calc(min(var(--count, 1), 3) * 49px + 7px); max-height: max-content; overflow: hidden auto;
+/* Börjar direkt efter figuren: radens luft 14 px, figuren 36 och mellanrummet 10. Väljer var och en språk står flaggan där, men rubriken flyttas inte. */
+@media (min-height: 501px), (orientation: portrait) {
+  #players-title { padding-left: 60px; }
 }
-#players.more { -webkit-mask: linear-gradient(#000 calc(100% - 36px), transparent); mask: linear-gradient(#000 calc(100% - 36px), transparent); } /* det finns fler längre ner */
+/* Är spelarna många får listan egen scroll, så att resten av lobbyn står still. Den tar höjden som blir över men är aldrig
+   högre än sitt innehåll. Minst tre rader syns. Finns det fler tonas den sista ut. Minst två syns hela för admin och tre för de andra, se fitPlayers i room.js. Får inte ens de plats scrollar hela sidan. --count sätts i room.js.
+   Luften runt om gör att fokusringen inte klipps, och upptill även kronan på admins figur. */
+#players {
+  list-style: none; margin: -14px -4px -4px; padding: 14px 4px 4px; display: grid; grid-auto-rows: max-content; align-content: start; gap: 5px;
+  flex: 1 1 0px; overflow-anchor: none; min-height: calc(min(var(--count, 1), 3) * 49px + 17px); max-height: max-content; overflow: hidden auto;
+}
+/* Det finns fler längre ner (.more) eller högre upp (.above). --cut är det som syns av sista raden, se fitList i room.js. */
+:is(#players, #scores) { --up: 0px; --down: 0px; }
+:is(#players, #scores).above { --up: 40px; }
+:is(#players, #scores).more { --down: var(--cut, 24px); }
+:is(#players, #scores):is(.above, .more) { --fade: linear-gradient(transparent, #000 var(--up), #000 calc(100% - var(--down)), transparent); -webkit-mask: var(--fade); mask: var(--fade); }
 #players li { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 14px; border-radius: 6px; background: var(--floor); }
 /* Texten åker in från höger och ut till vänster, om och om igen. Tiden, 7 s, står också i room.js.
    Bara transform, för två egenskaper kan hamna ur takt så att texten blinkar till när varvet börjar om. */
@@ -977,31 +1073,48 @@ symbol { overflow: visible; } /* så att inget klipps i kanten, till exempel på
 @keyframes drift { from { transform: translateX(calc(100cqw + 8px)); } to { transform: translateX(calc(-100% - 8px)); } }
 #players b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #players small { font-size: 15px; color: #d6c6ec; }
-.crown { flex: none; display: block; margin-left: auto; }
-.crown svg { display: block; fill: var(--amber); stroke: var(--amber); stroke-width: 1.5; stroke-linejoin: round; }
-#players .me { padding: 0; background: none; }
-#players .me button:not(.help-toggle) { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; min-height: 48px; padding: 4px 12px; border: 2px solid var(--floor); border-radius: 6px; background: none; text-align: left; }
-@media (hover: hover) and (pointer: fine) { #players .me button:not(.help-toggle):hover { border-color: #7a55b3; } }
+/* Admins krona sitter på sned på figuren och sticker upp lite ovanför raden. Listan har luft för den upptill, se #players. */
+.crowned { position: relative; flex: none; }
+.crown { position: absolute; top: -16px; left: -7px; rotate: -28deg; } /* underkanten följer figurens rundning upptill till vänster */
+/* Skon längst till höger på raden hos den som får försprång */
+.helped { flex: none; display: block; width: 26px; margin-left: auto; } /* samma spalt som pennan och botens ikon */
+:is(.helped, .bot-mark, .edit-mark) svg { display: block; margin-left: -4px; } /* ikonerna är 34 × 31 px och sticker ut lika mycket på båda sidor om spalten */
+.crown svg { display: block; width: 30px; height: 30px; fill: var(--amber); stroke: var(--amber); stroke-width: 1.5; filter: drop-shadow(0 2px 1.5px #0c0220aa); stroke-linejoin: round; }
+/* Gul ram runt hela raden, även skoknappen, och en ljusare bakgrund: samma som raden man skriver på i spelet, se .row.active */
+#players .me { --mine: #6440a0; padding: 0; border: 2px solid var(--amber); background: var(--mine); }
+#players .me button:not(.help-toggle) { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; min-height: 44px; padding: 4px 12px; border-radius: 4px; background: none; text-align: left; }
+@media (hover: hover) and (pointer: fine) { #players .me:has(button:not(.help-toggle):hover) { background: color-mix(in srgb, var(--mine) 90%, white); } }
 .away { opacity: .55; }
 #head-start .setting > span { display: inline-flex; align-items: center; gap: 8px; }
 .choices button:disabled { opacity: .35; cursor: default; }
 .setting.off > :first-child { opacity: .5; } /* rubriken på en avstängd rad */
 #help-where { margin: 0; text-align: center; color: #d6c6ec; }
-/* Admins bebisknapp på varje rad i lobbyn. Ljus när spelaren får hjälp, som andra val. */
+/* Admins skoknapp på varje rad i lobbyn. Ljus när spelaren får hjälp, som andra val. */
 .help-toggle, .remove-bot { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-left: auto; padding: 0; border-radius: 6px; background: var(--room); color: var(--off-text); }
 .help-toggle[aria-pressed="true"] { background: var(--light); color: var(--ink); }
-.help-toggle svg, .remove-bot svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.remove-bot svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #players li:not(.me):has(.help-toggle, .remove-bot) { padding-right: 4px; }
-/* Ordet "bot" står längst till höger, före admins kryss */
-#players .bot small { margin-left: auto; }
+/* Botens ikon står längst till höger, före admins kryss, se .bot-mark */
+#players li.bot { border: 2px solid var(--sky); padding: 2px 12px; } /* blå ram. Luften är 2 px mindre, så att raden är lika stor som de andra. */
+#players li.bot:has(.remove-bot) { padding-right: 2px; }
+/* Botens ikon och pennan står under varandra, i en egen spalt som är 26 px bred. --slot är knapparna till höger, skon och krysset.
+   Admin: spalten står före knapparna, även på min egen rad när den saknar knapp. */
+#players { --slot: 44px; }
+.bot-mark { flex: none; display: block; width: 26px; margin-left: auto; }
+#players .me:has(.help-toggle) button:not(.help-toggle) { padding-right: 0; } /* raden har redan 10 px före skoknappen */
+/* Pennan på min egen rad, längst till höger. Admins penna står mitt i knapparnas spalt. Har raden en skoknapp där står pennan i samma spalt som botens ikon. */
+.edit-mark { flex: none; display: block; width: 26px; margin-left: auto; }
+.edit-mark + .helped { margin-left: 6px; } /* båda ikonerna sticker ut 4 px, så annars blir det trångt */
+#players .me:not(:has(.help-toggle)) button:has(.crown) { padding-right: calc(var(--slot) / 2 - 11px); }
 .bot .remove-bot { margin-left: 0; }
-/* Sista raden för admin: lägg till en bot. Samma ram som min egen rad, men streckad. */
-#players .add-bot { padding: 0; background: none; }
-.add-bot button { flex: 1; min-width: 0; min-height: 48px; padding: 4px 12px; border: 2px dashed #7a55b3; border-radius: 6px; background: none; color: var(--off-text); font-weight: 700; }
-@media (hover: hover) and (pointer: fine) { .add-bot button:hover { border-color: var(--sky); color: var(--light); } }
-#players .me .help-toggle { margin-right: 4px; background: var(--floor); }
+/* Admins knapp under listan: lägg till en bot. Streckad ram. Den ligger lika tätt som raderna, 5 px: mellanrummet i #lobby-step är 16. */
+#add-bot { display: flex; margin-top: -11px; }
+.add-bot button { flex: 1; min-width: 0; min-height: 48px; padding: 4px 12px; border: 2px dashed var(--sky); border-radius: 6px; background: none; color: var(--light); font-weight: 700; transition: background-color 140ms ease-out; }
+.add-bot button:active { background: color-mix(in srgb, var(--sky) 20%, transparent); }
+@media (hover: hover) and (pointer: fine) { .add-bot button:hover { background: color-mix(in srgb, var(--sky) 20%, transparent); } }
+#players .me .help-toggle { margin-block: 2px; margin-right: 2px; } /* med ramens 2 px blir det 4 px runt om, som på de andra raderna */
 #players .me .help-toggle[aria-pressed="true"] { background: var(--light); }
-/* Ligger ovanpå listan. --x, --y och --half är bebisknappens mitt och halva storlek, från room.js. Pilen är 12 px hög och sitter 26 px från bubblans högerkant. */
+/* Ligger ovanpå listan. --x, --y och --half är skoknappens mitt och halva storlek, från room.js. Pilen är 12 px hög och sitter 26 px från bubblans högerkant. */
 #lobby-step { position: relative; }
 #help-tip { --arrow: calc(100% - 23px); position: absolute; z-index: 1; top: calc(var(--y) + var(--half) + 12px); right: calc(100% - var(--x) - 26px); width: max-content; max-width: min(100%, 320px); }
 .chips { display: inline-flex; gap: 4px; }
@@ -1025,15 +1138,38 @@ symbol { overflow: visible; } /* så att inget klipps i kanten, till exempel på
 .choices button { display: flex; align-items: center; gap: 8px; min-height: 44px; min-width: 44px; justify-content: center; padding: 0 11px; border-radius: 6px; background: var(--floor); font-size: 16px; line-height: 1.15; text-align: center; }
 /* Öppnar en låda med valen. Pilen är samma som på språkknappen på startsidan. */
 .choices .pick::after { content: ""; width: 8px; height: 8px; margin: -4px 2px 0; border: solid currentColor; border-width: 0 2.5px 2.5px 0; rotate: 45deg; }
+.choices .pick[aria-expanded="true"]::after { margin: 4px 2px 0; rotate: -135deg; }
+/* Språken på dator, i en fällmeny ovanpå sidan. På mobil är de en låda. Platsen räknas ut i room.js. */
+.lang-list { position: absolute; inset: auto; width: max-content; height: auto; margin: 0; padding: 4px; border: 0; border-radius: 10px; overflow: hidden auto; background: var(--floor); color: inherit; box-shadow: 0 10px 28px #000a, 0 0 0 1px #ffffff2e; transition: opacity 140ms ease-out; }
+.lang-list:popover-open { display: grid; grid-template: repeat(3, 40px) / repeat(2, auto); grid-auto-flow: column; align-content: start; gap: 2px; }
+.lang-list button:nth-child(n + 3) { grid-column: 2; } /* två till vänster och tre till höger */
+@starting-style { .lang-list:popover-open { opacity: 0; } }
+/* Två kolumner. Fast höjd, så att raderna aldrig sträcks ut. */
+.lang-list button { display: flex; align-items: center; gap: 8px; width: 100%; height: 40px; padding: 0 14px 0 10px; border-radius: 6px; background: none; font-size: 16px; line-height: 1.15; text-align: left; white-space: nowrap; }
+.lang-list button:hover { background: #6440a0; }
+.lang-list button[aria-pressed="true"] { background: var(--amber); color: var(--ink); font-weight: 700; }
 .choices [aria-pressed="true"] { background: var(--amber); color: var(--ink); font-weight: 700; }
 #summary { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; font-size: 16px; }
 #summary li { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 4px 12px; border-radius: 6px; background: var(--top); font-weight: 700; min-width: 0; line-height: 1.2; text-align: center; text-wrap: balance; }
 #summary .changed { animation: changed 1400ms ease-out; }
 @keyframes changed { 0%, 40% { background: var(--green); color: var(--ink); } }
-#edit-settings svg, #head-start-settings svg, #edit-head-start svg { stroke-width: 2; }
-#lobby-wait, #standings-wait, #waiting { margin: 0; text-align: center; }
-#lobby-wait, #standings-wait { color: #d6c6ec; }
-#waiting { min-height: 90px; padding: 20px; font-size: 19px; font-weight: 700; }
+/* Skon för försprång, #i-skate-color. Ljusblå i Om och på raderna i lobbyn, och i flera färger på admins knappar där.
+   I sidfoten är den enklare, #i-skate-stripes-color, med samma färg och tre streck som kugghjulet. */
+.skate { --boot: var(--sky); --wing: var(--boot); --wheel: var(--boot); }
+.help-toggle .skate { --boot: var(--pink); --wing: var(--light); --wheel: var(--amber); }
+.help-toggle:not([aria-pressed="true"]) .skate { opacity: .4; }
+#lobby-wait, #standings-wait { margin: 0; text-align: center; }
+#standings-wait { color: #d6c6ec; }
+#lobby-wait, #standings-wait.in-footer { color: var(--light); } /* i sidfoten */
+/* Prickarna efter "Väntar på Anna": ingen, en, två, tre och så om igen. Alla har sin plats hela tiden, så att texten står still. */
+.dots { white-space: nowrap; }
+.dots i { font-style: normal; animation: dot-one 1.4s step-end infinite; }
+.dots i:nth-child(2) { animation-name: dot-two; }
+.dots i:nth-child(3) { animation-name: dot-three; }
+@keyframes dot-one { 0% { opacity: 0; } 25% { opacity: 1; } }
+@keyframes dot-two { 0% { opacity: 0; } 50% { opacity: 1; } }
+@keyframes dot-three { 0% { opacity: 0; } 75% { opacity: 1; } }
+#waiting { text-align: center; font-size: 19px; font-weight: 700; } /* ytan är densamma som resultatets, se #result */
 
 #rival-area { display: contents; }
 #final-timer { display: none; } /* bara på stående mobil och dator, se .final */
@@ -1047,6 +1183,15 @@ symbol { overflow: visible; } /* så att inget klipps i kanten, till exempel på
 .mini i { width: 7px; height: 7px; border-radius: 1.5px; background: var(--floor); }
 .mini .g { background: var(--green); } .mini .y { background: var(--amber); border-radius: 50%; } .mini .x { background: #0f0420; }
 main { position: relative; }
+/* Discokulan bakom brädet, se board-ball.js. #ball-area är hela ytan ovanför tangentbordet, från kant till kant. Den tar ingen plats.
+   Canvasen fyller ytan, och kulan ritas större än den, så att ytterkanten aldrig syns. Den tonas in när .on sätts. */
+#ball-area { position: absolute; z-index: -1; top: calc(-1 * max(10px, env(safe-area-inset-top))); bottom: -10px; left: calc(50% - 50vw); width: 100vw; pointer-events: none; transition: opacity 400ms; }
+#board-ball { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 500ms; }
+#board-ball.on { opacity: 1; }
+/* I kolumnen med brädet, innanför framkanten till vänster */
+@media (max-height: 500px) and (orientation: landscape) { #ball-area { inset: -10px -6px calc(-1 * max(10px, env(safe-area-inset-bottom))) 0; width: auto; } }
+.watching #ball-area { display: none; }
+main:has(> #count:not([hidden]), #result-answer) > #ball-area { opacity: 0; } /* de ytorna täcker bara en del av kulan, så kanterna skulle synas */
 #count { position: absolute; z-index: 1; inset: 0; margin: 0; display: grid; place-items: center; font: 400 130px/1 Shrikhand, serif; color: var(--pink); background: #34175fd9; }
 
 /* Värden tittar, eller den som kom in sent: allas bräden, anpassat för en stor skärm */
@@ -1061,7 +1206,6 @@ main { position: relative; }
   .watching #timer { justify-self: end; margin-right: 44px; --ripple: scale(1.8, 2); }
   .watching #timer.alarm { scale: 1.3; }
 }
-#watch-abort:not(.abort) .sofa, #watch-abort.abort .arrow { display: none; }
 #watch-status { margin: 0; font-size: 22px; font-weight: 700; }
 #watch-late { margin: 0; padding: 8px 14px; border-radius: 6px; background: var(--amber); color: var(--ink); font-weight: 700; text-align: center; } /* den som kom in mitt i en runda */
 #watch-more { margin: 0; font-size: 18px; font-weight: 700; }
@@ -1076,7 +1220,7 @@ main { position: relative; }
 .card.solved .mini i:not(.g, .y, .x) { background: #0002; }
 .card.solved .mini .g { background: #00804b; }
 
-/* Innehållet står mitt emellan toppen och sidfoten. Mellan rundorna har bara admin en sidfot. */
+/* Innehållet står mitt emellan skärmens överkant och sidfoten */
 #standings { padding-bottom: 0; }
 #standings-info { display: contents; }
 #standings #standings-wait { order: 1; margin-bottom: auto; } /* efter listan, men före sidfoten */
@@ -1084,14 +1228,14 @@ main { position: relative; }
 #standings h2:focus { outline: none; }
 #standings-title button { padding: 0; background: none; overflow-wrap: anywhere; } /* visar prispallen igen */
 #standings-title button:active { transform: translateY(2px); }
-/* Resultatet har bara rundan i toppen, utan W och snedstreck. Då behövs den inte som rubrik också, men den läses upp. */
+/* På dator står rundan i sidfoten, utan W och snedstreck. Då behövs den inte som rubrik också, men den läses upp. På mobil är den rubriken. */
 /* Samma sak under en runda i Disco. Dagens ord och Slumpa har kvar W. */
 :is(#game:has(#standings:not([hidden])), .in-room #game:has(main:not([hidden]))) .heading > span { display: none; }
 :is(#game:has(#standings:not([hidden])), .in-room #game:has(main:not([hidden]))) #mode-title { top: 0; } /* inget W att rätta höjden efter */
-@media (min-height: 501px), (orientation: portrait) {
+@media (min-height: 501px), (orientation: portrait) { #standings #standings-words { margin-bottom: 14px; } } /* luft ner till listan */
+@media (min-width: 600px) and (min-height: 501px) {
   #standings-title.round { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   #standings-title.round + #standings-words { margin-top: auto; }
-  #standings #standings-words { margin-bottom: 14px; } /* luft ner till listan */
 }
 #standings-words { margin: -8px 0 0; text-align: center; font-size: 19px; }
 #standings-words em { font-style: normal; }
@@ -1121,9 +1265,23 @@ main { position: relative; }
 }
 /* Ett ord per språk, när språket är valfritt. De ligger som ord i en text, så att balance kan göra raderna ungefär lika långa. */
 #standings-words:has(span) { margin: -11px -3px -3px; font-size: 0; text-wrap: balance; }
-#standings-words span { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; margin: 3px; padding: 4px 12px; border-radius: 6px; background: var(--top); font-size: 19px; font-weight: 700; vertical-align: top; }
+#standings-words span { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin: 4px 8px; vertical-align: top; } /* bryts bara när rutorna betyder två ord */
+#standings-words span .answer { gap: 3px; margin: 0; }
+#standings-words span .answer i { width: 26px; height: 26px; border-radius: 5px; font-size: 17px; }
+@media (min-width: 600px) and (min-height: 501px) { #standings-words span .answer i { width: 34px; height: 34px; border-radius: 6px; font-size: 22px; } }
 #standings-words img { flex: none; }
 #scores { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+/* Bara listan scrollar, inte hela sidan, som spelarna i lobbyn. Den tar höjden som blir över, men är aldrig högre än sitt innehåll, och minst tre rader syns.
+   Luften runt om gör att ramen runt min egen rad inte klipps. På liggande mobil scrollar sidan. */
+@media (min-height: 501px), (orientation: portrait) {
+  #scores { grid-auto-rows: max-content; align-content: start; flex: 1 1 0px; min-height: calc(min(var(--count, 1), 3) * 72px + 2px); max-height: max-content; margin: -4px; padding: 4px; overflow: hidden auto; }
+}
+@media (min-width: 600px) and (min-height: 501px) {
+  #scores { margin-bottom: 16px; } /* plats för den runda knappen, som sticker upp ur sidfoten */
+  /* Börjar en bit ner på sidan i stället för mitt på höjden, så att det inte blir så tomt ovanför rubriken eller ordet. Det som blir över hamnar under listan. */
+  #standings #standings-title:not(.round), #standings #standings-title.round + #standings-words { margin-top: clamp(0px, 100dvh - var(--count, 1) * 72px - 245px, clamp(0px, 5dvh - 4px, 50px)); } /* ingen luft när listan behöver höjden: 72 px är en rad, och 245 px allt annat */
+  #standings { padding-top: 4px; }
+}
 #scores li { display: grid; grid-template-columns: var(--place, 18px) auto 44px 1fr auto auto; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 6px; background: var(--floor); }
 /* Namnet, och flaggan för språket när det är valfritt */
 #scores .who { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -1145,7 +1303,7 @@ main { position: relative; }
 #scores :is(.top, .silver, .bronze) .mini .g { background: #00804b; }
 #scores :is(.top, .bronze) .mini .y { background: #fff; }
 #scores .silver .mini .y { background: #e88c00; }
-#scores b { overflow: hidden; text-overflow: ellipsis; }
+#scores b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #scores strong { min-width: 40px; text-align: right; font-size: 24px; font-variant-numeric: tabular-nums; }
 
 #toast {
@@ -1204,6 +1362,21 @@ main { position: relative; }
 :is(#start, #lobby, #name-form, #standings) .step-buttons::before, #watch-footer::before, #keyboard::before, :is(#start, #lobby, #name-form, #standings) .step-buttons::after, #watch-footer::after, #keyboard::after { content: ""; position: absolute; z-index: -1; left: calc(50% - 50vw); width: 100vw; background: var(--foot); pointer-events: none; }
 :is(#start, #lobby, #name-form, #standings) .step-buttons::before, #watch-footer::before, #keyboard::before { top: var(--bar); bottom: 0; }
 :is(#start, #lobby, #name-form, #standings) .step-buttons::after, #watch-footer::after, #keyboard::after { top: 0; }
+/* Den som tittar har spelets färger och sidfot på dator och stående mobil, se body #game:has(> main:not([hidden])) högre upp.
+   Soffan ligger till vänster i den, och förklaringen av färgerna står ovanför. */
+@media (min-height: 501px), (orientation: portrait) {
+  #watch-footer { position: static; order: 0; display: flex; justify-content: center; margin: 0; padding: 0 0 12px; filter: none; }
+  #watch-footer::before, #watch-footer::after { content: none; }
+  #game #watch-abort { position: fixed; z-index: 3; left: 16px; bottom: var(--strip-mid); translate: 0 50%; }
+  .watching #timer { margin: 0; line-height: 1.2; --ripple: scale(1.4, 1.5); }
+  .watching #timer.alarm { scale: 1.15; }
+  .watching #skip { translate: calc(var(--minor) + 4px + var(--between)) 0; } /* i demon, bredvid soffan */
+  .card:not(.solved) { background: var(--room); }
+}
+@media (min-width: 960px) and (min-height: 501px) {
+  .watching #game:has(> main:not([hidden])) > header.band { padding-inline: max(0px, 50% - var(--page) / 2); } /* lika brett som på de andra sidorna, fast brädena tar hela bredden */
+  #game #watch-abort { left: max(16px, 50% - var(--page) / 2); }
+}
 
 @media (max-width: 599px), (max-height: 500px) and (orientation: landscape) {
   /* Labeln för rumskoden syns inte, men läses upp. Ordet står i rutorna tills man skriver, med markören till vänster om bokstaven. */
@@ -1211,9 +1384,9 @@ main { position: relative; }
   #code:placeholder-shown + span i::before { content: attr(data-ghost); grid-area: 1 / 1; color: #a294ba; }
   #code:placeholder-shown + span .active::after { grid-area: 1 / 1; justify-self: start; margin-left: 9px; }
 }
+/* På smala telefoner på liggande syns inte texten "Ordet var", men den läses upp */
+@media (max-width: 599px) and (max-height: 500px) and (orientation: landscape) { #standings-words em { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 @media (max-width: 599px) {
-  /* Texten "Ordet var" syns inte, men läses upp */
-  #standings-words em { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .answer { margin: 3px; }
   /* Texten "Rumskod" syns inte, men läses upp. Koden och dela-knappen står tillsammans i mitten. */
   #invite { grid-template-columns: auto auto; justify-content: center; column-gap: 20px; }
@@ -1227,7 +1400,7 @@ main { position: relative; }
   :is(#code-form, #account-form:has(#handle-field[hidden])) .code-row { justify-content: center; }
   #handle-field[hidden] ~ :is(#pin-field, #old-pin-field) #account-error { max-width: 280px; margin-inline: auto; } /* lika brett som sifferknapparna */
   /* Ett ord per språk på resultatet */
-  #standings-words span { gap: 6px; min-height: 32px; margin: 2px; padding: 3px 9px; font-size: 15px; }
+  #standings-words span { gap: 6px; margin: 3px 6px; }
   #podium-steps { margin-bottom: 6px; } /* knappen tätt under pallen */
   .setting { gap: 8px; font-size: 16px; }
   .choices button { padding: 0 9px; font-size: 15px; }
@@ -1301,7 +1474,7 @@ main { position: relative; }
   #modes > :is(h2:first-child, h2:first-child + p) { grid-column: 1; }
   #modes > h2 { grid-row: 1; font: 400 44px/1.15 Shrikhand, serif; }
   #modes > h2:not(:first-child) { margin-top: 0; }
-  #modes > p { grid-row: 2; margin: 2px -8px 20px; font-size: 19px; }
+  #modes > p { grid-row: 2; margin: -6px -8px 20px; font-size: 19px; } /* tätt under rubriken, som har tom luft under bokstäverna */
   /* Skapa och Gå med ligger under varandra, i höjd med Dagens ord och Slumpa */
   #modes > .pair { grid-area: 3 / 1 / span 2; grid-template-columns: 1fr; grid-auto-rows: 1fr; gap: var(--between); }
   #modes > [data-mode="daily"] { grid-row: 3; }
@@ -1315,27 +1488,30 @@ main { position: relative; }
   /* Texten står till vänster med en beskrivning under, på samma plats som i Dagens ord och Slumpa */
   .pair :is(#create-room, #join-room) { padding: 8px 18px 8px calc(var(--tall) * 76 / 68 + 18px); }
 }
-/* Stående mobil: mer luft runt tangenterna i Dagens ord och Slumpa, --air uppe och nere. Resultatet är lika högt, så att brädet står still. Minst på låga telefoner, där brädet behöver höjden. */
+/* Stående mobil: luften runt tangenterna är --air uppe och nere, i Dagens ord, Slumpa och Disco. Resultatet och väntetexten är lika höga, så att brädet står still. Minst på låga telefoner, där brädet behöver höjden. */
 @media (max-width: 599px) and (orientation: portrait) {
-  body:not(.in-room) #game { --air: clamp(6px, 4dvh - 14px, 18px); --rest: calc(172px + var(--rows) + 2 * var(--air)); }
-  /* Raden längst ner är 50 px hög, 14 px lägre än på dator. Plattorna räknar ut sin plats av --strip-row, och spegelpilen är mindre så att den ryms på sin. */
-  body:not(.in-room) #game:has(> main:not([hidden])) { --strip-row: 30px; }
+  body:not(.watching) #game { --air: clamp(6px, 4dvh - 14px, 18px); --rest: calc(130px + var(--strip-pad) + var(--strip-row) + var(--rows) + 2 * var(--air)); }
+  body.in-room #game { --rest: calc(148px + var(--strip-pad) + var(--strip-row) + var(--rows) + 2 * var(--air)); } /* motståndarna i stället för förklaringen */
+  /* Raden längst ner är 50 px hög, 14 px lägre än på dator. Det står i --strip-row överst i filen, och spegelpilen är mindre så att den ryms på sin. */
   body:not(.in-room) #game:has(> main:not([hidden])) > header.band .heading { margin-block: -3px; } /* W:ets rad är 36 px, och får inte göra raden högre */
   #next-arrow { width: 54px; height: 54px; }
-  body:not(.in-room) #game:has(> main:not([hidden])) > #keyboard { padding-top: calc(var(--bar) + 10px + var(--air)); padding-bottom: calc(8px + var(--air)); }
-  body:not(.in-room) #result { min-height: calc(3 * clamp(44px, 7.4dvh, 56px) + 14px + var(--bar) + 18px + 2 * var(--air)); }
-  /* Brädet får vara större än i Disco, och det mesta av luften som ändå blir över hamnar ovanför: tre delar ovanför och en under förklaringen av färgerna.
+  body:not(.watching) #game:has(> main:not([hidden])) > #keyboard { padding-top: calc(var(--bar) + 10px + var(--air)); padding-bottom: calc(8px + var(--air)); }
+  body:not(.watching) :is(#result, #waiting) { min-height: calc(3 * clamp(44px, 7.4dvh, 56px) + 14px + var(--bar) + 18px + 2 * var(--air)); }
+  /* I Dagens ord och Slumpa hamnar det mesta av luften som blir över ovanför brädet: tre delar ovanför och en under förklaringen av färgerna.
      -12 px är mellanrummet i main. Med klockan i Dagens ord står brädet mitt i det som är kvar, som förut. */
-  body:not(.in-room) main { --board: max(180px, min(100%, 370px, (100dvh - var(--rest)) * var(--fill, 1.03))); }
+  body:not(.watching) main { --board: max(180px, min(100%, 370px, (100dvh - var(--rest)) * var(--fill, 1.03))); }
   body:not(.in-room) main:has(> #countdown:not([hidden])) { --board: max(180px, min(100%, 370px, (100dvh - var(--rest) - 40px) * var(--fill, 1.03))); } /* klockan är ungefär 40 px högre än det som försvinner */
   body:not(.in-room) main:not(:has(> #countdown:not([hidden])))::before { content: ""; flex: 3 0 0px; margin-bottom: -12px; }
   body:not(.in-room) main:not(:has(> #countdown:not([hidden])))::after { content: ""; flex: 1 0 0px; margin-top: -12px; }
 }
-/* Bred dator: Dagens ord och Slumpa är lika breda som startsidan, med större bräde, tangenter och resultat. --key-high är tangenternas höjd och --key-wide bredden, med samma proportioner som på mindre datorer. */
+/* Bred dator: spelet, i Dagens ord, Slumpa och Disco, är lika brett som startsidan, med större bräde, tangenter och resultat. --key-high är tangenternas höjd och --key-wide bredden, med samma proportioner som på mindre datorer. */
 @media (min-width: 960px) and (min-height: 501px) {
-  body:not(.in-room):has(> #game:not([hidden]) > main:not([hidden])) { max-width: calc(var(--page) + 16px); } /* 16 px är luften på sidorna i body */
-  body:not(.in-room) #game { --key-high: clamp(44px, 7.4dvh, 68px); --key-wide: max(46px, var(--key-high) * .82); --air: clamp(8px, 2.5dvh, 28px); --rows: calc(3 * var(--key-high) + env(safe-area-inset-top) + env(safe-area-inset-bottom)); --rest: calc(194px + var(--rows) + 2 * var(--air)); }
-  body:not(.in-room) main { --board: max(180px, min(100%, 520px, (100dvh - var(--rest)) * var(--fill, 1.03))); }
+  body:not(.watching):has(> #game:not([hidden]) > main:not([hidden])) { max-width: calc(var(--page) + 16px); } /* 16 px är luften på sidorna i body */
+  body:not(.watching) #game { --key-high: clamp(44px, 7.4dvh, 68px); --key-wide: max(46px, var(--key-high) * .82); --air: clamp(8px, 2.5dvh, 28px); --rows: calc(3 * var(--key-high) + env(safe-area-inset-top) + env(safe-area-inset-bottom)); --rest: calc(138px + var(--strip-pad) + var(--strip-row) + var(--rows) + 2 * var(--air)); }
+  body:not(.watching) main { --board: max(180px, min(100%, 520px, (100dvh - var(--rest)) * var(--fill, 1.03))); }
+  /* Disco: motståndarna i stället för förklaringen */
+  body.in-room #game { --rest: calc(156px + var(--strip-pad) + var(--strip-row) + var(--rows) + 2 * var(--air)); }
+  #waiting { font-size: 24px; }
   /* Rubriken står mitt i raden längst ner, lite ovanför mitten eftersom loggans tyngd ligger i underkanten. Rör inte radens luft: knapparnas mått räknar med den, se .plate. */
   body:not(.in-room) .heading { translate: 0 -2.5px; }
   body:not(.in-room) .heading > .logo { display: none; }
@@ -1345,17 +1521,42 @@ main { position: relative; }
   body:not(.in-room) .heading > :is(#mode-flag, #mode-title) { top: 1px; }
   body:not(.in-room) .heading > #mode-flag { --flag: 22px; top: 1.5px; } /* 16,5 px hög, som o:et */
   body:not(.in-room) .heading > #mode-title { font-size: 23.7px; } /* S:et i Slumpa blir lika högt som o:et i loggan */
-  body:not(.in-room) :is(#board, .row) { gap: 7px; }
+  body:not(.watching) :is(#board, .row) { gap: 7px; }
   #result-answer .answer { --gap: 7px; }
-  body:not(.in-room) .tile:not(.y) { border-radius: 8px; }
+  body:not(.watching) .tile:not(.y) { border-radius: 8px; }
   body:not(.in-room) #legend { font-size: 17px; }
-  body:not(.in-room) #keyboard .key { max-width: var(--key-wide); height: var(--key-high); font-size: 23px; }
-  body:not(.in-room) #keyboard .key.wide { max-width: calc(var(--key-wide) * 1.8); font-size: 18px; }
-  body:not(.in-room) #keyboard .key[data-key="Backspace"] { font-size: 26px; }
-  body:not(.in-room) #keyboard .key.y { border-radius: calc(var(--key-wide) / 2); }
+  body:not(.watching) #keyboard .key { max-width: var(--key-wide); height: var(--key-high); font-size: 23px; }
+  body:not(.watching) #keyboard .key.wide { max-width: calc(var(--key-wide) * 1.8); font-size: 18px; }
+  body:not(.watching) #keyboard .key[data-key="Backspace"] { font-size: 26px; }
+  body:not(.watching) #keyboard .key.y { border-radius: calc(var(--key-wide) / 2); }
+  /* Gissa är en hög knapp 10 px till höger om tangentbordets bredaste rad, lika hög som de tre raderna, med bokstäverna under varandra och en Enter-pil.
+     Den är inte med i raden, så resten av tangentbordet står mitt på sidan. --lefts och --rights är tangenterna i den bredaste raden, se drawKeyboard i ui.js. */
+  body:not(.watching) #keyboard .key[data-key="Backspace"] { margin-right: 0; }
+  body:not(.watching) #keyboard .key[data-key="Enter"] {
+    --tall: calc(3 * var(--key-high) + 14px); --keys: calc(var(--lefts) + var(--rights));
+    --inset: calc((var(--step-keys) * var(--key-wide) + var(--step-gaps) * 4px) * .3); --step: calc(var(--step-row) * (var(--key-high) + 7px)); /* hur långt in foten går, en knapp tredjedel av vägen till de kortare raderna, och hur långt ner den börjar */
+    position: absolute; top: calc(var(--bar) + 10px + var(--air)); left: calc(50% + (var(--keys) * var(--key-wide) + (var(--keys) - 1) * 4px) / 2 + 10px - var(--inset));
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; width: calc(var(--key-wide) * 1.4 + var(--inset)); max-width: none; height: var(--tall); --lower: calc(var(--tall) * .055); padding: var(--lower) 0 4px var(--inset); /* --lower: texten och pilen står hälften så långt under mitten */
+    clip-path: polygon(var(--inset) 0, 100% 0, 100% 100%, 0 100%, 0 var(--step), var(--inset) var(--step)); /* så att bokstäverna ovanför foten går att trycka på */
+  }
+  /* Formen ritas i ui.js, se drawGuessShape */
+  body:not(.watching) #keyboard .key[data-key="Enter"]::before, body:not(.watching) #keyboard .key[data-key="Enter"]::after { content: none; }
+  body:not(.watching) #keyboard .key[data-key="Enter"]:is(:active, [data-down]) { padding-block: calc(var(--lower) + 3px) 1px; }
+  body:not(.watching) .guess-shape { display: block; position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; }
+  .guess-shape .lip { fill: color-mix(in srgb, var(--face) var(--front, 68%), black); }
+  .guess-shape .shine { fill: color-mix(in srgb, var(--face) 78%, white); }
+  .guess-shape .top { fill: var(--face); }
+  .guess-shape .line { fill: none; stroke: var(--room); stroke-width: 1.5; }
+  .key:is(:active, [data-down]) > .guess-shape g { transform: translateY(3px); }
+  .tabbing .key:focus-visible > .guess-shape .line { stroke: var(--light); stroke-width: 3; } /* den vanliga fokusringen klipps av formen */
+  #keyboard .word { display: grid; justify-items: center; font-size: min(22px, (var(--tall) - 60px) / var(--count)); line-height: 1; text-transform: uppercase; }
+  .enter-arrow { display: block; translate: -8px -4px; } /* pilens lodräta streck, till höger i bilden, står mitt under bokstäverna */
+  /* Tangenterna sjunker var för sig när ordet är klarat. Rörde sig raderna skulle Gissa räkna sin plats från sin rad i stället. */
+  body:not(.watching) #game:has(> main > #board.party) > #keyboard > .keys { animation: none; }
+  body:not(.watching) #game:has(> main > #board.party) > #keyboard .key { animation: keys-out 400ms ease-in forwards; }
   /* Tangentbordet och resultatet är lika höga, så att brädet står still när ordet är klart. --air är extra luft uppe och nere. */
-  body:not(.in-room) #game:has(> main:not([hidden])) > #keyboard { padding-top: calc(var(--bar) + 10px + var(--air)); padding-bottom: calc(8px + var(--air)); }
-  body:not(.in-room) #result { min-height: calc(3 * var(--key-high) + 14px + var(--bar) + 18px + 2 * var(--air)); padding-inline: 8px; }
+  body:not(.watching) #game:has(> main:not([hidden])) > #keyboard { padding-top: calc(var(--bar) + 10px + var(--air)); padding-bottom: calc(8px + var(--air)); }
+  body:not(.watching) :is(#result, #waiting) { min-height: calc(3 * var(--key-high) + 14px + var(--bar) + 18px + 2 * var(--air)); padding-inline: 8px; }
   #result h2 { font-size: 36px; }
   #result p { font-size: 19px; }
   #stats dt { font-size: 17px; }
@@ -1373,6 +1574,278 @@ main { position: relative; }
   /* Luften är 12 px ovanför texten, mellan texten och siffrornas plattor, och under dem. Radhöjden ger 5 px runt versalerna. */
   #countdown > span:first-child { padding-block: 7px 0; }
   .clock { margin: 5px 0 12px; }
+}
+/* Namnsidan, inställningarna, försprånget och lobbyn i Disco, på dator och stående mobil: ljust sidhuvud och mörk sidfot utan våg. Om har samma sidfot.
+   .tray är de små knapparna i sidfoten. De ser ut som .plate.minor i Dagens ord och Slumpa. */
+.tray { --front: var(--sky); }
+.go-home:not(.draft) .rewind, .go-home.draft .exit { display: none; } /* spola tillbaka tills rummet är skapat, sedan dörren ut */
+@media (hover: hover) { .tray:hover { --front: color-mix(in srgb, var(--sky) 65%, white); } }
+@media (min-height: 501px), (orientation: portrait) {
+  .in-room #game:has(> :is(#name-form, #lobby):not([hidden])) > header.band::before, .in-room #game:has(> :is(#name-form, #lobby):not([hidden])) > header.band::after { background: var(--foot); }
+  :is(#name-form, #lobby, #standings) .step-buttons { align-items: center; height: var(--strip); padding-block: 0 calc(var(--strip-edge) - 8px); } /* som i Dagens ord och Slumpa */
+  :is(#name-form, #lobby, #standings) .step-buttons::before { top: 0; background: var(--strip-color); }
+  :is(#name-form, #lobby, #standings) .step-buttons::after, .drawer-footer::before { content: none; }
+  :is(#game, #about-drawer, #join-drawer, #profile-drawer) .tray {
+    display: grid; place-items: center; flex: none; width: calc(var(--minor) + 4px); height: var(--minor-high); min-height: 0; padding: 0; border: 0; border-radius: 14px;
+    background: var(--plate); box-shadow: 0 0 10px 6px color-mix(in srgb, var(--strip-color) 97%, #b48cff);
+  }
+  #profile-drawer #profile-home.tray { display: none; } /* bara på liggande mobil */
+  #head-start-tip { --arrow: calc((var(--minor) + 4px) * 1.5 + 7px); }
+  #profile-guest { --arrow: calc(var(--minor) + 4px + var(--icon) / 2 + 7px); } /* kontoknappen, efter plattan */
+  /* Rubriken, W / Inställningar, står längst ner till höger som i Slumpa. Den ligger kvar i sidhuvudet i koden, men är fäst vid fönstret, precis som sidfoten.
+     --row är höjden på raden den står mitt i. Sidhuvudet syns bara när rumskoden ligger där. */
+  .in-room #game:has(> :is(#name-form, #lobby):not([hidden])) > header.band { z-index: 2; }
+  .in-room #game:has(> :is(#name-form, #lobby):not([hidden])) > header.band:not(:has(> #invite:not([hidden]))) { margin: 0; padding: 0; }
+  .in-room #game:has(> :is(#name-form, #lobby):not([hidden])) > header.band:not(:has(> #invite:not([hidden])))::before, .in-room #game:has(> :is(#name-form, #lobby):not([hidden])) > header.band:not(:has(> #invite:not([hidden])))::after { content: none; }
+  .in-room #game:has(> :is(#name-form, #lobby):not([hidden])) .heading { --row: var(--minor-high); position: fixed; right: max(18px, 50% - var(--content) / 2); bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--row) / 2); translate: 0 calc(50% + 1px); pointer-events: none; }
+}
+/* Stående mobil: allt på en rad, med de små knapparna till vänster och den viktigaste i resten av bredden */
+@media (max-width: 599px) and (min-height: 501px), (max-width: 599px) and (orientation: portrait) {
+  :is(#name-form, #lobby, #standings) .step-buttons { justify-content: flex-start; gap: var(--between); padding-inline: var(--strip-side); } /* samma luft till skärmens kanter och mellan plattorna som i Dagens ord och Slumpa */
+  :is(#name-form, #lobby, #standings) .step-buttons > :is(.primary, #start-box, #lobby-wait) { flex: 1; min-width: 0; }
+  /* Knappen är lika hög som plattorna bredvid, och bilderna i den krymper lika mycket */
+  :is(#name-form, #lobby, #standings) .step-buttons .primary { height: var(--minor-high); min-height: 0; padding-block: 0; }
+  #name-done[data-kind="create"] { --ball: 60px; --shown: 40px; }
+  :is(#name-done[data-kind="enter"], #join-enter) { --high: 42px; --shown: 42px; }
+  :is(#name-done[data-kind="save"], #profile-save) { --high: 42px; --shown: 41px; }
+  #about-close { --shown: 44px; --disc: 61px; }
+  :is(#lobby, #standings) .sofa-button { --shown: 28px; --sofa: 46px; padding-left: calc(var(--shown) + 14px); } /* bara en smal bit av soffan syns, så att hela texten och pilen får plats bredvid två plattor */
+  :is(#lobby, #standings) .step-buttons .sofa-button .arrow { display: block; flex: none; margin-left: -5px; } /* närmare texten */
+  :is(#lobby, #standings) .sofa-button::after { flex-basis: 8px; } /* texten lite längre från soffan när det finns plats över */
+  :is(#lobby, #standings) .flag-button { --shown: 43px; --flag: 49px; }
+  /* Resultatet i Disco: inget sidhuvud. Rundan är rubrik i innehållet, och väntetexten står mitt i sidfoten. */
+  .in-room #game:has(> #standings:not([hidden])) > header.band { margin: 0; padding: 0; }
+  .in-room #game:has(> #standings:not([hidden])) > header.band::before, .in-room #game:has(> #standings:not([hidden])) > header.band::after { content: none; }
+  .in-room #game:has(> #standings:not([hidden])) .heading { display: none; }
+  /* Rubriken står överst. Ordet och listan står mitt i höjden som är kvar, och flyttas uppåt ju fler spelarna är. */
+  #standings { padding-top: 2px; } /* sidan har redan minst 10 px luft upptill */
+  #standings #standings-title { margin-block: 0 2px; } /* lite mindre luft till orden än mellan orden och listan */
+  #standings #standings-words { margin-top: auto; }
+  /* Med många spelare, när listan scrollar, hamnar det som blir över av höjden under listan, och inte ovanför orden */
+  #standings:has(> #scores:is(.more, .above)) #standings-words { margin-top: 0; }
+  #standings #standings-wait { margin-bottom: 0; } /* annars blir det mer luft under än över */
+  /* Poänglistan: mindre bräden och poäng, så att namnen får mer plats. En rad är 50 px med mellanrummet, i stället för 72. Figuren bestämmer höjden. */
+  #scores { min-height: calc(min(var(--count, 1), 3) * 50px + 2px); }
+  #scores li { grid-template-columns: var(--place, 18px) auto 30px minmax(0, 1fr) auto auto; gap: 8px; padding: 4px 10px; }
+  #scores .mini, #scores .mini div { gap: 1px; }
+  #scores .mini i { width: 5px; height: 5px; }
+  #scores strong { min-width: 34px; margin-left: -3px; font-size: 20px; } /* nära rundans poäng. Tre siffror ryms i bredden, så att rundans poäng står i linje även för den som har 0. */
+  /* Med olika språk ligger flaggan ovanpå figuren, snett upp till höger, i stället för efter namnet (test, innan låg den bakom).
+     .who försvinner som ruta, så att flaggan kan ligga i figurens kolumn. Då måste alla kolumner stå här. */
+  #scores li:has(.who img) { grid-template-columns: var(--place, 18px) auto 36px minmax(0, 1fr) auto auto; isolation: isolate; }
+  #scores li:has(.who img) > * { grid-row: 1; }
+  #scores li:has(.who img) > .place { grid-column: 1; }
+  #scores li:has(.who img) > .avatar { grid-column: 2; }
+  #scores li:has(.who img) > .mini { grid-column: 3; margin-left: 6px; } /* plats för flaggan */
+  #scores li:has(.who img) > .who { display: contents; }
+  #scores .who:has(img) b { grid-area: 1 / 4; }
+  #scores .who img { grid-area: 1 / 2; justify-self: start; position: relative; z-index: 1; translate: 22px -14px; box-shadow: -2px 2px 2px 0 var(--row, var(--floor)); } /* skuggan har radens färg, så att flaggan skiljs från figuren */
+  #scores .top { --row: var(--amber); }
+  #scores .silver { --row: #cfd3e3; }
+  #scores .bronze { --row: #d08a5b; }
+  #scores li:has(.who img) > span { grid-column: 5; }
+  #scores li:has(.who img) > strong { grid-column: 6; }
+  #standings-info > #standings-wait.in-footer {
+    --from: calc(max(0px, 50% - var(--content) / 2 - 18px) + var(--strip-side)); position: fixed; z-index: 2; left: var(--from); right: var(--from); bottom: var(--strip-mid); translate: 0 50%;
+    margin: 0; font-size: clamp(13px, 4.1vw, 15px); line-height: 1.2; text-wrap: balance;
+  }
+  #head-start-tip { --arrow: calc((var(--minor) + 4px) * 1.5 + var(--strip-side) - 13px); bottom: calc(100% + 6px); }
+  /* Ordens språk i lobbyn visar bara flaggan. Namnet läses upp, och står i lådan som knappen öppnar. */
+  #my-lang { margin-bottom: -12px; } /* 4 px till rubriken i stället för 16 */
+  #my-lang .setting { justify-content: flex-end; gap: 10px; } /* rubriken intill knappen, till höger */
+  #my-lang .pick .lang-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* Lågt sidhuvud i lobbyn: rumskoden och dela-knappen är 40 px i stället för 48, med mindre luft runt om */
+  header.band > #invite { --tile: 40px; margin-block: 2px; }
+  header.band > #invite #room-code { gap: 6px; }
+  header.band > #invite #room-code span { width: 38px; font-size: 23px; }
+  header.band:has(> #invite:not([hidden])) { margin-bottom: 4px; }
+  #help-tip { max-width: min(100%, 236px); } /* två korta rader i stället för en bred ruta */
+  #lobby-wait { margin-right: calc(var(--minor) + 4px + var(--between)); translate: 6px 0; font-size: clamp(13px, 4.1vw, 15px); line-height: 1.2; text-wrap: balance; } /* lika mycket luft till höger som tillbaka tar till vänster, så att texten står mitt i sidfoten, och sedan 6 px åt höger */
+  #lobby-wait:lang(fr) { font-size: 13px; } /* längst */
+  /* Bubblan mäts från sidfotens högerkant och inte knappens, och är högst 220 px, två korta rader. Pilen pekar på knappens mitt: det som dras av är luften på sidorna, mellanrummen, bubblans ram och de två små knapparna. */
+  #start-box { position: static; }
+  #start-hint { --arrow: calc(100% - (min(100vw, var(--content) + 36px) - 58px - 2 * (var(--minor) + 4px)) / 2); left: auto; right: 18px; bottom: calc(100% + 14px); translate: none; max-width: min(220px, 100% - 36px); }
+}
+/* Lådornas sidfot på stående mobil: samma höjd, kantrum och knappar som på Discos sidor */
+@media (max-width: 599px) and (min-height: 501px), (max-width: 599px) and (orientation: portrait) {
+  .drawer-footer { display: flex; align-items: center; gap: var(--between); height: var(--strip); padding: 0 max(var(--strip-side), 50% - var(--content) / 2 - 18px + var(--strip-side)) calc(var(--strip-edge) - 8px); }
+  #account-buttons { padding-inline: max(var(--strip-side), var(--bleed) - 18px + var(--strip-side)); } /* den ligger i formuläret, som är smalare än lådan */
+  #profile-buttons { flex: 1; min-width: 0; }
+  #profile-buttons .step-buttons { gap: var(--between); }
+  .drawer-footer .primary { flex: 1; min-width: 0; height: var(--minor-high); min-height: 0; padding-block: 0; }
+  .drawer-footer .secondary.icon:not(.tray) { width: calc(var(--minor) + 4px); height: var(--minor-high); min-height: 0; }
+  /* Bubblan om konto börjar 18 px från kanten, som innehållet. Pilen pekar på den andra knappen, som i #head-start-tip. */
+  #profile-guest { --arrow: calc((var(--minor) + 4px) * 1.5 + var(--strip-side) - 13px); left: calc(18px - var(--strip-side)); right: calc(18px - var(--strip-side)); }
+}
+/* Namnsidan i en kolumn på dator och surfplatta: mitt mellan överkanten och sidfoten, som också har auto upptill */
+@media (min-width: 600px) and (max-width: 959px) and (min-height: 501px) { #name-form > :first-child { margin-top: auto; } }
+@media (max-width: 599px) and (orientation: portrait), (max-width: 599px) and (min-height: 501px) { .in-room #game:has(> :is(#name-form, #lobby):not([hidden])) .heading { clip-path: inset(50%); } } /* stående mobil har ingen rubrik, men den läses upp */
+@media (min-width: 600px) and (max-width: 959px) and (min-height: 501px) { .in-room #game:has(> #lobby:not([hidden])) .heading > span { display: none; } } /* samma i inställningarna och lobbyn, bredvid den runda knappen */
+@media (max-width: 599px) and (orientation: portrait) {
+  :is(#game, #about-drawer, #join-drawer, #profile-drawer) .tray { border-radius: 11px; }
+  #about-share svg { width: 27px; height: 30px; }
+  .tray .rewind { width: 38px; height: 28px; }
+  .tray .gear { width: 29px; height: 29px; }
+  .tray .skate { width: 33px; height: 30px; }
+  .tray .exit { width: 34px; height: 29px; }
+}
+/* Bred dator: samma sidor är lika breda som startsidan och delade på mitten, med en ljusare högerhalva. Inställningarna och försprånget ligger på samma sida (.both, se drawLobby i room.js). */
+@media (min-width: 960px) and (min-height: 501px) {
+  :root:has(body.in-room > #game:not([hidden]) > :is(#name-form, #lobby):not([hidden])) { background: linear-gradient(90deg, var(--room) 50%, var(--floor) 50%); }
+  body.in-room:has(> #game:not([hidden]) > :is(#name-form, #lobby):not([hidden])) { max-width: calc(var(--page) + 16px); background: none; }
+  :is(#name-form, #lobby) .step-buttons { justify-content: flex-start; margin-inline: 0; padding-inline: 0; }
+  #lobby { --above: clamp(20px, 6dvh, 64px); max-width: none; padding: var(--above) 0 0; }
+  #lobby:has(> #lobby-step:not([hidden])) { --above: clamp(12px, 3.5dvh, 40px); } /* mindre i lobbyn, så att fler spelare syns */
+
+  /* Inställningarna till vänster och försprånget till höger. #setup-step försvinner som ruta, så att dess sidfot kan gå över båda kolumnerna. */
+  #lobby.both { display: grid; grid-template: 1fr auto / repeat(2, var(--column)); justify-content: space-between; gap: 0; }
+  #lobby.both > #setup-step { display: contents; }
+  #lobby.both #settings { grid-area: 1 / 1; align-self: start; margin-bottom: 24px; }
+  #lobby.both > #head-start-step { grid-area: 1 / 2; align-self: start; margin-bottom: 24px; padding-top: 0; }
+  #lobby.both #setup-step > .step-buttons { grid-area: 2 / 1 / auto / -1; }
+  #lobby.both > #head-start-step > .step-buttons, #lobby.both #edit-head-start { display: none; }
+
+  /* Lobbyn: spelarna till vänster, och rumskoden och inställningarna till höger */
+  #lobby-step:not([hidden]) { display: grid; grid-template: auto auto 1fr auto / repeat(2, var(--column)); justify-content: space-between; gap: 16px 0; }
+  #players-title { grid-area: 1 / 1; }
+  #players { grid-area: 2 / 1; align-self: start; max-height: calc(100dvh - var(--above) - 78px - var(--strip)); } /* listan får all höjd som finns. 78 px är rubriken och luften. */
+  #players:has(+ #add-bot:not([hidden])) { max-height: calc(100dvh - var(--above) - 115px - var(--strip)); } /* och knappen under listan */
+  #add-bot { grid-area: 3 / 1; align-self: start; }
+  #lobby-info { grid-area: 1 / 2 / span 3; display: grid; align-content: center; gap: 16px; padding-bottom: max(0px, var(--above) - 6px); } /* mitt mellan fönstrets överkant och sidfoten: lika mycket luft nertill som #lobby och body har upptill, minus mellanrummet till sidfoten */
+  #lobby-info > #invite { grid-area: auto; max-width: none; margin: 0; }
+  #my-lang { order: 0; }
+  /* QR-koden, rumskoden och knappen som kopierar länken ligger framme, så dela-knappen och koden i #invite behövs inte. Se placeShare i room.js. */
+  #lobby-info:has(> #share-body) > #invite, #lobby-info #share-close { display: none; }
+  #lobby-info > #share-body { --qr: clamp(160px, 30dvh, 220px); margin-bottom: clamp(12px, 2.5dvh, 28px); display: grid; grid-template: 1fr auto auto 1fr / min(var(--qr), 50%) minmax(0, 1fr); column-gap: 20px; } /* koden och knappen står ihop, mitt på QR-kodens höjd */
+  #lobby-info #qr { grid-area: 1 / 1 / span 4; }
+  #lobby-info #share-info { grid-area: 2 / 2; }
+  #lobby-info :is(#share-info, .share-buttons) { translate: 0 -3px; } /* lite ovanför mitten, för rubriken är lättare än knappen */
+  #lobby-info .share-buttons { grid-area: 3 / 2; margin-top: 16px; }
+  #lobby-info #share-label { margin: 0; } /* luften till koden står på koden */
+  #lobby-info #share-code { justify-content: flex-start; gap: 6px; margin: 6px 0 0; }
+  #lobby-info #share-code span { flex: 0 1 44px; width: auto; min-width: 0; }
+  #lobby-step > .step-buttons { grid-area: 4 / 1 / auto / -1; }
+  #lobby-step:has(#start-box:not([hidden]) #start-hint:not([hidden])) #summary { margin-bottom: 0; }
+  :is(#head-start, #my-lang) .choices button:not([aria-pressed="true"]) { background: var(--room); } /* syns inte mot högerhalvan annars */
+
+  /* Namnsidan: namnet till vänster, figurerna och färgerna till höger. Med spelets eget tangentbord, på en surfplatta, ligger det under namnet. */
+  #name-form:not([hidden]) { display: grid; grid-template: 1fr auto auto 1fr auto / repeat(2, var(--column)); justify-content: space-between; gap: 0; max-width: none; padding: 20px 0 0; }
+  #name-form > :first-child { grid-area: 2 / 1 / span 2; align-self: center; }
+  #name-form:has(#name-keyboard:not([hidden])) > :first-child { grid-area: 2 / 1; align-self: end; margin-bottom: 10px; }
+  #name-form > #name-keyboard { grid-area: 3 / 1; align-self: start; margin: 0; }
+  #name-form > :is(.figures, .colors) { --back: var(--floor); grid-area: 2 / 2; grid-template-columns: repeat(4, clamp(48px, 9dvh, 76px)); justify-content: center; gap: 16px 22px; }
+  #name-form > .colors { grid-area: 3 / 2; margin-top: clamp(32px, 6.5dvh, 64px); }
+  #name-form > :is(.figures, .colors) button { max-width: none; }
+  #name-form > .step-buttons { grid-area: 5 / 1 / auto / -1; align-self: end; }
+}
+/* Test: på dator har namnsidan, inställningarna och lobbyn samma sidfot som Dagens ord och Slumpa: 64 px hög, med en rund knapp i mitten, se .round. Bilden i den är discokulan, biljetten eller disketten. Till lobbyn har lampor runt kanten i stället, som en teaterspegel, och Starta har målflaggan. */
+@media (min-width: 600px) and (min-height: 501px) {
+  /* Gäller även resultatet i Disco. Måtten står i --strip överst i filen. */
+  :is(#name-form, #lobby, #standings) .step-buttons { align-items: center; justify-content: flex-start; flex-wrap: nowrap; height: var(--strip); min-height: 0; padding-block: 0 calc(var(--strip-edge) - 8px); filter: none; } /* filter skulle flytta den runda knappen. Skuggan ligger på bakgrunden i stället. */
+  :is(#name-form, #lobby, #standings) .step-buttons::before { top: 0; background: var(--strip-color); }
+  :is(#name-form, #lobby, #standings) .step-buttons::after { content: none; }
+  :is(#name-form, #lobby, #standings) .step-buttons.raised::before { box-shadow: 0 -6px 8px #0006, 0 -18px 20px #000a; }
+  .in-room #game:has(> :is(#name-form, #lobby, #standings):not([hidden])) .heading { position: fixed; right: max(18px, 50% - var(--content) / 2); bottom: var(--strip-mid); translate: 0 calc(50% + 1px); pointer-events: none; }
+  /* Lådorna: samma höjd och färg, utan våg. Knapparna är 48 px höga, så att de ryms, och bilderna i dem lika stora som på stående mobil. */
+  .drawer-footer { display: flex; align-items: center; height: var(--strip); padding-block: 0 calc(var(--strip-edge) - 8px); }
+  #profile-buttons { flex: 1; min-width: 0; }
+  #about-drawer .drawer-footer { display: grid; grid-template-columns: 1fr auto 1fr; } /* Tack i mitten och dela till höger */
+  #about-close { grid-column: 2; width: auto; min-width: 200px; }
+  #about-share { grid-column: 3; justify-self: end; }
+  .drawer-footer :is(.primary, .secondary) { min-height: 48px; }
+  #join-enter { --high: 48px; --shown: 48px; }
+  #profile-save { --high: 48px; --shown: 47px; }
+  #about-close { --shown: 50px; --disc: 70px; }
+  #game .round {
+    --sink: 0px; --picture: calc(60 * var(--u)); --ball: calc(90 * var(--u)); overflow: visible; --tone: 111 214 255; transition: --flare 240ms ease-out;
+    background: radial-gradient(closest-side, rgb(var(--tone) / calc(var(--flare) * .36)), rgb(var(--tone) / calc(var(--flare) * .14)) 55%, transparent) 50% calc(-.52 * var(--low) - 2px) / 86% 104% no-repeat, var(--plate);
+  }
+  #game .round:active { --sink: 3px; transform: none; }
+  @media (hover: hover) { #game .round:hover { --flare: 1; background-color: var(--plate); } }
+  #game #name-done.round > :is(canvas, svg) { position: static; flex: none; translate: none; width: auto; height: var(--picture); filter: drop-shadow(1px 3px 3px #0c0220a0); }
+  #game #name-done.round > .ball { width: var(--ball); height: var(--ball); translate: 0 calc(var(--low) / 2); box-shadow: none; } /* mitt i cirkeln, och kapas som den av fönstrets nederkant */
+  /* Disketten och biljetten är ritade för att kapas av en knapps kanter. Här syns de hela, så de får gå utanför sin ruta och flyttas till mitten av cirkeln. */
+  :is(#i-save-color, #i-ticket-color), #game #name-done.round > :is(.save, .ticket-box) { overflow: visible; }
+  #game #name-done.round > .save { translate: calc(3 * var(--u)) calc(.5 * var(--u)); }
+  #game #name-done.round > .ticket-box { translate: calc(5 * var(--u)) calc(-1 * var(--u)); }
+  #game .round > svg:last-child, #game .sofa-button.round > .couch { display: none; }
+  /* Till lobbyn: lamporna runt kanten, och två pilar framåt i plåt, som frågetecknet */
+  #game .sofa-button.round > .ahead { display: block; position: absolute; top: calc(32 * var(--u)); left: calc(29.4 * var(--u)); width: calc(56 * var(--u)); height: calc(46 * var(--u)); filter: drop-shadow(1px 3px 3px #0c0220a0); }
+  #game .sofa-button.round { --label: calc(24 * var(--u)); --tone: 255 186 50; }
+  #game .sofa-button.round > .bulbs { display: block; position: absolute; inset: 0; width: 100%; height: 100%; clip-path: inset(-12px -12px var(--below)); transition: filter 240ms ease-out; } /* klipps vid banderollens underkant, så att inga lampor sticker fram under den */
+  /* En lampa i taget lyser extra, runt och runt. 14 steg, ett per lampa. */
+  .bulbs .lit { transform-origin: 54px 54px; animation: chase 2.5s steps(14) infinite; }
+  @keyframes chase { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .bulbs .lit { display: none; } }
+  @media (hover: hover) { #game .sofa-button.round:hover > .bulbs { filter: brightness(1.12) drop-shadow(0 0 4px #ffba32b3); } }
+  #game .sofa-button.round > .short, .sofa-button.round > .glide-fit::before { display: none; }
+  .sofa-button.round .glide { display: contents; }
+  .sofa-button.round .glide > span { display: block; transform: none; animation: none; }
+  #game .sofa-button.round:lang(en) { --label: calc(22 * var(--u)); }
+  #game .sofa-button.round:is(:lang(es), :lang(fr)) { --label: calc(20 * var(--u)); } /* Sala de espera och Salle d’attente är längst */
+  #head-start-tip { z-index: 1; } /* framför den runda knappen */
+  /* Starta: målflaggans tyg fyller nästan hela cirkeln, som discokulan. Det är urklippt ur mitten av tyget, så att kanterna aldrig syns när det vajar. */
+  #game .flag-button.round > .cloth { top: calc(-7.6 * var(--u)); left: calc(6.6 * var(--u)); translate: none; width: calc(118.4 * var(--u)); height: calc(123.2 * var(--u)); clip-path: circle(calc(45 * var(--u)) at calc(47.4 * var(--u)) calc(61.6 * var(--u))); }
+  /* Innan ni är tillräckligt många är banderollen grå, och inget händer när man håller musen på knappen */
+  #game #start-match.round:disabled { --flare: 0; --sink: 0px; }
+  #game #start-match.round:disabled::before { opacity: .8; filter: grayscale(.8) brightness(.8); }
+  #start-box:not([hidden]) { display: contents; }
+  #start-hint { bottom: calc(100% + var(--round) - var(--below) - 50px); max-width: min(100%, var(--content)); } /* 14 px ovanför den runda knappen */
+  #game #name-done[data-kind="save"]:lang(fr), #game #name-done[data-kind="create"]:lang(es) { --label: calc(23 * var(--u)); } /* Enregistrer, och Siguiente med pilen, är längst */
+  /* Pilen efter Nästa. Samma pil som #i-next i index.html, ritad som en mask, så att den får textens färg och följer med dess bredd. */
+  #name-done[data-kind="create"] > span::after {
+    --arrow-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='3 4 18 16' fill='none' stroke='%23000' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12h15M13 5.5l6.5 6.5-6.5 6.5'/%3E%3C/svg%3E") center / contain no-repeat;
+    content: ""; flex: none; width: calc(var(--label) * .63); height: calc(var(--label) * .56); margin-left: calc(var(--label) * .16); background: currentColor; -webkit-mask: var(--arrow-mask); mask: var(--arrow-mask);
+  }
+}
+@media (min-width: 960px) and (min-height: 501px) {
+  .in-room #game:has(> :is(#name-form, #lobby, #standings):not([hidden])) .heading { right: max(8px, 50% - var(--page) / 2); translate: 0 calc(50% - .5px); }
+  /* Hela loggan i stället för W. Samma mått som i Dagens ord och Slumpa. */
+  .in-room #game:has(> :is(#name-form, #lobby):not([hidden])) .heading > .logo { display: none; }
+  .in-room #game:has(> :is(#name-form, #lobby):not([hidden])) .heading > .wordmark { display: block; }
+  .in-room #game:has(> :is(#name-form, #lobby):not([hidden])) .heading > .wordmark + span { top: -.5px; font-size: 21.5px; line-height: 1.2; }
+  .in-room #game:has(> :is(#name-form, #lobby):not([hidden])) .heading > #mode-title { top: 1px; font-size: 23.7px; }
+}
+/* Resultatet i Disco på dator: inget sidhuvud, och samma sidfot som i lobbyn, med rundan längst ner till höger. Den runda knappen är flaggan till nästa runda, eller Till lobbyn. */
+@media (min-height: 501px), (orientation: portrait) {
+  #game :is(#standings-abort, #watch-abort) .sofa { width: 39px; height: 32px; }
+}
+@media (max-width: 599px) and (orientation: portrait) { #game :is(#standings-abort, #watch-abort) .sofa { width: 33px; height: 27px; } }
+@media (min-width: 600px) and (min-height: 501px) {
+  .in-room #game:has(> #standings:not([hidden])) > header.band { z-index: 2; margin: 0; padding: 0; }
+  .in-room #game:has(> #standings:not([hidden])) > header.band::before, .in-room #game:has(> #standings:not([hidden])) > header.band::after { content: none; }
+  /* "Väntar på..." mitt i sidfoten, för alla utom admin, på resultatet och i lobbyn. */
+  #standings-info > #standings-wait.in-footer, #lobby-step > .step-buttons > #lobby-wait {
+    position: fixed; z-index: 2; left: 50%; bottom: var(--strip-mid); translate: -50% 50%;
+    width: max-content; max-width: 240px; margin: 0; font-size: 15px; line-height: 1.25; text-wrap: balance;
+  }
+  #game #continue.round { --label: calc(23 * var(--u)); }
+  #game #continue.round:is(:lang(es), :lang(fr)) { --label: calc(19 * var(--u)); } /* Siguiente ronda och Manche suivante är längst */
+  #game #continue.round:disabled { --flare: 0; --sink: 0px; }
+  #game #continue.round:disabled::before { opacity: .8; filter: grayscale(.8) brightness(.8); }
+}
+@media (min-width: 960px) and (min-height: 501px) {
+  body.in-room:has(> #game:not([hidden]) > #standings:not([hidden])) { max-width: calc(var(--page) + 16px); padding-inline: 8px; }
+  #standings { max-width: none; padding-inline: 0; }
+  #standings .step-buttons { margin-inline: 0; padding-inline: 0; }
+  /* Vinnaren och ordet, eller orden, till vänster och poänglistan till höger, båda mitt på höjden. Listan får det mesta av bredden. 56 px är luften över och under listan. */
+  #standings:not([hidden]) { display: grid; grid-template: 1fr auto / clamp(300px, 32%, 400px) minmax(0, 1fr); gap: 0 clamp(32px, 5vw, 80px); padding-top: 20px; }
+  #standings > #standings-info { grid-area: 1 / 1; align-self: center; display: flex; flex-direction: column; align-items: center; gap: clamp(28px, 6dvh, 60px); min-width: 0; padding-bottom: 32px; } /* allt centrerat i kolumnen. Flera ord står som en grupp, med flaggorna under varandra. */
+  #standings-info > :is(#standings-title, #standings-words, #standings-wait:not(.in-footer)) { max-width: 100%; text-align: center; }
+  #standings #standings-title:not(.round), #standings #standings-title.round + #standings-words, #standings #standings-words { margin: 0; }
+  #standings #standings-title:not(.round) { font-size: clamp(40px, 4vw, 56px); line-height: 1.1; }
+  #standings-words:not(:has(span)) em { display: block; margin-bottom: 8px; }
+  #standings-words:not(:has(span)) .answer { margin-left: 0; }
+  #standings-words:has(span) { display: grid; justify-items: start; gap: clamp(14px, 3.2dvh, 34px); }
+  #standings-words span { justify-content: flex-start; gap: 14px; margin: 0; --flag: 28px; }
+  #standings-words span .answer { gap: 5px; }
+  #standings-words span .answer i { width: 44px; height: 44px; border-radius: 7px; font-size: 27px; }
+  #standings > #scores { grid-area: 1 / 2; align-self: center; justify-self: end; width: calc(100% + 8px); max-width: 868px; margin: -4px -4px 32px; max-height: calc(100dvh - 56px - var(--strip)); }
+  #standings > .step-buttons { grid-area: 2 / 1 / auto / -1; }
+  #standings-info > #standings-wait.in-footer, #lobby-step > .step-buttons > #lobby-wait { max-width: calc(var(--page) - 560px); font-size: 17px; } /* 280 px på var sida till knappen och rubriken */
+  .in-room #game:has(> #standings:not([hidden])) .heading > .wordmark { display: block; }
+  .in-room #game:has(> #standings:not([hidden])) .heading > .wordmark + span { display: block; top: -.5px; font-size: 21.5px; line-height: 1.2; }
+  .in-room #game:has(> #standings:not([hidden])) .heading > #mode-title { top: 1px; font-size: 23.7px; }
 }
 /* Liggande mobil är bred men låg: loggan har fast storlek, och flaggan står till vänster om profilen i stället för under */
 @media (max-height: 500px) and (orientation: landscape) {
@@ -1462,7 +1935,7 @@ main { position: relative; }
   #profile-drawer:has(#account-form:not([hidden])) h2::after { content: none; }
   #profile-drawer #account-form { padding-top: 28px; } /* innehållet står mitt på höjden, så det flyttas ner hälften, bort från fliken */
   #profile-drawer:has(#account-form:not([hidden])) #profile-home { display: none; } /* där ligger Tillbaka i stället */
-  :is(#profile-home, #join-home, #about-home, #account-drawer-back, #account-back, #name-home, #name-back, #lobby .go-home, #standings-home, #standings-abort) { position: fixed; z-index: 2; top: 10px; right: calc(env(safe-area-inset-right) + 10px); display: grid; width: 40px; height: 40px; }
+  :is(#profile-home, #join-home, #about-home, #account-drawer-back, #account-back, #name-home, #name-back, #lobby .go-home, #standings-abort) { position: fixed; z-index: 2; top: 10px; right: calc(env(safe-area-inset-right) + 10px); display: grid; width: 40px; height: 40px; }
   :is(#profile-drawer, #join-drawer, #about-drawer) .drawer-footer, :is(#name-form, #lobby, #standings) .step-buttons {
     position: fixed; z-index: 2; right: env(safe-area-inset-right); bottom: 0; width: 60px; margin: 0;
     padding: 0 0 max(10px, env(safe-area-inset-bottom)); background: none; filter: none;
@@ -1473,6 +1946,16 @@ main { position: relative; }
   :is(#profile-drawer, #join-drawer, #about-drawer, #name-form, #lobby, #standings) .step-buttons button { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; }
   :is(#profile-drawer, #join-drawer, #about-drawer, #name-form, #lobby, #standings) .step-buttons .secondary { width: 40px; height: 40px; }
   :is(#profile-drawer, #join-drawer, #about-drawer, #name-form, #lobby, #standings) .step-buttons .secondary svg, #profile-home svg, #account-drawer-back svg, .watching :is(#home, #skip) svg { width: 22px; height: 22px; }
+  #game #edit-head-start .skate { width: 32px; height: 29px; } /* större än de andra, så att vingen syns */
+  /* Tillbaka och hem på Discos sidor, i Gå med, profilen och kontostegen är plattor som sticker in från kanten, som på resultatet i Slumpa */
+  :is(#game, #join-drawer, #profile-drawer, #account-drawer) :is(#name-home, #name-back, #join-home, #profile-home, #account-back, #account-drawer-back, #lobby .go-home).tray { top: 12px; right: 0; width: calc(var(--side) - 6px); height: 48px; padding: 0 env(safe-area-inset-right) 0 0; border: 0; border-radius: 12px 0 0 12px; background: var(--plate); }
+  :is(#game, #join-drawer, #profile-drawer, #account-drawer) :is(#name-home, #name-back, #join-home, #profile-home, #account-back, #account-drawer-back, #lobby .go-home).tray:active { transform: translateX(3px); }
+  :is(#game, #join-drawer, #profile-drawer, #account-drawer) :is(#name-home, #name-back, #join-home, #profile-home, #account-back, #account-drawer-back, #lobby .go-home).tray svg { width: 32px; height: 24px; }
+  #game #lobby .go-home.tray .exit { width: 34px; height: 29px; } /* dörren är högre än spola tillbaka */
+  /* Dela i Om är en likadan platta, längst ner */
+  #about-drawer .drawer-footer #about-share { position: fixed; right: 0; bottom: max(12px, env(safe-area-inset-bottom)); width: calc(var(--side) - 6px); height: 48px; padding: 0 env(safe-area-inset-right) 0 0; border: 0; border-radius: 12px 0 0 12px; background: var(--plate); }
+  #about-drawer .drawer-footer #about-share:active { transform: translateX(3px); }
+  #about-drawer .drawer-footer #about-share svg { width: 26px; height: 29px; }
   /* Test, i Gå med, profilen, namnsidan i Disco, inställningarna, försprånget och lobbyn: den viktigaste knappen sticker in från skärmens högerkant, mitt på höjden. --out är hur långt den når utanför
      fältet. Knappen har formen av det den gör: en biljett eller en diskett. Går den bara vidare är den rund med en pil.
      ::before är framkanten och ::after ytan ovanpå, med samma form. Ytan sjunker när man trycker, men knappen själv rör sig inte, som tangenterna, se .key. */
@@ -1671,11 +2154,13 @@ main { position: relative; }
   /* Rubriken står på högkant till vänster om listan och läses nerifrån och upp. 8 px till listan i stället för 24. */
   #players-title { grid-area: 1 / 1; margin: 0 -16px 0 0; font-size: 17px; white-space: nowrap; writing-mode: vertical-rl; rotate: 180deg; }
   #players { grid-area: 1 / 2; min-height: 0; max-height: none; }
+  #add-bot { grid-area: 2 / 2; margin-top: 5px; }
   #players li, #players .me button:not(.help-toggle), .add-bot button { min-height: 40px; }
   .help-toggle, .remove-bot { width: 40px; height: 40px; }
+  #players { --slot: 40px; }
   #lobby-step .lang-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* bara flaggan */
   /* Bara spelarna scrollar. Rubriken och inställningarna står kvar, ovanpå skuggorna i .edges. */
-  #lobby-info { grid-area: 1 / 3; display: block; }
+  #lobby-info { grid-area: 1 / 3 / span 2; display: block; }
   #players-title, #lobby-info { position: sticky; top: 14px; z-index: 2; }
   /* I lobbyn ligger rumskoden ovanför inställningarna */
   #lobby-info > #invite { display: flex; justify-content: center; max-width: none; margin: 0 0 20px; }
@@ -1694,7 +2179,10 @@ main { position: relative; }
   #standings h2 { margin: 0; font-size: 20px; }
   .answer { margin: 0; gap: 2px; }
   .answer i { width: 18px; height: 22px; border-radius: 4px; font-size: 14px; } /* fem rutor ryms i spalten */
-  #standings-words span { gap: 6px; min-height: 30px; margin: 2px 0; padding: 3px 7px; font-size: 15px; } /* flagga och ord */
+  /* Flaggan och fem rutor ryms precis i spalten */
+  #standings-words span { --flag: 16px; gap: 4px; margin: 3px 0; }
+  #standings-words span .answer { gap: 1.5px; }
+  #standings-words span .answer i { width: 14.5px; height: 18px; border-radius: 3px; font-size: 11px; }
   #standings-wait { font-size: 13px; line-height: 1.3; }
   #standings-words, #standings-words:has(span), #standings #standings-wait { margin: 0; }
   .round-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -1719,7 +2207,7 @@ main { position: relative; }
   .step .block { height: 40px; margin-top: 4px; font-size: 26px; }
   .step.silver .block { height: 60px; }
   .step.top .block { height: 98px; font-size: 40px; }
-  /* Bubblan om bebisknappen ligger till höger om den, över inställningarna, med pilen åt vänster */
+  /* Bubblan om skoknappen ligger till höger om den, över inställningarna, med pilen åt vänster */
   #help-tip { z-index: 3; --from: calc(var(--x) + var(--half) + 14px); top: var(--y); left: var(--from); right: auto; translate: 0 -50%; max-width: calc(100% - var(--from)); }
   #help-tip::before, #help-tip::after { top: 50%; bottom: auto; left: auto; right: 100%; translate: 0 -50%; border-color: transparent; border-width: 14px 15px 14px 0; border-right-color: var(--top); }
   #help-tip::after { right: calc(100% - 1px); border-width: 10px 11px 10px 0; border-right-color: var(--light); }
@@ -1954,7 +2442,7 @@ main { position: relative; }
   /* I Dagens ord och Slumpa går kolumnen med brädet ända ut till skärmens vänsterkant, och högerkanten är en våg i stället för en framkant. Resultatet står mitt emellan den och högerfältet. */
   body:not(.in-room):has(#game:not([hidden]) > #result:not([hidden])) #game:has(> #result) { grid-template-columns: calc(var(--middle) + 16px) minmax(0, 1fr); column-gap: 22px; }
   body:not(.in-room):has(#game:not([hidden]) > #result:not([hidden])) #game:has(> #result) main { justify-self: start; }
-  body:not(.in-room):has(#game:not([hidden]) > #result:not([hidden])) main::before {
+  body:not(.in-room):has(#game:not([hidden]) > #result:not([hidden])) main::before, body:not(.in-room):has(#game:not([hidden]) > #result:not([hidden])) main > #ball-area {
     left: calc(-1 * var(--left)); right: -16px; box-shadow: none;
     --wave: var(--bars-right) repeat-y 100% 50% / 16px 320px, linear-gradient(#000 0 0) no-repeat 0 0 / calc(100% - 15px) 100%; /* 1 px överlapp */
     -webkit-mask: var(--wave); mask: var(--wave);
@@ -1963,7 +2451,7 @@ main { position: relative; }
   body:not(.watching):has(#game:not([hidden]) main:not([hidden])).in-room #game:has(> #waiting:not([hidden])) #timer { left: max(10px, env(safe-area-inset-left)); right: 50vw; }
   #game:has(> #waiting:not([hidden])) #rivals { left: 50vw; display: flex; }
   #game:has(> #waiting:not([hidden])) .rival { flex: 1 1 0; }
-  .in-room #waiting { margin-top: 70px; }
+  .in-room #waiting { margin: 70px 0 0; padding: 20px; }
 }
 @media (max-width: 359px) {
   #invite { --tile: 40px; font-size: 16px; }
@@ -1973,7 +2461,10 @@ main { position: relative; }
 }
 @media (prefers-reduced-motion: reduce) {
   .row { transition: none; }
-  .row.active .tile::after, .char-boxes .active::after, .inside::after, #keyboard, #keyboard > .keys, #result > * { animation: none !important; }
+  .turntable { animation: none; }
+  .lang-list { transition: none; }
+  .dots i:nth-child(n) { animation: none; }
+  .row.active .tile::after, .char-boxes .active::after, .inside::after, #keyboard, #keyboard > .keys, #keyboard .key, #result > * { animation: none !important; }
   .reveal .tile, .shake, .party .tile, .answer i, #summary .changed, .bubble, :is(#timer, #final-timer).alarm { animation: none; }
   :is(#timer, #final-timer).alarm::before, :is(#timer, #final-timer).alarm::after { content: none; }
   .drawer, .drawer::backdrop { transition: none; }

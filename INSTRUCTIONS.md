@@ -43,7 +43,7 @@ För alla som arbetar i projektet, både människor och AI-assistenter. Läs [do
 
 ### Dela rummet och dela spelet
 
-- Man delar på tre ställen: rummet i lobbyn (`#share-room`), hela spelet i Om på startsidan (`#about-share`) och hela spelet på `/share`. Allt använder **samma innehåll** i koden: `#share-body` i `public/index.html`, som visas med `openShare` i `public/room.js`. I lobbyn och Om ligger det i en dialog (`#share-dialog`) och på `/share` i en låda (`#share-drawer`). En ändring gäller därför alla tre. Gör ingen egen variant för ett av dem, och kontrollera att ändringen passar på alla ställen och skärmar.
+- Man delar på tre ställen: rummet i lobbyn (`#share-room`), hela spelet i Om på startsidan (`#about-share`) och hela spelet på `/share`. Allt använder **samma innehåll** i koden: `#share-body` i `public/index.html`, som visas med `openShare` i `public/room.js`. I lobbyn och Om ligger det i en dialog (`#share-dialog`) och på `/share` i en låda (`#share-drawer`). På bred dator ligger det direkt i lobbyns högra kolumn, utan dela-knapp (`placeShare`). En ändring gäller därför alla tre. Gör ingen egen variant för ett av dem, och kontrollera att ändringen passar på alla ställen och skärmar.
 - Det enda som skiljer är rubriken, länken och det som står vid QR-koden: "Rumskod" och koden i rutor för rummet, och adressen i ett fält som i en webbläsare för spelet.
 
 ### Bygg för det som kommer

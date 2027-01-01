@@ -23,6 +23,8 @@ export default defineConfig({
       ROOMS: bindings.durableObject({ worker: "wordisco", exportName: "Room" }),
       // D1-databasen med konton. ID:t är ingen hemlighet. Tabellerna finns i migrations/.
       DB: bindings.d1({ name: "wordisco", id: "827980f4-0b78-4bb9-990d-de23c991cee7" }),
+      // Anonym statistik om spelet, se src/stats.ts. Skapas av sig själv.
+      STATS: bindings.analyticsEngineDataset({ name: "wordisco_events" }),
     },
     exports: {
       Room: exports.durableObject({ storage: "sqlite" }),

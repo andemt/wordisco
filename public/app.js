@@ -52,7 +52,7 @@ async function syncDaily() {
       const key = dailyKey(username, it, day);
       const { game: picked, upload } = pickGame(store.get(key), games[it]);
       if (!upload) return picked && store.set(key, picked);
-      const { stats } = await api("/api/solo/guess", { lang: it, mode: "daily", date: day, guesses: picked.guesses });
+      const { stats } = await api("/api/solo/guess", { lang: it, mode: "daily", date: day, guesses: picked.guesses, upload: true });
       if (stats && myUsername() === username) saveSolo("daily", it, picked, stats);
     }));
   } catch { /* nästa gång */ }

@@ -27,6 +27,7 @@ Den behöver två hemligheter i GitHub, se [hosting.md](hosting.md). Misslyckas 
 | `pnpm install` | Installerar allt |
 | `pnpm dev` | Startar spelet lokalt, även för mobilen på samma wifi |
 | `pnpm test` | Kör testerna |
+| `pnpm stats` | Visar statistiken om spelet, se [hosting.md](hosting.md#statistik) |
 | `pnpm db:local` | Kör nya migreringar i den lokala databasen. `pnpm dev` gör det också. |
 | `pnpm db:remote` | Kör nya migreringar på Cloudflare. GitHub gör det vid varje publicering. |
 | `pnpm add <paket>` | Lägger till ett paket |

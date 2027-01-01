@@ -191,7 +191,7 @@ const views = {
     const finished = state === "finished", last = state === "last", button = $("continue");
     $("standings-abort").hidden = finished;
     button.querySelector(".full").textContent = finished ? t("room.again") : last ? t("room.last") : t("room.next");
-    button.querySelector(".short").textContent = finished ? t("room.lobbyShort") : last ? t("room.lastShort") : t("account.next");
+    button.querySelector(".short").textContent = last ? t("room.lastShort") : t("account.next");
     button.classList.toggle("sofa-button", finished);
     button.classList.toggle("flag-button", !finished);
     button.disabled = state === "disabled";

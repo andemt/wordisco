@@ -5,6 +5,7 @@ import { handleManifest, handlePage } from "./pages.ts";
 import { connect, createRoom, findRoom } from "./rooms.ts";
 import { BOT_ACCOUNT } from "./room-state.ts";
 import { getDaily, getSetup, guess, hint } from "./solo.ts";
+import { record, visitOf } from "./stats.ts";
 
 // Cloudflare hittar klassen här, se cloudflare.config.ts
 export { Room } from "./room.ts";
@@ -83,6 +84,8 @@ export default {
     }
     const page = await handlePage(request, env, url);
     if (!page) return new Response("Not found", { status: 404 });
+    const visit = page.ok && visitOf(request);
+    if (visit) record(env, visit);
     return page.ok && isDev() ? addPanel(page) : page;
   },
 } satisfies ExportedHandler<Env>;

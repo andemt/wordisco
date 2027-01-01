@@ -3,6 +3,7 @@ import { dayNumber } from "./dates.ts";
 import { MAX_HINTS, pickHint } from "./hint.ts";
 import { judge } from "./judge.ts";
 import { isLang, languages, normalize, type Lang } from "./languages.ts";
+import { record, whereFrom } from "./stats.ts";
 import { dailySolution, isValidWord, randomSolution, type Solution } from "./words.ts";
 
 const LENGTH = 5;
@@ -117,6 +118,7 @@ export async function hint(request: Request): Promise<Response> {
  * utan konto. Lösningen följer med först när spelet är slut.
  * För den som är inloggad sparas dagens ord efter varje gissning, och när spelet är slut räknas
  * statistiken, som följer med som `stats`. Har man spelat vidare på en annan enhet blir svaret "other_device".
+ * `upload` betyder att gissningarna redan är rättade en gång och bara ska sparas på kontot. De räknas inte igen i src/stats.ts.
  */
 export async function guess(request: Request, env: Env): Promise<Response> {
   const body = await readBody(request);
@@ -140,6 +142,11 @@ export async function guess(request: Request, env: Env): Promise<Response> {
     // Går det inte att spara får man spela ändå. Webbläsaren skickar alla gissningar igen nästa gång.
     const saved = await accounts(env).saveDaily(token, lang, number, judged.words).catch((e: unknown) => (console.error(e), null));
     if (saved === false) return error("other_device", 409);
+  }
+  if (body.upload !== true) {
+    const game = { lang, mode: number === undefined ? "random" : "daily", number, ...whereFrom(request) } as const;
+    if (marks.length === 1) record(env, { event: "solo_start", ...game });
+    if (over) record(env, { event: "solo_end", ...game, result: won ? "won" : "lost", guesses: marks.length });
   }
   let stats = null;
   if (token && over) {

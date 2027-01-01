@@ -375,7 +375,6 @@ function showNameForm() {
   $("name-done").firstElementChild.textContent = view ? t("room.save") : t("account.next");
   $("name-done").dataset.kind = view ? "save" : "create";   // bilden i knappen, se style.css. "create" är Nästa, också för den som går med i ett rum.
   $("name-done").classList.toggle("label-middle", !view);   // bandet över discokulans mitt på liggande mobil
-  $("name-done").lastElementChild.toggleAttribute("hidden", !!view);   // pilen visar att man går vidare
   nameKeys.hide();
   picker.reset();
   screen("name-form");
@@ -1450,7 +1449,7 @@ function drawStandings(state, count = false) {
   $("continue").hidden = !isAdmin && !finished;   // till lobbyn kan alla gå
   const last = state.round === state.settings.rounds - 1;
   $("continue").querySelector(".full").textContent = finished ? t("room.again") : last ? t("room.last") : t("room.next");
-  $("continue").querySelector(".short").textContent = finished ? t("room.lobbyShort") : last ? t("room.lastShort") : t("account.next");
+  $("continue").querySelector(".short").textContent = last ? t("room.lastShort") : t("account.next");
   // Till lobbyn har lampor och pilar, som i inställningarna, och nästa runda en målflagga, som Starta. Se style.css.
   $("continue").classList.toggle("sofa-button", finished);
   $("continue").classList.toggle("flag-button", !finished);

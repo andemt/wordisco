@@ -1,4 +1,5 @@
 import { AccountStore, SESSION_DAYS } from "./account-store.ts";
+import { record, whereFrom } from "./stats.ts";
 
 type Fields = Record<string, unknown>;
 
@@ -72,5 +73,6 @@ export async function handleAccount(request: Request, env: Env, path: string): P
   }
   const result = path === "login" ? await accounts(env).logIn(body) : await accounts(env).signUp(body);
   if ("error" in result) return fail(result.error, {}, result.left);
+  if (path === "") record(env, { event: "signup", ...whereFrom(request) });
   return Response.json({ account: result.account }, { headers: { "Set-Cookie": cookie(request, result.token, SESSION_DAYS) } });
 }

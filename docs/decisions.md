@@ -18,7 +18,7 @@ Vad vi har valt, varför och när det bör omprövas.
 **Nackdelar vi accepterar**
 
 - En ändrad ordlista kräver en ny publicering.
-- Ingen statistik per ord.
+- Statistik finns bara för dagens ord, inte för andra ord. Se [Servern skriver statistiken](#servern-skriver-statistiken).
 - Krångligare om flera personer ska redigera samtidigt.
 
 **Ompröva när** vi vill ändra ord från en adminsida, låta spelare rapportera konstiga ord eller mäta svårighetsgrad. Då går det att behålla filerna som bas och bara lägga ändringarna i en databas.
@@ -112,6 +112,20 @@ En lista läses in första gången den behövs och ligger sedan kvar i serverns 
 - Det finns ingen gräns för hur många konton en person kan skapa.
 
 **Ompröva när** kontona behöver något som D1 inte klarar.
+
+## Servern skriver statistiken
+
+**Beslut:** servern sparar anonyma händelser i Cloudflares Analytics Engine när den ändå gör något: visar en sida, rättar en gissning, startar en match. Koden finns i `src/stats.ts`. Webbläsaren skickar inget för statistikens skull.
+
+**Varför:** det blir inga extra anrop. I Sauna Master skickar webbläsaren händelserna, eftersom det spelet körs där.
+
+**Integritet:** namn, rumskoder, konton och IP-adresser sparas aldrig, och inget läggs i webbläsaren. Händelserna har inget id som knyter dem till en spelare.
+
+**Nackdelar vi accepterar**
+
+- Besöken är ungefärliga. En omladdning räknas som ett besök, och gamla webbläsare och en del robotar räknas fel.
+- Det som bara händer i webbläsaren syns inte, till exempel om någon öppnar Om.
+- Händelserna försvinner efter tre månader.
 
 ## Rummets regler är skilda från anslutningarna
 

@@ -2,6 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 import { accounts } from "./accounts.ts";
 import type { Lang } from "./languages.ts";
 import * as rules from "./room-state.ts";
+import { matchEvent, record } from "./stats.ts";
 import { isValidWord, randomSolution, solutionWords } from "./words.ts";
 
 const words: rules.Words = { pick: randomSolution, isValid: isValidWord, solutions: solutionWords };
@@ -144,8 +145,11 @@ export class Room extends DurableObject<Env> {
       if (!rules.mayClose(this.room, token)) return this.sendError(socket, "not_admin");
       return this.closeRoom(token);
     }
+    const { phase } = this.room;
     const error = rules.act(this.room, token, message, now, words);
     if (error) return this.sendError(socket, error);
+    if (message.type === "start" && phase === "lobby") record(this.env, matchEvent("match_start", this.room));
+    if (message.type === "lobby" && phase !== "finished") record(this.env, matchEvent("match_cancel", this.room));
     if (message.type === "leave") for (const s of this.socketsOf(token)) s.close(LEFT, "left");
     this.commit(message.type === "guess" ? { guesser: token } : {});
   }
@@ -170,6 +174,7 @@ export class Room extends DurableObject<Env> {
   private async closeRoom(token: string) {
     const by = this.room!.players[token].name;
     const sockets = this.openSockets();
+    if (["playing", "roundEnd"].includes(this.room!.phase)) record(this.env, matchEvent("match_cancel", this.room!));
     await this.erase();
     for (const socket of sockets) {
       socket.send(JSON.stringify({ type: "closed", by }));
@@ -206,7 +211,10 @@ export class Room extends DurableObject<Env> {
     const guessers = [...(guesser ? [guesser] : []), ...rules.playBots(room, now)];
     rules.advance(room, now);
     this.ctx.storage.kv.put("room", room);
-    if (before !== "finished" && room.phase === "finished") this.saveResults(room, now);
+    if (before !== "finished" && room.phase === "finished") {
+      this.saveResults(room, now);
+      record(this.env, matchEvent("match_end", room));
+    }
     const wakeAt = rules.nextWake(room, now);
     if (wakeAt !== this.wakeAt) this.ctx.storage.setAlarm((this.wakeAt = wakeAt));
     // Tog rundan slut, eller bytte rummet värd, behöver alla hela läget

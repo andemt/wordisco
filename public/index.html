@@ -31,17 +31,15 @@
   <svg style="display: none" aria-hidden="true">
     <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 11.2L12 3.8l8.5 7.4M5.8 9.5v10.7h4.4v-5.7h3.6v5.7h4.4V9.5"/></symbol>
-    <symbol id="i-next" viewBox="0 0 24 24"><path d="M4.5 12h15M13 5.5l6.5 6.5-6.5 6.5"/></symbol>
-    <symbol id="i-back" viewBox="0 0 24 24"><path d="M19.5 12h-15M11 5.5L4.5 12l6.5 6.5"/></symbol>
     <symbol id="i-save-color" viewBox="0 0 74 68">
       <!-- En lutande diskett med tjocklek, i Spara. -->
       <g transform="translate(30 33) rotate(-9)" stroke="none" stroke-linejoin="round" stroke-linecap="round">
       <path d="M-28 -31a3 3 0 0 1 3-3H19L31 -22V28a3 3 0 0 1-3 3H-25a3 3 0 0 1-3-3z" transform="translate(4 5)" stroke="#34175f" stroke-width="5" fill="#34175f"/>
       <path d="M-28 -31a3 3 0 0 1 3-3H19L31 -22V28a3 3 0 0 1-3 3H-25a3 3 0 0 1-3-3z" stroke="#34175f" stroke-width="5" fill="#34175f"/>
-      <path d="M-28 -31a3 3 0 0 1 3-3H19L31 -22V28a3 3 0 0 1-3 3H-25a3 3 0 0 1-3-3z" style="transform: translate(max(4px, var(--press, 0px) * .8), max(5px, var(--press, 0px)))" fill="#a8365a"/>
-      <path d="M-28 -31a3 3 0 0 1 3-3H19L31 -22V28a3 3 0 0 1-3 3H-25a3 3 0 0 1-3-3z" style="transform: translate(max(2.67px, var(--press, 0px) * .8), max(3.33px, var(--press, 0px)))" fill="#a8365a"/>
-      <path d="M-28 -31a3 3 0 0 1 3-3H19L31 -22V28a3 3 0 0 1-3 3H-25a3 3 0 0 1-3-3z" style="transform: translate(max(1.33px, var(--press, 0px) * .8), max(1.67px, var(--press, 0px)))" fill="#a8365a"/>
-      <g style="transform: translate(calc(var(--press, 0px) * .8), var(--press, 0px))">
+      <path d="M-28 -31a3 3 0 0 1 3-3H19L31 -22V28a3 3 0 0 1-3 3H-25a3 3 0 0 1-3-3z" transform="translate(4 5)" fill="#a8365a"/>
+      <path d="M-28 -31a3 3 0 0 1 3-3H19L31 -22V28a3 3 0 0 1-3 3H-25a3 3 0 0 1-3-3z" transform="translate(2.67 3.33)" fill="#a8365a"/>
+      <path d="M-28 -31a3 3 0 0 1 3-3H19L31 -22V28a3 3 0 0 1-3 3H-25a3 3 0 0 1-3-3z" transform="translate(1.33 1.67)" fill="#a8365a"/>
+      <g>
       <path d="M-28 -31a3 3 0 0 1 3-3H19L31 -22V28a3 3 0 0 1-3 3H-25a3 3 0 0 1-3-3z" fill="#ff6f91"/>
       <path d="M-26 -32.8H18.5L30 -21.5" fill="none" stroke="#ffc2d0" stroke-width="2.2"/>
       <!-- Luckan av metall -->
@@ -217,45 +215,7 @@
       <g display="none"><g id="bulb"><circle r="8.5" fill="#ffb627" fill-opacity=".12"/><circle r="6.5" fill="#ffb627" fill-opacity=".25"/><circle r="4.6" fill="#ffc53d"/><circle r="3.3" fill="#ffe08a"/><circle cx="-.6" cy="-.7" r="1.8" fill="#fff8e0"/></g></g><use href="#bulb" x="64.0" y="10.1"/><use href="#bulb" x="82.1" y="18.8"/><use href="#bulb" x="94.5" y="34.5"/><use href="#bulb" x="99.0" y="54.0"/><use href="#bulb" x="94.5" y="73.5"/><use href="#bulb" x="82.1" y="89.2"/><use href="#bulb" x="64.0" y="97.9"/><use href="#bulb" x="44.0" y="97.9"/><use href="#bulb" x="25.9" y="89.2"/><use href="#bulb" x="13.5" y="73.5"/><use href="#bulb" x="9.0" y="54.0"/><use href="#bulb" x="13.5" y="34.5"/><use href="#bulb" x="25.9" y="18.8"/><use href="#bulb" x="44.0" y="10.1"/></g></symbol>
     <!-- Lampan som lyser extra, med två som håller på att slockna bakom sig. Den vrids ett steg i taget, se .lit i style.css. -->
     <symbol id="i-lit-color" viewBox="0 0 108 108"><g stroke="none"><g display="none"><g id="lit-bulb"><circle r="12" fill="#ffc53d" fill-opacity=".22"/><circle r="8.5" fill="#ffd873" fill-opacity=".4"/><circle r="5.6" fill="#ffe9a8"/><circle r="4.2" fill="#fffdf5"/></g></g><use href="#lit-bulb" x="25.9" y="18.8" opacity=".2"/><use href="#lit-bulb" x="44" y="10.1" opacity=".5"/><use href="#lit-bulb" x="64" y="10.1"/></g></symbol>
-    <symbol id="i-lobby-color" viewBox="0 0 200 68">
-      <!-- Soffan i Till lobbyn på liggande mobil, där den är hela knappen. Den fortsätter rakt ut till skärmens kant. Det runda till vänster är fyllt med randig tapet.
-           Framkanten och den runda formen görs i style.css. En clipPath här fungerar inte, eftersom ritningarna ligger i en svg med display: none. -->
-      <g stroke="none">
-      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-      <!-- Tapeten och golvet -->
-      <path d="M0 0H200V68H0z" fill="#1f8f86"/>
-      <path d="M0 0h5V68h-5zM10 0h5V68h-5zM20 0h5V68h-5zM30 0h5V68h-5z" fill="#2fb3a3"/>
-      <path d="M0 62H200V68H0z" fill="#5a3322"/>
-      <g transform="translate(12 0) scale(.66)"><g id="chesterfield">
-      <path d="M300 0H34a17 17 0 0 0-17 17V37.6A11 11 0 0 0 0 47V86a8 8 0 0 0 8 8H300z" transform="translate(0 4)" fill="#9c5e35"/>
-      <path d="M300 0H34a17 17 0 0 0-17 17V37.6A11 11 0 0 0 0 47V86a8 8 0 0 0 8 8H300z" fill="#e58a4e"/>
-      <!-- Ryggen: veck mellan knapparna, och skugga ner mot dynan -->
-      <path d="M38 13L29 29L20 45M38 13L47 29M29 29L38 45M56 13L47 29L38 45M56 13L65 29M47 29L56 45M74 13L65 29L56 45M74 13L83 29M65 29L74 45M92 13L83 29L74 45M92 13L101 29M83 29L92 45M110 13L101 29L92 45M110 13L119 29M101 29L110 45M128 13L119 29L110 45M128 13L137 29M119 29L128 45M146 13L137 29L128 45M146 13L155 29M137 29L146 45M164 13L155 29L146 45M164 13L173 29M155 29L164 45M182 13L173 29L164 45M182 13L191 29M173 29L182 45M200 13L191 29L182 45M200 13L209 29M191 29L200 45M218 13L209 29L200 45M218 13L227 29M209 29L218 45M236 13L227 29L218 45M236 13L245 29M227 29L236 45M254 13L245 29L236 45M254 13L263 29M245 29L254 45M272 13L263 29L254 45M272 13L281 29M263 29L272 45M290 13L281 29L272 45M290 13L299 29M281 29L290 45M308 13L299 29L290 45M308 13L317 29M299 29L308 45" stroke="#c26d36" stroke-width="2.2"/>
-      <path d="M300 1H34a16 16 0 0 0-16 16" stroke="#fff" stroke-opacity=".45" stroke-width="2.5"/>
-      <path d="M38 13v.01M29 29v.01M56 13v.01M47 29v.01M74 13v.01M65 29v.01M92 13v.01M83 29v.01M110 13v.01M101 29v.01M128 13v.01M119 29v.01M146 13v.01M137 29v.01M164 13v.01M155 29v.01M182 13v.01M173 29v.01M200 13v.01M191 29v.01M218 13v.01M209 29v.01M236 13v.01M227 29v.01M254 13v.01M245 29v.01M272 13v.01M263 29v.01M290 13v.01M281 29v.01M308 13v.01M299 29v.01" stroke="#1f0b3d" stroke-width="4.5"/>
-      <path d="M37.2 12.1v.01M28.2 28.1v.01M55.2 12.1v.01M46.2 28.1v.01M73.2 12.1v.01M64.2 28.1v.01M91.2 12.1v.01M82.2 28.1v.01M109.2 12.1v.01M100.2 28.1v.01M127.2 12.1v.01M118.2 28.1v.01M145.2 12.1v.01M136.2 28.1v.01M163.2 12.1v.01M154.2 28.1v.01M181.2 12.1v.01M172.2 28.1v.01M199.2 12.1v.01M190.2 28.1v.01M217.2 12.1v.01M208.2 28.1v.01M235.2 12.1v.01M226.2 28.1v.01M253.2 12.1v.01M244.2 28.1v.01M271.2 12.1v.01M262.2 28.1v.01M289.2 12.1v.01M280.2 28.1v.01M307.2 12.1v.01M298.2 28.1v.01" stroke="#f4ae7a" stroke-width="1.5"/>
-      <path d="M22 41H300V48H22zM22 60H300V69H22z" fill="#c26d36"/>
-      <!-- Dynan: ljus ovansida och rundad framkant -->
-      <path d="M300 45H30a6 6 0 0 0-6 6V58a7 7 0 0 0 7 7H300z" fill="#e58a4e"/>
-      <path d="M300 45H30a6 6 0 0 0-6 6V52a5 5 0 0 0 5 4H300z" fill="#f4ae7a"/>
-      <path d="M300 45H30a6 6 0 0 0-6 6V58a7 7 0 0 0 7 7H300" stroke="#1f0b3d" stroke-width="2"/>
-      <!-- Armstödet: rullad kant med ljus till vänster och skugga till höger -->
-      <path d="M0 47A11 11 0 0 1 22 47V94H8a8 8 0 0 1-8-8z" fill="#e58a4e"/>
-      <path d="M17 58H22V94H17z" fill="#c26d36"/>
-      <path d="M2.5 84V48a8.5 8.5 0 0 1 5-7.8" stroke="#f4ae7a" stroke-width="2.6"/>
-      <circle cx="11" cy="48" r="7" fill="#f4ae7a" stroke="#c26d36" stroke-width="1.6"/>
-      <circle cx="11" cy="48" r="2.6" fill="#1f0b3d"/>
-      <path d="M17 37.6A11 11 0 0 1 22 47V93" stroke="#1f0b3d" stroke-width="2.2"/>
-      </g></g>
-      <path d="M200 1H34A33 33 0 0 0 10 11" stroke="#fff" stroke-opacity=".4" stroke-width="2"/>
-      </g>
-      </g>
-    </symbol>
     <symbol id="i-join" viewBox="0 0 24 24"><path d="M4.5 5.5h15a2 2 0 0 1 2 2v2.2a2.3 2.3 0 0 0 0 4.6v2.2a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2v-2.2a2.3 2.3 0 0 0 0-4.6V7.5a2 2 0 0 1 2-2zM14.5 9v.01M14.5 12v.01M14.5 15v.01"/></symbol>
-    <symbol id="i-join-color" viewBox="0 0 24 24">
-      <!-- Samma linjer som i i-join, med gul biljett. Ändras den ena ska den andra ändras. -->
-      <path d="M4.5 5.5h15a2 2 0 0 1 2 2v2.2a2.3 2.3 0 0 0 0 4.6v2.2a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2v-2.2a2.3 2.3 0 0 0 0-4.6V7.5a2 2 0 0 1 2-2zM14.5 9v.01M14.5 12v.01M14.5 15v.01" fill="#ffb627" stroke="#1f0b3d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-    </symbol>
     <symbol id="i-log-out" viewBox="0 0 24 24"><path d="M4.5 5.5l8.5-3v19l-8.5-3zM13 4.5h6.5v15H13"/><path d="M4.5 5.5l8.5-3v19l-8.5-3zM8.3 12a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0-2.8 0z" fill="currentColor" fill-rule="evenodd" stroke="none"/></symbol>
     <symbol id="i-daily" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 2.5V6M16 2.5V6M8.5 15.2l2.4 2.3 4.6-4.5"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.8l5 5L19.5 6.8"/></symbol>
@@ -268,7 +228,6 @@
     <symbol id="i-forward" viewBox="0 0 24 24"><path d="M3.5 6v12l8-6zM12.5 6v12l8-6z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
     <symbol id="i-crown" viewBox="0 0 24 24"><path transform="translate(.3 1.2)" fill="#a8640c" stroke="#a8640c" stroke-width="1.5" d="M3.3 18.5L2.5 7l5.5 4 4-7 4 7 5.5-4-.8 11.5Q12 12.7 3.3 18.5z"/><path fill="#ffb627" stroke="#ffb627" stroke-width="1.5" d="M3.3 18.5L2.5 7l5.5 4 4-7 4 7 5.5-4-.8 11.5Q12 12.7 3.3 18.5z"/><path fill="#ee9a1b" stroke="none" d="M12 4l4 7 5.5-4-.8 11.5Q16.4 15.6 12 15.6z"/><path fill="none" stroke="#ffe39a" stroke-width="1.2" d="M3.7 15.6Q12 10 20.3 15.6M4 9.6l.25 3.4"/><path fill="#ffe39a" stroke="none" d="M2.5 5.2a1.5 1.5 0 1 0 .01 0zM12 2.2a1.6 1.6 0 1 0 .01 0zM21.5 5.2a1.5 1.5 0 1 0 .01 0z"/></symbol>
     <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c0-4 3.3-6.5 7.5-6.5s7.5 2.5 7.5 6.5"/></symbol>
-    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20l1-4.5L16.2 4.3a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19zM14 6.5l3.5 3.5"/></symbol>
     <symbol id="i-keyboard-close" viewBox="0 0 24 24"><rect x="2.5" y="3.5" width="19" height="11.5" rx="2"/><path d="M6.5 7.5h.01M10.2 7.5h.01M13.8 7.5h.01M17.5 7.5h.01M8 11.3h8M9 18.5l3 3 3-3"/></symbol>
   </svg>
 
@@ -422,9 +381,8 @@
           <span></span>
           <!-- I Nästa, när man skapar eller går med i ett rum, och bakom disketten i Spara. Den ritas i ball.js, i tredubbel upplösning. -->
           <canvas class="ball" id="name-ball" width="264" height="264" aria-hidden="true"></canvas>
-          <!-- Disketten syns bara när man byter namn i lobbyn. Pilen måste ligga sist, se room.js. -->
+          <!-- Disketten syns bara när man byter namn i lobbyn -->
           <svg class="save" width="74" height="68" aria-hidden="true"><use href="#i-save-color"/></svg>
-          <svg width="22" height="22" aria-hidden="true"><use href="#i-next"/></svg>
         </button>
       </div>
     </form>
@@ -449,14 +407,8 @@
           </div>
           <button type="button" id="to-lobby" class="primary to-lobby sofa-button round label-middle">
             <span class="glide-fit"><span class="glide"><span data-i18n="room.toLobby"></span></span></span>
-            <!-- Bara på liggande mobil, där knappen är en soffa -->
-            <span class="short" aria-hidden="true" data-i18n="room.lobbyShort"></span>
-            <svg class="seat" width="200" height="68" aria-hidden="true"><use href="#i-lobby-color"/></svg>
-            <!-- Samma soffa, utan tapet. Inte på liggande mobil. -->
-            <svg class="couch" viewBox="0 0 300 100" aria-hidden="true"><path d="M300 0H34a17 17 0 0 0-17 17V37.6A11 11 0 0 0 0 47V90a8 8 0 0 0 8 8H300z"/><use href="#chesterfield"/></svg>
             <svg class="bulbs" viewBox="0 0 108 108" aria-hidden="true"><use href="#i-mirror-color"/><g class="lit"><use href="#i-lit-color"/></g></svg> <!-- lamporna och pilarna syns bara på dator. Pilarna ritas i sign.js. -->
             <canvas class="ahead" width="168" height="138" aria-hidden="true"></canvas>
-            <svg class="arrow" width="22" height="22" aria-hidden="true"><use href="#i-next"/></svg>
           </button>
         </div>
       </div>
@@ -474,14 +426,8 @@
           </button>
           <button type="button" class="primary to-lobby sofa-button round label-middle">
             <span class="glide-fit"><span class="glide"><span data-i18n="room.toLobby"></span></span></span>
-            <!-- Bara på liggande mobil, där knappen är en soffa -->
-            <span class="short" aria-hidden="true" data-i18n="room.lobbyShort"></span>
-            <svg class="seat" width="200" height="68" aria-hidden="true"><use href="#i-lobby-color"/></svg>
-            <!-- Samma soffa, utan tapet. Inte på liggande mobil. -->
-            <svg class="couch" viewBox="0 0 300 100" aria-hidden="true"><path d="M300 0H34a17 17 0 0 0-17 17V37.6A11 11 0 0 0 0 47V90a8 8 0 0 0 8 8H300z"/><use href="#chesterfield"/></svg>
             <svg class="bulbs" viewBox="0 0 108 108" aria-hidden="true"><use href="#i-mirror-color"/><g class="lit"><use href="#i-lit-color"/></g></svg> <!-- lamporna och pilarna syns bara på dator. Pilarna ritas i sign.js. -->
             <canvas class="ahead" width="168" height="138" aria-hidden="true"></canvas>
-            <svg class="arrow" width="22" height="22" aria-hidden="true"><use href="#i-next"/></svg>
           </button>
         </div>
       </div>
@@ -531,17 +477,14 @@
         <button type="button" id="standings-abort" class="secondary icon tray" data-i18n-aria="room.toLobby">
           <svg class="sofa" width="28" height="23" aria-hidden="true"><use href="#i-sofa-color"/></svg>
         </button>
-        <!-- Målflaggan till nästa runda, som Starta, och soffan till lobbyn. Klassen byts i room.js. -->
+        <!-- Målflaggan till nästa runda, som Starta, och lamporna och pilarna till lobbyn. Klassen byts i room.js. -->
         <button type="button" id="continue" class="primary flag-button round label-middle">
           <span class="full"></span>
           <!-- Bara på liggande mobil -->
           <span class="short" aria-hidden="true"></span>
           <canvas class="cloth" width="300" height="312" aria-hidden="true"></canvas>
-          <svg class="seat" width="200" height="68" aria-hidden="true"><use href="#i-lobby-color"/></svg>
-          <svg class="couch" viewBox="0 0 300 100" aria-hidden="true"><path d="M300 0H34a17 17 0 0 0-17 17V37.6A11 11 0 0 0 0 47V90a8 8 0 0 0 8 8H300z"/><use href="#chesterfield"/></svg>
           <svg class="bulbs" viewBox="0 0 108 108" aria-hidden="true"><use href="#i-mirror-color"/><g class="lit"><use href="#i-lit-color"/></g></svg> <!-- som i Till lobbyn, bara på dator -->
           <canvas class="ahead" width="168" height="138" aria-hidden="true"></canvas>
-          <svg class="arrow" width="22" height="22" aria-hidden="true"><use href="#i-next"/></svg>
         </button>
       </div>
     </section>
@@ -838,9 +781,9 @@
   </dialog>
 
   <!-- Gå ur eller stäng rummet, se drawLeave i room.js. Samma mall som Hjälp och Börja ny i Slumpa. -->
-  <dialog id="leave-drawer" class="panel drawer" aria-labelledby="leave-title">
+  <dialog id="leave-drawer" class="panel drawer ask" aria-labelledby="leave-title">
     <h2 id="leave-title"></h2>
-    <div id="leave-text">
+    <div id="leave-text" class="ask-text">
       <p id="leave-ask"></p>
       <p id="leave-why"></p>
     </div>
@@ -855,9 +798,9 @@
   </dialog>
 
   <!-- Admin avbryter matchen för alla. Samma mall som Hjälp och Börja ny i Slumpa. -->
-  <dialog id="abort-drawer" class="panel drawer" aria-labelledby="abort-title">
+  <dialog id="abort-drawer" class="panel drawer ask" aria-labelledby="abort-title">
     <h2 id="abort-title" data-i18n="room.toLobby"></h2>
-    <div id="abort-text">
+    <div class="ask-text">
       <p data-i18n="room.askAbort"></p>
       <p data-i18n="room.abortText"></p>
     </div>
@@ -891,9 +834,9 @@
     </div>
   </dialog>
 
-  <dialog id="unsaved-drawer" class="panel drawer" aria-labelledby="unsaved-title">
+  <dialog id="unsaved-drawer" class="panel drawer ask" aria-labelledby="unsaved-title">
     <h2 id="unsaved-title" data-i18n="unsaved.title"></h2>
-    <div id="unsaved-text">
+    <div class="ask-text">
       <p data-i18n="unsaved.text"></p>
       <button type="button" id="unsaved-leave" class="secondary"><svg width="34" height="29" aria-hidden="true"><use href="#i-exit-color"/></svg><span data-i18n="unsaved.leave"></span></button>
     </div>
@@ -907,9 +850,9 @@
     </div>
   </dialog>
 
-  <dialog id="delete-drawer" class="panel drawer" aria-labelledby="delete-title">
+  <dialog id="delete-drawer" class="panel drawer ask" aria-labelledby="delete-title">
     <h2 id="delete-title" data-i18n="account.delete"></h2>
-    <div id="delete-text">
+    <div class="ask-text">
       <p data-i18n="account.deleteTitle"></p>
       <p data-i18n="account.deleteText"></p>
     </div>
@@ -923,9 +866,9 @@
     </div>
   </dialog>
 
-  <dialog id="restart-drawer" class="panel drawer" aria-labelledby="restart-title">
+  <dialog id="restart-drawer" class="panel drawer ask" aria-labelledby="restart-title">
     <h2 id="restart-title" data-i18n="restart.go"></h2>
-    <div id="restart-text">
+    <div class="ask-text">
       <p data-i18n="restart.ask"></p>
       <p data-i18n="restart.text"></p>
     </div>
@@ -939,9 +882,9 @@
     </div>
   </dialog>
 
-  <dialog id="hint-drawer" class="panel drawer" aria-labelledby="hint-title">
+  <dialog id="hint-drawer" class="panel drawer ask" aria-labelledby="hint-title">
     <h2 id="hint-title" data-i18n="hint.title"></h2>
-    <p id="hint-text"></p>
+    <p id="hint-text" class="ask-text"></p>
     <div class="step-buttons drawer-footer">
       <button type="button" id="hint-close" class="secondary icon tray" data-i18n-aria="room.close">
         <svg class="cross" width="29" height="29" aria-hidden="true"><use href="#i-close-color"/></svg>

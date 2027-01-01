@@ -3,5 +3,6 @@ node_modules/
 .cloudflare/
 .dev.vars*
 .env*
+!.env.stats.example
 .DS_Store
 Claude outputs/

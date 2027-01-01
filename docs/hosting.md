@@ -24,6 +24,7 @@ Mer om domänen: [domain.md](domain.md).
 | Sidan (HTML, CSS, JS) | Statiska filer från `public/` | Publicerat |
 | Servern | Worker i `src/index.ts` | Publicerat |
 | Kontona | Databasen D1, i `src/account-store.ts` | Publicerat |
+| Statistiken | Analytics Engine, `wordisco_events`, i `src/stats.ts` | Byggt |
 | Rummen | Durable Objects med WebSockets, ett per rum, i `src/room.ts` | Publicerat |
 
 ## Gratisgränser
@@ -41,6 +42,8 @@ Kontrollerade 26 december 2026, D1 den 27 december. Aktuella siffror finns hos C
 | D1, lästa rader | 5 miljoner per dag |
 | D1, skrivna rader | 100 000 per dag |
 | D1, lagring | 5 GB |
+| Analytics Engine, skrivna händelser | 100 000 per dag |
+| Analytics Engine, frågor | 10 000 per dag |
 
 - Varje gång någon öppnar eller laddar om sidan räknas det som ett anrop, eftersom Workern skriver in delningstexterna. Även manifestet går genom Workern.
 - 20 inkommande WebSocket-meddelanden räknas som ett anrop. Utgående är gratis.
@@ -76,6 +79,18 @@ Rummen ligger inte här, utan i egna Durable Objects.
 ```sh
 pnpm exec cf d1 query <databasens ID> --sql "SELECT count(*) FROM accounts"
 ```
+
+## Statistik
+
+Servern sparar anonyma händelser i Cloudflares Analytics Engine: besök, Solo, matcher i Disco och nya konton. Den lokala servern skickar inget dit. Cloudflare tar bort dem efter tre månader. Varför vi gör så står i [decisions.md](decisions.md#servern-skriver-statistiken). Spelarnas egen statistik i profilen är något annat och ligger i D1.
+
+**Läsa den:** `pnpm stats` visar vilka frågor som finns, och till exempel `pnpm stats solo` kör en. Frågorna och kolumnerna står i [tools/stats-queries.md](../tools/stats-queries.md).
+
+**Nyckeln** ligger i `.env.stats` i projektmappen, som inte finns i git. Den behövs bara för att läsa, inte för att publicera.
+
+1. Kopiera `.env.stats.example` till `.env.stats`.
+2. `CF_ACCOUNT_ID` är kontots **Account ID**.
+3. `CF_API_TOKEN` är en nyckel från Cloudflare med bara rättigheten **Account → Account Analytics → Read**. Samma nyckel som i Sauna Master fungerar om spelen ligger på samma konto.
 
 ## Första gången
 

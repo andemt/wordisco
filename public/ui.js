@@ -40,6 +40,27 @@ export function dropdown(toggle, menu, { blur = false } = {}) {
   return { close, toggle: () => (isOpen() ? close() : toggle.setAttribute("aria-expanded", "true")) };
 }
 
+let pressed = null;   // den senaste knappen man tryckte på, och när
+document.addEventListener("click", (e) => { pressed = { button: e.target.closest?.("button"), time: performance.now() }; }, true);
+/**
+ * Öppnar en låda. På dator och surfplatta svävar den ovanför knappen man tryckte på, med en pil ner mot den, se .pointed i style.css.
+ * Språklådan ligger i stället under sin knapp, med pilen uppåt. Kom man hit utan knapp, till exempel med webbläsarens bakåtknapp, är den en vanlig låda i mitten.
+ */
+export function openDrawer(drawer, button = pressed && performance.now() - pressed.time < 500 ? pressed.button : null) {
+  if (drawer.open) return;
+  aimDrawer(drawer, button);
+  drawer.showModal();
+}
+/** --from är hur långt från fönstrets mitt knappen ligger, --lift hur långt från nederkanten dess överkant är, och --drop hur långt ner dess underkant är */
+export function aimDrawer(drawer, button) {
+  const box = button?.getBoundingClientRect();
+  drawer.classList.toggle("pointed", !!box?.width);
+  if (!box?.width) return;
+  drawer.style.setProperty("--from", `${Math.round(box.left + box.width / 2 - document.documentElement.clientWidth / 2)}px`);
+  drawer.style.setProperty("--lift", `${Math.round(innerHeight - box.top)}px`);
+  drawer.style.setProperty("--drop", `${Math.round(box.bottom)}px`);
+}
+
 export async function api(path, body) {
   const options = body && { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) };
   const response = await fetch(path, options || undefined);
@@ -162,46 +183,29 @@ function roundedPath(points, radius) {
   }).join("")}Z`;
 }
 
-/**
- * Gissa på bred dator har en form som Enter: den går in till vänster där raderna är kortare än den bredaste.
- * Här räknas ut från vilken rad, och hur långt. Bredden räknas i tangenter och mellanrum, för måtten står i style.css (Sudda är 1,8 tangenter).
- */
-function guessStep(keyboard) {
-  const last = keyboard.length - 1;
-  const rows = keyboard.map((letters, r) => (r === last ? { keys: letters.length + 1.8, gaps: letters.length } : { keys: letters.length, gaps: letters.length - 1 }));
-  const widest = rows.reduce((a, b) => (b.keys > a.keys ? b : a));
-  const row = rows.findIndex((it) => it.keys < widest.keys);
-  const longest = rows.slice(row).reduce((a, b) => (b.keys > a.keys ? b : a));   // den raden bestämmer, så att knappen inte krockar
-  return { row, keys: (widest.keys - longest.keys) / 2, gaps: (widest.gaps - longest.gaps) / 2 };
-}
-
-/** Ritar formen efter knappens storlek. Lagren är framkanten, den ljusa överkanten, ytan och den inre ramen, som på de andra tangenterna. */
-function drawGuessShape(button, row) {
+/** Gissa på bred dator har en form som Enter: den går in till vänster vid den nedersta raden, lika långt på alla språk. Ritar formen efter knappens storlek. Lagren är framkanten, den ljusa överkanten, ytan och den inre ramen, som på de andra tangenterna. */
+function drawGuessShape(button) {
   const svg = button.querySelector(".guess-shape");
   if (getComputedStyle(svg).display === "none") return;
   const [w, h] = [button.offsetWidth, button.offsetHeight];
   const inset = parseFloat(getComputedStyle(button).paddingLeft);
-  const step = row * (h + 7) / 3;   // tre rader med 7 px emellan
+  const step = 2 * (h + 7) / 3;   // där den nedersta av tre rader börjar, med 7 px emellan
   const shape = (top, bottom, side, radius) => roundedPath([[inset + side, top], [w - side, top], [w - side, h - bottom], [side, h - bottom], [side, step + top], [inset + side, step + top]], radius);
   svg.querySelector(".lip").setAttribute("d", shape(4, 0, 0, 7));
   svg.querySelector(".shine").setAttribute("d", shape(0, 4, 0, 7));
   svg.querySelector(".top").setAttribute("d", shape(2, 4, 0, 7));
   svg.querySelector(".line").setAttribute("d", shape(4, 8, 4, 4));
 }
-const guessSize = new ResizeObserver((entries) => entries.forEach(({ target }) => target.isConnected && drawGuessShape(target, Number(target.style.getPropertyValue("--step-row")))));
+const guessSize = new ResizeObserver((entries) => entries.forEach(({ target }) => target.isConnected && drawGuessShape(target)));
 
 /** Gissa. Varje bokstav är ett eget element och pilen ligger sist, för på bred dator är knappen hög med bokstäverna under varandra, se .word i style.css. */
-function guessKey(keyboard) {
+function guessKey() {
   const text = t("game.enter");
   const button = keyButton("Enter", "", true);
   button.setAttribute("aria-label", text);
   const word = el("span", { className: "word" }, ...[...text].map((letter) => el("i", { textContent: letter })));
   word.style.setProperty("--count", text.length);
   button.append(word);
-  const step = guessStep(keyboard);
-  button.style.setProperty("--step-row", step.row);
-  button.style.setProperty("--step-keys", step.keys);
-  button.style.setProperty("--step-gaps", step.gaps);
   button.insertAdjacentHTML("afterbegin", '<svg class="guess-shape" aria-hidden="true"><path class="lip"/><g><path class="shine"/><path class="top"/><path class="line"/></g></svg>');
   guessSize.disconnect();
   guessSize.observe(button);
@@ -215,7 +219,7 @@ export function drawKeyboard(keyboard) {
   // och --lead hur många färre radens vänstra halva har. De ligger på #game, för brädet och motståndarna räknar också med dem.
   const lefts = keyboard.map((letters) => Math.ceil(letters.length / 2));
   const right = Math.max(...keyboard.slice(0, last).map((letters, r) => letters.length - lefts[r]));
-  // Sista raden delas så att Sudda (en tangent bred) och Gissa (två) inte sticker ut utanför raderna ovanför
+  // Sista raden delas så att Sudda och Gissa (en och en halv tangent var) inte sticker ut utanför raderna ovanför
   lefts[last] = keyboard[last].length - (right - 3);
   const left = Math.max(...lefts);
   $("game").style.setProperty("--lefts", left);
@@ -226,7 +230,7 @@ export function drawKeyboard(keyboard) {
     row.append(...[...letters].map((letter) => keyButton(letter)));
     row.children[lefts[r]].dataset.split = "";   // första tangenten i högra halvan. Inte en klass, för colorKeys skriver över dem.
     if (r === last) {
-      row.append(keyButton("Backspace", "⌫", true), guessKey(keyboard));
+      row.append(keyButton("Backspace", "⌫", true), guessKey());
     }
     return row;
   }));

@@ -292,7 +292,7 @@ function usernameTag(username) {
 
 function drawAccount() {
   drawTip();
-  $("to-account").hidden = !!account;
+  $("to-account").hidden = $("profile-join").hidden = !!account;
   // Användarnamnet står till höger i rubriken. Får det inte plats glider det fram och tillbaka, se .glide i style.css. Hela finns också i title.
   $("profile-title").replaceChildren(t("profile.title"),
     ...(account ? [usernameTag(account.username)] : []));
@@ -550,17 +550,17 @@ $("profile-form").addEventListener("submit", async (e) => {
   if (await saveForm()) drawer.close();
 });
 
-// Skapa konto och Logga in ligger i en egen låda ovanpå profilen. Den har ingen egen adress, som frågan om osparade ändringar.
+// Skapa konto och Logga in ligger direkt i profilen på dator. På mobil ligger de i en egen låda ovanpå profilen. Den har ingen egen adress, som frågan om osparade ändringar.
 $("to-account").addEventListener("click", () => $("account-drawer").showModal());
 for (const id of ["account-drawer-close", "account-drawer-back"]) $(id).addEventListener("click", () => $("account-drawer").close());
-$("to-signup").addEventListener("click", () => {
+for (const id of ["to-signup", "profile-signup"]) $(id).addEventListener("click", () => {
   $("account-drawer").close();
   // Det man just valt följer med till kontot
   setLocal(startName = $("profile-name").value.trim(), picker.look);
   picker.reset();
   go("/signup");
 });
-$("to-login").addEventListener("click", () => {
+for (const id of ["to-login", "profile-login"]) $(id).addEventListener("click", () => {
   $("account-drawer").close();   // frågan om osparade ändringar kan komma i stället
   leaveProfile(() => go("/login"));
 });

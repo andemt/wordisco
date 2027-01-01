@@ -10,8 +10,8 @@
 - [x] Gör discokulan mycket subtil i en ljusblå färg som matchar brädet.
 - [x] Luta discokulan 20 grader.
 - [x] Lägg till en ljusflare som ibland sveper över kulan.
-- [ ] Ta bort mittenkolumnens 3D-effekt i liggande läge.
-- [ ] Ersätt 3D-effekten med skuggor från vänster och höger kolumn.
+- [x] Ta bort mittenkolumnens 3D-effekt i liggande läge.
+- [x] Ersätt 3D-effekten med skuggor från vänster och höger kolumn.
 
 ## Join
 - [x] Uppdatera `/join` med den nya sidfoten utan vågor.

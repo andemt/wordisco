@@ -1,0 +1,347 @@
+<script type="module">
+// En ram på designsidan, se design.html och showDesign i dev.ts. Det är spelets riktiga index.html utan app.js: här ställs den i ett läge,
+// och sedan får designsidan veta var på skärmen det som ska visas ligger. Utseendet kommer alltid från style.css och spelets egna ritningar.
+// Lägena nedan gör samma sak med klasser och hidden som app.js, room.js och profile.js. Ändras de där ska de ändras här.
+// Läget står efter # och inte ?, så att alla ramar är samma adress och bara hämtas en gång.
+const query = new URLSearchParams(location.hash.slice(1));
+const lang = query.get("lang"), target = query.get("target");
+
+// Ramarna får inte ta fokus eller scrolla designsidan
+HTMLElement.prototype.focus = () => {};
+Element.prototype.scrollIntoView = () => {};
+document.addEventListener("submit", (e) => e.preventDefault(), true);
+// Spelets tangentbord för textfält syns bara på pekskärm. Annars skulle det saknas på surfplattan när man sitter vid en dator.
+const media = window.matchMedia.bind(window);
+window.matchMedia = (text) => media(query.has("touch") && text.startsWith("(pointer: coarse)") ? "all" : text);
+document.documentElement.classList.add("landing");   // inga lådor som glider upp
+document.head.insertAdjacentHTML("beforeend", `<style>
+  html { overflow: hidden !important; }
+  html.paused *, html.paused *::before, html.paused *::after { animation-play-state: paused !important; transition: none !important; }
+</style>`);
+// Spelets filer hämtas under sidans nummer, se showDesign i dev.ts
+const base = new URL(".", location.href).pathname, load = window.fetch.bind(window);
+window.fetch = (path, ...rest) => load(path.startsWith("/") ? base + path.slice(1) : path, ...rest);
+window.requestIdleCallback = () => 0;   // sign.js räknar annars ut frågetecknet i förväg, i varje ram
+
+// ---------- Rörelser ----------
+
+// Allt står still tills man klickar, annars blir sidan seg. style.css pausas med .paused, och ritningarna i canvas väntar här.
+let playing = false, lastJob = 0;
+const jobs = new Map();
+const nextFrame = window.requestAnimationFrame.bind(window);
+function run(id, now) {
+  const job = jobs.get(id);
+  jobs.delete(id);
+  job?.(now);
+}
+const queue = (id) => nextFrame((now) => playing && run(id, now));
+// Målflaggan hänger rakt ner i första bilden. Den får blåsa upp några steg, så att den ser ut som i spelet.
+let steps = 0, clock = performance.now();
+window.requestAnimationFrame = (job) => {
+  jobs.set(++lastJob, job);
+  const id = lastJob;
+  if (playing) queue(id);
+  else if (steps > 0) {
+    steps--;
+    setTimeout(() => run(id, clock += 50));
+  }
+  return id;
+};
+window.cancelAnimationFrame = (id) => jobs.delete(id);
+
+function setPlaying(on) {
+  if (on === playing) return;
+  playing = on;
+  document.documentElement.classList.toggle("paused", !on);
+  if (on) for (const id of [...jobs.keys()]) queue(id);
+  parent.postMessage({ designPlays: on }, location.origin);
+}
+addEventListener("message", ({ source, data }) => source === parent && typeof data?.play === "boolean" && setPlaying(data.play));
+
+const { loadTexts, setLabel, setText, setTextLang, t } = await import("/i18n.js");
+const ui = await import("/ui.js");
+const { avatar, avatarsFor, COLORS, swatch } = await import("/avatars.js");
+const { charBoxes, fieldKeyboard } = await import("/fields.js");
+const { $, el } = ui;
+
+// Samma gränser som i style.css
+const sideways = media("(max-height: 500px) and (orientation: landscape)").matches;
+const small = sideways || media("(max-width: 599px) and (orientation: portrait)").matches;
+const phone = sideways || media("(max-width: 599px)").matches;
+const wide = media("(min-width: 960px) and (min-height: 501px)").matches;
+
+/** Öppnar en låda utan showModal, som skulle ta fokus */
+const open = (id) => $(id).setAttribute("open", "");
+
+/** Brädet och tangentbordet. Med `colors` är varannan bokstav gissad. */
+async function play(colors) {
+  const { keyboard, length, maxGuesses } = await ui.api(`/api/solo?lang=${lang}`);
+  const letters = [...keyboard.join("")].filter((_, i) => i % 2 === 0).join("");
+  const guesses = colors ? Array.from({ length: Math.floor(letters.length / length) }, (_, r) => letters.slice(r * length, (r + 1) * length)) : [];
+  const marks = guesses.map((word, r) => [...word].map((_, i) => "gyx"[(i + r) % 3]).join(""));
+  ui.drawBoard(maxGuesses, length);
+  for (let r = 0; r < maxGuesses; r++) ui.drawRow(r, guesses[r], marks[r]);
+  ui.setActiveRow(guesses.length);
+  ui.drawKeyboard(keyboard);
+  ui.colorKeys({ guesses, marks });
+}
+
+function room(screen) {
+  document.body.classList.add("in-room");
+  $("game").hidden = false;
+  for (const id of ["name-form", "lobby", "standings"]) $(id).hidden = id !== screen;
+  document.querySelector("main").hidden = screen !== "play";
+  $("home").hidden = true;
+  $("mode-title").textContent = screen === "lobby" ? t("room.lobby") : t("room.round", { n: 1, max: 3 });
+}
+
+function figures(form) {
+  form.querySelector(".figures").replaceChildren(...avatarsFor(false).map((name, i) => {
+    const button = el("button", { type: "button" }, avatar({ avatar: name, color: COLORS[0] }));
+    button.setAttribute("aria-pressed", i === 0);
+    return button;
+  }));
+  form.querySelector(".colors").replaceChildren(...COLORS.map((name, i) => {
+    const button = el("button", { type: "button" }, swatch(name));
+    button.setAttribute("aria-pressed", i === 0);
+    return button;
+  }));
+}
+
+/** Öppnar tangentbordet till ett textfält, om `keys` är satt: "upper" eller "lower" för skift, annars "open" */
+function keysFor(box, fields, options, id, keys) {
+  const keyboard = fieldKeyboard($(box), fields, options);
+  if (!keys) return keyboard.hide();
+  keyboard.focus($(id));
+  if (keys === "lower") $(box).querySelector('[data-key="Shift"]').click();
+}
+
+const FIELDS = { signup: ["handle", "shown-as", "pin"], login: ["handle", "pin"], "change-pin": ["old-pin", "pin"], "delete-account": ["pin"] };
+
+/** Ett läge per vy. Argumenten står i design.html. Ger false om läget inte finns på den här skärmen. */
+const views = {
+  start(state) {
+    $("start").hidden = false;
+    $("daily-date").textContent = new Date().getDate();
+    $("status-daily").textContent = t("start.fresh");
+    $("status-random").textContent = t("start.unlimited");
+    $("profile").setAttribute("aria-expanded", state === "menu");
+  },
+
+  /** Dagens ord och Slumpa. state: "colors", "over", "menu" eller "offline" */
+  async solo(mode, state) {
+    const over = state === "over", random = mode === "random", menu = random && !over && small;
+    if (state === "menu" && !menu) return false;
+    $("game").hidden = false;
+    $("game").classList.toggle("random", random);
+    document.body.classList.toggle("menu", menu);
+    for (const id of ["home", "ask-hint", "restart"]) $(id).classList.toggle("plate", !menu);
+    $("menu-toggle").setAttribute("aria-expanded", state === "menu");
+    $("mode-flag").hidden = false;
+    $("mode-flag").replaceChildren(ui.flag(lang));
+    $("mode-title").textContent = t(`mode.${mode}`);
+    $("ask-hint").hidden = $("restart").hidden = !random || over;
+    $("next").hidden = !random || !over;
+    await play(state === "colors");
+    $("result").hidden = !over;
+    $("keyboard").hidden = $("legend").hidden = over;
+    if (state === "offline") {
+      $("keyboard").replaceChildren(
+        el("p", { textContent: t("message.offline"), style: "text-align:center" }),
+        el("div", { className: "actions" }, el("button", { type: "button", className: "primary", textContent: t("message.retry") })),
+      );
+    }
+  },
+
+  /** Namnsidan i Disco. kind: "create", "enter" eller "save" */
+  name(kind, keys) {
+    room("name-form");
+    $("name-home").hidden = kind === "save";
+    $("name-back").hidden = kind !== "save";
+    $("name-done").firstElementChild.textContent = { create: t("account.next"), enter: t("room.enter"), save: t("room.save") }[kind];
+    $("name-done").dataset.kind = kind;
+    $("name-done").classList.toggle("label-middle", kind === "create");
+    $("name-done").lastElementChild.toggleAttribute("hidden", kind === "save");
+    figures($("name-form"));
+    keysFor("name-keyboard", { name: "name" }, { slides: true }, "name", keys);
+  },
+
+  /** step: "settings", "head-start" eller "lobby". state: "draft" innan rummet är skapat, "few" när det saknas spelare */
+  lobby(step, state) {
+    room("lobby");
+    const both = wide && step !== "lobby", draft = state === "draft";
+    $("lobby").classList.toggle("both", both);
+    $("setup-step").hidden = !both && step !== "settings";
+    $("head-start-step").hidden = !both && step !== "head-start";
+    $("lobby-step").hidden = step !== "lobby";
+    document.querySelectorAll("#lobby .go-home").forEach((button) => {
+      button.classList.toggle("draft", draft);
+      setLabel(button, draft ? t("game.home") : t("room.leave"));
+    });
+    $("start-match").disabled = state === "few";
+    $("lobby-wait").hidden = true;
+    $("invite").hidden = draft;
+    $("room-code").replaceChildren(...[..."K7PX"].map((char) => el("span", { textContent: char })));
+    $("copy-text").textContent = t("room.copyLink");
+    // Som placeInvite och placeShare i room.js
+    if (!draft && (wide || (sideways && step === "lobby"))) $("lobby-info").prepend($("invite"));
+    if (sideways && step === "lobby") $("edit-settings").before($("share-room"));
+    if (wide && step === "lobby") $("lobby-info").prepend($("share-body"));
+  },
+
+  /** state: "next", "last", "disabled" eller "finished" */
+  standings(state) {
+    room("standings");
+    const finished = state === "finished", last = state === "last", button = $("continue");
+    $("standings-abort").hidden = finished;
+    button.querySelector(".full").textContent = finished ? t("room.again") : last ? t("room.last") : t("room.next");
+    button.querySelector(".short").textContent = finished ? t("room.lobbyShort") : last ? t("room.lastShort") : t("account.next");
+    button.classList.toggle("sofa-button", finished);
+    button.classList.toggle("flag-button", !finished);
+    button.disabled = state === "disabled";
+  },
+
+  /** Den som tittar på en runda */
+  watch() {
+    room("play");
+    document.body.classList.add("watching");
+    for (const id of ["home", "watch", "watch-status", "watch-footer"]) $(id).hidden = false;
+    $("board").hidden = $("rivals").hidden = $("keyboard").hidden = true;
+    $("home").classList.add("abort");
+    for (const id of ["home", "watch-abort"]) setLabel($(id), t("room.toLobby"));
+  },
+
+  /** Demon. state: "peek" medan man spelar, "skip" när man är klar */
+  async demo(state) {
+    room("play");
+    document.body.classList.add("demo");
+    await play();
+    $("peek").hidden = state !== "peek";
+    $("skip").hidden = state !== "skip";
+    $("keyboard").hidden = state === "skip";
+    $("waiting").hidden = state !== "skip";
+    $("waiting").textContent = t("room.solvedWait");
+  },
+
+  profile(state, keys) {
+    open("profile-drawer");
+    for (const id of ["profile-view", "account-view"]) $(id).hidden = id !== (state === "account" ? "account-view" : "profile-view");
+    $("account-form").hidden = true;
+    $("profile-title").textContent = state === "account" ? t("account.edit") : t("profile.title");
+    setText($("profile-name-label"), t("profile.guestName"));
+    $("profile-account").hidden = true;
+    figures($("profile-form"));
+    keysFor("profile-keyboard", { "profile-name": "name" }, { slides: true }, "profile-name", keys);
+  },
+
+  /** Kontostegen. `field` är fältet man står i. state: "next" för knappen vidare, "ready" när pinkoden är ifylld */
+  form(kind, field, state, keys = "open") {
+    const fields = FIELDS[kind], steps = (kind === "login" ? sideways : phone) && fields.length > 1;
+    const next = steps && field !== fields.at(-1);
+    if (state === "next" && !next) return false;
+    open("profile-drawer");
+    $("profile-view").hidden = $("account-view").hidden = true;
+    $("account-form").hidden = false;
+    $("account-form").dataset.kind = kind;
+    const title = { signup: t("account.create"), login: t("account.logIn"), "change-pin": t("account.changePin"), "delete-account": t("account.delete") }[kind];
+    $("profile-title").replaceChildren(title, ...(steps ? [el("span", { textContent: `${fields.indexOf(field) + 1}/${fields.length}` })] : []));
+    for (const id of ["handle", "shown-as", "old-pin", "pin"]) $(`${id}-field`).hidden = steps ? id !== field : !fields.includes(id);
+    $("handle-hint").hidden = kind !== "signup";
+    $("pin-hint").hidden = kind === "login";
+    const button = $("account-submit");
+    button.querySelector("span").textContent = next ? t("account.next") : title;
+    button.classList.toggle("next", next);
+    button.classList.toggle("edge-button", next || ["login", "signup"].includes(kind));
+    button.classList.toggle("ready", state === "ready");
+    keysFor("account-keyboard", { handle: "username", "shown-as": "name", "old-pin": "pin", pin: "pin" }, { closes: false }, field, keys);
+    if (state === "ready") $("pin").value = "1234";
+    for (const id of ["pin", "old-pin"]) charBoxes($(id), () => "★")();
+  },
+
+  join() {
+    open("join-drawer");
+    [...$("code").nextElementSibling.children].forEach((box, i) => { box.dataset.ghost = t("room.codeGhost")[i]; });
+    keysFor("code-keyboard", { code: "code" }, { allowed: (char) => /[A-HJKMNP-Z2-9]/.test(char), closes: false, always: true }, "code", "open");
+    charBoxes($("code"))();
+  },
+
+  /** Lådor och dialoger som inte behöver något särskilt läge */
+  drawer(id, state) {
+    open(id);
+    if (id === "share-dialog") {
+      $(id).style.cssText = "position: fixed; inset: 0; margin: auto";
+      $("share-title").textContent = t("about.share");
+      $("copy-text").textContent = t("room.copyLink");
+    }
+    if (id === "leave-drawer") {
+      const admin = state === "admin";
+      $("leave-title").textContent = admin ? t("room.closeAlone") : t("room.leave");
+      $("leave-ask").textContent = admin ? t("room.askCloseAll") : t("room.askLeave");
+      $("leave-why").textContent = admin ? t("room.othersLeft", { names: "Alma" }) : "";
+    }
+  },
+};
+
+const isVisible = (node) => node.checkVisibility({ visibilityProperty: true }) && node.getBoundingClientRect().width > 1;
+
+/** Gömmer allt utom det som ska visas, och ytorna det ligger på */
+function isolate(nodes) {
+  const keep = new Set();
+  for (const node of nodes) {
+    for (let up = node; up; up = up.parentElement) keep.add(up);
+    for (const child of node.querySelectorAll("*")) keep.add(child);
+  }
+  const icons = document.querySelector("body > svg");   // ritningarna som <use> pekar på ärver annars att de är gömda
+  for (const node of document.body.querySelectorAll("*")) {
+    if (!keep.has(node) && !icons.contains(node)) node.style.setProperty("visibility", "hidden", "important");
+  }
+}
+
+async function show() {
+  await loadTexts();
+  setTextLang(lang);
+  if (await views[query.get("view")](...query.getAll("arg")) === false) return { missing: true };
+  // Ritningarna startar när läget är satt, för de läser klasserna. Bara de som behövs, för skyltarna är tunga att räkna ut.
+  const draws = (selector) => [...document.querySelectorAll(selector)].some(isVisible);
+  if (draws(".ball, #start-ball")) await import("/ball.js");
+  if (draws(".cloth")) {
+    steps = 24;
+    await import("/flag.js");
+  }
+  if (draws("#next-arrow")) await import("/arrow.js");
+  if (draws("#hint-sign, .tin-check, .ahead")) await import("/sign.js");
+  // Bort med det som aldrig syns, så att ramen blir lätt
+  for (const node of document.querySelectorAll("dialog:not([open]), #start[hidden], #game[hidden]")) node.remove();
+  await document.fonts.ready;
+  // Några knappar åker in från kanten. Mät när de är framme.
+  const ending = document.getAnimations().filter((it) => Number.isFinite(it.effect.getComputedTiming().endTime));
+  await Promise.race([Promise.allSettled(ending.map((it) => it.finished)), ui.wait(1500)]);
+
+  const nodes = [...document.querySelectorAll(target)].filter(isVisible);
+  if (!nodes.length) return { missing: true };
+  // Rör sig något här? Då kan man klicka på rutan. Text som glider gör det bara när den inte får plats.
+  const inside = (node) => nodes.some((it) => it.contains(node) && !it.disabled) && isVisible(node);
+  const moves = !query.has("still") && !document.body.classList.contains("menu") && ([...document.querySelectorAll("canvas")].some(inside) || document.getAnimations().some(({ animationName, effect }) =>
+    effect.getComputedTiming().endTime === Infinity && inside(effect.target) && (animationName !== "to-and-fro" || effect.target.offsetWidth > effect.target.parentElement.clientWidth)));
+  if (moves) {
+    document.documentElement.style.cursor = "pointer";
+    document.addEventListener("click", () => setPlaying(!playing), true);
+  }
+  document.documentElement.classList.add("paused");
+  if (query.has("full")) return { x: 0, y: 0, width: innerWidth, height: innerHeight };
+  isolate(nodes);
+  const boxes = nodes.map((node) => node.getBoundingClientRect()), air = Number(query.get("air"));
+  const left = Math.max(0, Math.floor(Math.min(...boxes.map((box) => box.left)) - air));
+  const top = Math.max(0, Math.floor(Math.min(...boxes.map((box) => box.top)) - air));
+  const right = Math.min(innerWidth, Math.ceil(Math.max(...boxes.map((box) => box.right)) + air));
+  const bottom = Math.min(innerHeight, Math.ceil(Math.max(...boxes.map((box) => box.bottom)) + air));
+  return right > left && bottom > top ? { moves, x: left, y: top, width: right - left, height: bottom - top } : { error: "Ligger utanför skärmen" };
+}
+
+let answer;
+try { answer = await show(); } catch (error) {
+  console.error(error);
+  answer = { error: String(error) };
+}
+parent.postMessage({ design: answer }, location.origin);
+</script>

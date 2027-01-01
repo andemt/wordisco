@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="sv" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design – Wordisco</title>
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<style>
+  @font-face { font-family: "Familjen Grotesk"; src: url(/fonts/familjen-grotesk.woff2) format("woff2"); font-weight: 400 700; }
+  @font-face { font-family: Shrikhand; src: url(/fonts/shrikhand.woff2) format("woff2"); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #150729; color: #fff1e0; font: 16px/1.4 "Familjen Grotesk", system-ui, sans-serif; }
+  header { position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 32px; padding: 12px 24px; background: #26104a; }
+  h1 { margin: 0; font: 400 26px/1.2 Shrikhand, serif; }
+  .filter { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  /* Rubriken i en egen kolumn, och till höger en rad var för delarna, skärmarna och språken */
+  #filters { display: grid; gap: 10px; }
+  .name { width: 48px; margin-right: 4px; text-align: right; color: #b9a5d6; } /* lika breda, så att knapparna på alla rader börjar på samma ställe */
+  button { min-height: 34px; padding: 0 11px; border: 0; border-radius: 6px; background: #4c2a80; color: inherit; font: 700 15px/1.2 inherit; font-family: inherit; cursor: pointer; }
+  button:hover { background: #6440a0; }
+  button[aria-pressed="true"] { background: #ffb627; color: #1f0b3d; }
+  /* Tangentbord och Primära knappar har en pil bredvid sig, med en meny där man väljer vilka */
+  .split { position: relative; display: flex; gap: 1px; }
+  .split > button:first-child { border-radius: 6px 0 0 6px; }
+  .split > button:nth-child(2) { padding: 0 9px; border-radius: 0 6px 6px 0; }
+  .menu { position: absolute; top: calc(100% + 6px); left: 0; display: grid; gap: 2px; width: max-content; padding: 6px; border-radius: 10px; background: #34175f; box-shadow: 0 8px 24px #000a; }
+  .menu[hidden] { display: none; }
+  .menu button { background: none; text-align: left; }
+  .menu button:hover { background: #4c2a80; }
+  .menu button[aria-checked="true"] { background: #ffb627; color: #1f0b3d; }
+  main { padding: 8px 24px 80px; }
+  h2 { margin: 36px 0 4px; font: 400 32px/1.2 Shrikhand, serif; color: #ffb627; }
+  h3 { margin: 30px 0 2px; font-size: 21px; }
+  h4 { margin: 16px 0 8px; font-size: 15px; font-weight: 400; color: #b9a5d6; }
+  p { max-width: 75ch; margin: 0; color: #d6c6ec; }
+  .cells { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; }
+  .buttons { display: flex; flex-wrap: wrap; align-items: stretch; gap: 16px; margin-top: 12px; }
+  .card { max-width: 100%; padding: 12px 14px 14px; border-radius: 10px; background: #26104a; }
+  .card > b { display: block; margin-bottom: 10px; }
+  figure { max-width: 100%; margin: 0; }
+  figcaption { margin-top: 4px; font-size: 14px; color: #b9a5d6; }
+  figcaption button { min-height: 0; padding: 1px 7px; font-weight: 400; font-size: 14px; }
+  figure:has(figcaption [aria-pressed="true"]) .window { outline: 2px solid #ffb627; }
+  .window { position: relative; max-width: 100%; overflow: auto hidden; border-radius: 8px; background: #34175f; }
+  .window > div { position: relative; overflow: hidden; }
+  iframe { position: absolute; border: 0; }
+  .missing .window { display: grid; place-items: center; width: auto !important; min-width: 90px; height: 60px; background: none; color: #7f6ba6; }
+  .error .window { padding: 8px; background: #ff6f91; color: #1f0b3d; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Design</h1>
+  <div id="filters">
+    <div id="parts" class="filter" role="group" aria-label="Visa"><span class="name">Visa</span></div>
+    <div id="screens" class="filter" role="group" aria-label="Skärm"><span class="name">Skärm</span></div>
+    <div id="langs" class="filter" role="group" aria-label="Språk"><span class="name">Språk</span></div>
+  </div>
+</header>
+<main></main>
+<script type="module">
+// Designsidan: alla tangentbord och knappar på en gång. Finns bara med pnpm dev, på /design. Se showDesign i dev.ts.
+// Varje ruta är en ram med spelets riktiga sida i rätt skärmstorlek, beskuren till det som ska visas, se design-frame.html.
+// En ny knapp i spelet läggs till i listorna nedan. test/design.test.ts säger till om någon saknas.
+import { LANGS } from "/site.js";
+
+const SCREENS = {
+  portrait: { name: "Stående mobil", width: 393, height: 852 },
+  landscape: { name: "Liggande mobil", width: 852, height: 393 },
+  tablet: { name: "Surfplatta", width: 820, height: 1180 },
+  wide: { name: "Bred dator", width: 1440, height: 900 },
+};
+/** Textfältens tangentbord, utom rumskodens, finns inte på dator, men på en surfplatta som ligger ner, som är lika bred */
+const TOUCH_SCREENS = { ...SCREENS, wide: { name: "Liggande surfplatta", width: 1180, height: 820 } };
+const NAMES = { sv: "Svenska", en: "English", no: "Norsk", fr: "Français", es: "Español" };
+
+/** Valen i menyn vid Tangentbord */
+const KINDS = ["Spelet", "Namn i profilen", "Namn i Disco", "Publikt namn i Skapa konto", "Användarnamn", "Rumskod", "Pinkod"];
+// [rubrik, som börjar med ett av valen ovan, vy och argument till design-frame.html, tangentbordets ruta, val]
+const KEYBOARDS = [
+  ["Spelet", ["solo", "daily"], "#keyboard"],
+  ["Spelet, med gissade bokstäver", ["solo", "daily", "colors"], "#keyboard"],
+  ["Namn i profilen, stora bokstäver", ["profile", "profile", "upper"], "#profile-keyboard", { touch: true }],
+  ["Namn i profilen, små bokstäver", ["profile", "profile", "lower"], "#profile-keyboard", { touch: true }],
+  ["Namn i Disco, stora bokstäver", ["name", "create", "upper"], "#name-keyboard", { touch: true }],
+  ["Namn i Disco, små bokstäver", ["name", "create", "lower"], "#name-keyboard", { touch: true }],
+  ["Publikt namn i Skapa konto, stora bokstäver", ["form", "signup", "shown-as", "", "upper"], "#account-keyboard", { touch: true }],
+  ["Publikt namn i Skapa konto, små bokstäver", ["form", "signup", "shown-as", "", "lower"], "#account-keyboard", { touch: true }],
+  ["Användarnamn", ["form", "signup", "handle"], "#account-keyboard", { touch: true, same: true }],
+  ["Rumskod", ["join"], "#code-keyboard", { same: true }],
+  ["Pinkod", ["form", "signup", "pin"], "#account-keyboard", { touch: true, same: true }],
+];
+
+// [namn, vy och argument, knappen]. Rubrikerna i PRIMARY är sidorna i menyn vid Primära knappar.
+const PRIMARY = {
+  "Startsidan": [
+    ["Skapa", ["start"], "#create-room"],
+    ["Gå med", ["start"], "#join-room"],
+    ["Dagens ord", ["start"], "#modes [data-mode=daily]"],
+    ["Slumpa", ["start"], "#modes [data-mode=random]"],
+    ["Om", ["start"], "#about"],
+  ],
+  "Dagens ord och Slumpa": [
+    ["Hjälp", ["solo", "random"], "#ask-hint.plate"],
+    ["Nytt ord", ["solo", "random", "over"], "#next"],
+    ["Ge mig en gul bokstav", ["drawer", "hint-drawer"], "#hint-get"],
+    ["Börja ny, i lådan", ["drawer", "restart-drawer"], "#restart-go"],
+    ["Försök igen, utan nät", ["solo", "daily", "offline"], "#keyboard .primary"],
+  ],
+  "Gå med": [
+    ["Gå in, i Gå med", ["join"], "#join-enter"],
+  ],
+  "Namnsidan i Disco": [
+    ["Nästa, när man skapar ett rum", ["name", "create"], "#name-done"],
+    ["Gå in, på namnsidan", ["name", "enter"], "#name-done"],
+    ["Spara, när man byter namn", ["name", "save"], "#name-done"],
+  ],
+  "Inställningar och försprång": [
+    ["Till lobbyn, i inställningarna", ["lobby", "settings"], "#to-lobby"],
+    ["Till lobbyn, i försprånget", ["lobby", "head-start"], "#head-start-step .to-lobby"],
+  ],
+  "Lobbyn": [
+    ["Starta", ["lobby", "lobby"], "#start-match"],
+    ["Starta, för få spelare", ["lobby", "lobby", "few"], "#start-match"],
+    ["Kopiera länken, i dialogen", ["drawer", "share-dialog"], "#copy-link"],
+    ["Kopiera länken, i lobbyn", ["lobby", "lobby"], "#lobby-info #copy-link"],
+    ["Gå ur rummet", ["drawer", "leave-drawer"], "#leave-go"],
+    ["Stäng rummet för alla", ["drawer", "leave-drawer", "admin"], "#leave-go"],
+  ],
+  "När man tittar": [
+    ["Till lobbyn, när man tittar", ["watch"], "#watch-lobby"],
+  ],
+  "Resultatet i Disco": [
+    ["Nästa runda", ["standings", "next"], "#continue"],
+    ["Till lobbyn, i lådan", ["drawer", "abort-drawer"], "#abort-go"],
+    ["Sista rundan", ["standings", "last"], "#continue"],
+    ["Nästa runda, ingen människa med", ["standings", "disabled"], "#continue"],
+    ["Till lobbyn, efter matchen", ["standings", "finished"], "#continue"],
+    ["Se resultatet, på prispallen", ["drawer", "podium"], "#podium-close"],
+  ],
+  "Profilen": [
+    ["Spara", ["profile"], "#profile-save"],
+    ["Lämna och spara", ["drawer", "unsaved-drawer"], "#unsaved-save"],
+  ],
+  "Kontot": [
+    ["Nästa, i kontostegen", ["form", "signup", "handle", "next"], "#account-submit"],
+    ["Skapa konto, innan pinkoden är ifylld", ["form", "signup", "pin"], "#account-submit"],
+    ["Skapa konto, när pinkoden är ifylld", ["form", "signup", "pin", "ready"], "#account-submit"],
+    ["Logga in, innan pinkoden är ifylld", ["form", "login", "pin"], "#account-submit"],
+    ["Logga in, när pinkoden är ifylld", ["form", "login", "pin", "ready"], "#account-submit"],
+    ["Byt pinkod", ["form", "change-pin", "pin"], "#account-submit"],
+    ["Radera konto", ["form", "delete-account", "pin"], "#account-submit"],
+    ["Radera konto, i frågan", ["drawer", "delete-drawer"], "#delete-go"],
+    ["Stäng, i Ändra konto", ["profile", "account"], "#account-close"],
+  ],
+  "Om": [
+    ["Tack, i Om", ["drawer", "about-drawer"], "#about-close"],
+  ],
+};
+const SECONDARY = {
+  "Dagens ord och Slumpa": [
+    ["Till start", ["solo", "daily"], "#home"],
+    ["Börja ny", ["solo", "random"], "#restart.plate"],
+    ["Meny", ["solo", "random"], "#menu-toggle"],
+    ["Stäng, i Hjälp", ["drawer", "hint-drawer"], "#hint-close"],
+    ["Stäng, i Börja ny", ["drawer", "restart-drawer"], "#restart-close"],
+  ],
+  "Disco": [
+    ["Till start, på namnsidan", ["name", "create"], "#name-home"],
+    ["Tillbaka, när man byter namn", ["name", "save"], "#name-back"],
+    ["Till start, innan rummet är skapat", ["lobby", "settings", "draft"], "#setup-step .go-home"],
+    ["Gå ur rummet", ["lobby", "lobby"], "#lobby-step .go-home"],
+    ["Försprång", ["lobby", "settings"], "#edit-head-start"],
+    ["Inställningar, i försprånget", ["lobby", "head-start"], "#head-start-settings"],
+    ["Inställningar, i lobbyn", ["lobby", "lobby"], "#edit-settings"],
+    ["Bjud in spelare", ["lobby", "lobby"], "#share-room"],
+    ["Till lobbyn, på resultatet", ["standings", "next"], "#standings-abort"],
+    ["Till lobbyn, när man tittar", ["watch"], "#watch-abort, #home"],
+    ["Stäng, i Gå ur rummet", ["drawer", "leave-drawer"], "#leave-stay"],
+    ["Stäng, i Till lobbyn", ["drawer", "abort-drawer"], "#abort-close"],
+    ["Till start, i Gå med", ["join"], "#join-home"],
+    ["Stäng, i dela-dialogen", ["drawer", "share-dialog"], "#share-close"],
+    ["Visa ordet, i demon", ["demo", "peek"], "#peek"],
+    ["Spola fram, i demon", ["demo", "skip"], "#skip"],
+  ],
+  "Profilen, kontot och Om": [
+    ["Till start, i profilen", ["profile"], "#profile-start, #profile-home"],
+    ["Konto", ["profile"], "#to-account"],
+    ["Tillbaka, i kontostegen", ["form", "signup", "pin"], "#account-back"],
+    ["Tillbaka, i Konto", ["drawer", "account-drawer"], "#account-drawer-back"],
+    ["Skapa konto, i profilen", ["profile"], "#profile-signup"],
+    ["Logga in, i profilen", ["profile"], "#profile-login"],
+    ["Skapa konto", ["drawer", "account-drawer"], "#to-signup"],
+    ["Logga in", ["drawer", "account-drawer"], "#to-login"],
+    ["Byt pinkod", ["profile", "account"], "#to-change-pin"],
+    ["Radera konto", ["profile", "account"], "#to-delete"],
+    ["Dela spelet, i Om", ["drawer", "about-drawer"], "#about-share"],
+  ],
+  "Utan ikon": [
+    ["Stäng, i Konto", ["drawer", "account-drawer"], "#account-drawer-close"],
+    ["Behåll kontot", ["drawer", "delete-drawer"], "#delete-keep"],
+    ["Lämna utan att spara", ["drawer", "unsaved-drawer"], "#unsaved-leave"],
+    ["Fortsätt redigera", ["drawer", "unsaved-drawer"], "#unsaved-stay"],
+  ],
+};
+const MENUS = {
+  "Menyer med ikoner": [
+    ["Menyn i Slumpa", ["solo", "random", "menu"], "#menu"],
+    ["Profilknappens meny", ["start", "menu"], "#profile-menu"],
+  ],
+};
+
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+};
+
+// ---------- Ramarna ----------
+
+// Det blir ett par hundra, så de laddas först när de är nära skärmen, några i taget och bara när man inte scrollar.
+// Sedan ligger de kvar, så att det inte laddas om när man scrollar tillbaka. Blir de för många försvinner de äldsta.
+const AT_ONCE = 4, KEEP = 60, PATIENCE = 5000;
+const VERSION = Date.now();    // se showDesign i dev.ts
+const cells = new Map();       // rutan -> { src, screen, title, frame }
+const close = new Set();       // rutorna nära skärmen
+const loading = new Set();
+const shown = new Set();       // de som har en ram, äldst först
+let resting;                   // satt medan man scrollar
+
+function next() {
+  if (resting) return;
+  for (const box of shown) {
+    if (shown.size <= KEEP) break;
+    if (!close.has(box)) unload(box);
+  }
+  if (loading.size >= AT_ONCE) return;
+  const middle = innerHeight / 2;
+  const waiting = [...close].filter((box) => !shown.has(box))
+    .map((box) => [Math.abs(box.getBoundingClientRect().top - middle), box]).sort(([a], [b]) => a - b);
+  for (const [, box] of waiting.slice(0, AT_ONCE - loading.size)) {
+    const cell = cells.get(box);
+    cell.frame = el("iframe", { src: cell.src, width: cell.screen.width, height: cell.screen.height, title: cell.title });
+    cell.frame.style.opacity = 0;   // tills den är beskuren
+    box.firstElementChild.replaceChildren(cell.frame);
+    loading.add(box);
+    shown.add(box);
+    setTimeout(retry, PATIENCE, box, cell, cell.frame);
+  }
+}
+/**
+ * Ramen har inte svarat, oftast för att pnpm dev byggde om just då. Utan det här skulle den ta upp en plats för alltid, och sidan förbli tom.
+ * Adressen får ett nytt nummer, så att inget halvfärdigt används igen.
+ */
+function retry(box, cell, frame) {
+  if (cells.get(box) !== cell || cell.frame !== frame || !loading.has(box)) return;
+  unload(box);
+  cell.src = cell.src.replace(/\d+(?=\/frame#)/, Date.now());
+  next();
+}
+function unload(box) {
+  const cell = cells.get(box);
+  cell.frame?.remove();
+  cell.frame = null;
+  loading.delete(box);
+  shown.delete(box);
+  if (playing === box) play(null);
+}
+const near = new IntersectionObserver((entries) => {
+  for (const { target, isIntersecting } of entries) isIntersecting ? close.add(target) : close.delete(target);
+  next();
+}, { rootMargin: "900px 0px" });
+addEventListener("scroll", () => {
+  clearTimeout(resting);
+  resting = setTimeout(() => { resting = null; next(); }, 120);
+}, { passive: true });
+
+// En ruta i taget rör sig. Man klickar i den, eller på namnet under.
+let playing = null;
+const tell = (box, play) => cells.get(box)?.frame?.contentWindow.postMessage({ play }, location.origin);
+const mark = (box, on) => box?.parentElement.querySelector("figcaption button")?.setAttribute("aria-pressed", on);
+function play(box) {
+  if (playing === box) return;
+  if (playing) {
+    tell(playing, false);
+    mark(playing, false);
+  }
+  playing = box;
+  mark(box, true);
+}
+
+// Storlekarna från förra gången, så att sidan inte hoppar när ramarna laddas
+const SIZES = "wordisco-dev:design-sizes";
+let sizes = {};
+try { sizes = JSON.parse(localStorage.getItem(SIZES)) ?? {}; } catch {}
+let saving;
+function keepSize(key, size) {
+  sizes[key] = size;
+  clearTimeout(saving);
+  saving = setTimeout(() => { try { localStorage.setItem(SIZES, JSON.stringify(sizes)); } catch {} }, 500);
+}
+
+addEventListener("message", ({ source, origin, data }) => {
+  if (origin !== location.origin || !(data?.design || "designPlays" in (data ?? {}))) return;
+  const box = [...shown].find((it) => cells.get(it).frame?.contentWindow === source), cell = cells.get(box);
+  if (!box) return;
+  if (!data.design) {
+    if (data.designPlays) play(box);
+    else if (playing === box) play(null);
+    return;
+  }
+  loading.delete(box);
+  const { missing, error, moves, x, y, width, height } = data.design, inner = box.firstElementChild;
+  if (missing || error) {
+    near.unobserve(box);
+    close.delete(box);
+    shown.delete(box);
+    cell.frame = null;
+    box.removeAttribute("style");
+    box.parentElement.className = missing ? "missing" : "error";
+    box.textContent = missing ? "Finns inte" : error;
+  } else {
+    box.style.width = inner.style.width = `${width}px`;
+    inner.style.height = `${height}px`;
+    box.style.height = "auto";
+    keepSize(cell.key, [width, height]);
+    const caption = box.parentElement.lastElementChild;
+    if (moves && !caption.firstElementChild) {
+      const button = el("button", { type: "button", textContent: `▶ ${cell.title}`, title: "Visa rörelsen", onclick: () => tell(box, playing !== box) });
+      button.setAttribute("aria-pressed", false);
+      caption.replaceChildren(button);
+    }
+    Object.assign(cell.frame.style, { left: `${-x}px`, top: `${-y}px`, opacity: 1 });
+  }
+  next();
+});
+
+/** Storleken innan ramen har svarat är en gissning */
+function frame({ lang, screen, view: [view, ...args], target, touch, full, still, air, caption, size }) {
+  const query = new URLSearchParams({ lang, view, target, air });
+  for (const arg of args) query.append("arg", arg);
+  if (touch) query.set("touch", "");
+  if (still) query.set("still", "");
+  if (full) query.set("full", "");
+  const key = `${screen.width} ${query}`;
+  const box = el("div", { className: "window" }, el("div"));
+  [box.style.width, box.style.height] = (sizes[key] ?? size).map((n) => `${n}px`);
+  cells.set(box, { key, src: `/design/${VERSION}/frame#${query}`, screen, title: caption, frame: null });
+  near.observe(box);
+  return el("figure", {}, box, el("figcaption", { textContent: caption }));
+}
+
+// ---------- Sidan ----------
+
+const PARTS = { keyboards: "Tangentbord", primary: "Primära knappar", secondary: "Sekundära knappar", menus: "Menyer" };
+
+const read = () => new URLSearchParams(location.search);
+/** Delar där man kan välja vidare i en meny. Numret i adressen är platsen i `options`. */
+const CHOICES = {
+  keyboards: { name: "keyboard", all: "Alla tangentbord", label: "Välj tangentbord", options: KINDS },
+  primary: { name: "page", all: "Alla sidor", label: "Välj sida", options: Object.keys(PRIMARY) },
+};
+/** Vad man har valt i menyn, eller undefined för alla */
+const chosen = (part) => (read().get("show") === part ? CHOICES[part].options[read().get(CHOICES[part].name) || -1] : undefined);
+const picked = (name, all) => (all.includes(read().get(name)) ? [read().get(name)] : all);
+
+function keyboards(langs, screens) {
+  return KEYBOARDS.filter(([title]) => title.startsWith(chosen("keyboards") ?? "")).flatMap(([title, view, box, { touch, same } = {}]) => [
+    el("h3", { textContent: title }),
+    ...(same ? [el("p", { textContent: "Likadant på alla språk." })] : []),
+    ...screens.flatMap((id) => {
+      const screen = (touch ? TOUCH_SCREENS : SCREENS)[id];
+      // På liggande mobil är tangentbordet delat runt brädet eller fältet, så där visas hela skärmen
+      const full = id === "landscape";
+      const size = full ? [screen.width, screen.height] : [Math.min(screen.width, 620), 240];
+      return [
+        el("h4", { textContent: `${screen.name}, ${screen.width} × ${screen.height}` }),
+        el("div", { className: "cells" }, ...(same ? langs.slice(0, 1) : langs).map((lang) =>
+          frame({ lang, screen, view, target: `${box} .key`, touch, full, still: true, air: 12, size, caption: same ? "Alla språk" : NAMES[lang] }))),
+      ];
+    }),
+  ]);
+}
+
+function buttons(groups, lang, screens) {
+  return Object.entries(groups).flatMap(([title, list]) => [
+    el("h3", { textContent: title }),
+    el("div", { className: "buttons" }, ...list.map(([name, view, target]) => el("div", { className: "card" },
+      el("b", { textContent: name }),
+      el("div", { className: "cells" }, ...screens.map((id) =>
+        frame({ lang, screen: SCREENS[id], view, target, touch: id !== "wide", air: 26, size: [140, 110], caption: SCREENS[id].name })))))),
+  ]);
+}
+
+function draw() {
+  near.disconnect();
+  for (const list of [cells, close, loading, shown]) list.clear();
+  playing = null;
+  const langs = picked("lang", LANGS), screens = picked("screen", Object.keys(SCREENS));
+  const inLang = `Visas på ${NAMES[langs[0]].toLowerCase()}. Välj språk överst för att se ett annat. Allt står still: klicka på en knapp med ▶ för att se den röra sig, och en gång till för att stanna den.`;
+  const content = {
+    keyboards: () => keyboards(langs, screens),
+    primary: () => [el("p", { textContent: inLang }), ...buttons(chosen("primary") ? { [chosen("primary")]: PRIMARY[chosen("primary")] } : PRIMARY, langs[0], screens)],
+    secondary: () => [el("p", { textContent: inLang }), ...buttons(SECONDARY, langs[0], screens)],
+    menus: () => [el("p", { textContent: inLang }), ...buttons(MENUS, langs[0], screens)],
+  };
+  document.querySelector("main").replaceChildren(...picked("show", Object.keys(PARTS)).map((id) =>
+    el("section", { id }, el("h2", { textContent: PARTS[id] }), ...content[id]())));
+  for (const [part, { name }] of Object.entries(CHOICES)) {
+    const split = document.getElementById(`split-${part}`), choice = chosen(part);
+    split.firstElementChild.textContent = choice ? `${PARTS[part]}: ${choice}` : PARTS[part];
+    for (const item of split.querySelectorAll(".menu button")) item.setAttribute("aria-checked", read().get("show") === part && item.value === (choice ? read().get(name) : ""));
+  }
+  for (const button of document.querySelectorAll("[data-name]")) button.setAttribute("aria-pressed", (read().get(button.dataset.name) ?? "") === button.value);
+}
+
+/** Nollställer menyerna, när man byter del */
+const NO_CHOICE = Object.fromEntries(Object.values(CHOICES).map(({ name }) => [name, ""]));
+/** Valen står i adressen, så att de finns kvar när man laddar om. Ett tomt värde tar bort valet. */
+function choose(values) {
+  const query = read();
+  for (const [name, value] of Object.entries(values)) value ? query.set(name, value) : query.delete(name);
+  history.replaceState(null, "", `${location.pathname}?${query}`);
+  draw();
+  scrollTo(0, 0);
+}
+function choices(id, name, options) {
+  document.getElementById(id).append(...[["", "Alla"], ...options].map(([value, textContent]) => {
+    const button = el("button", { type: "button", value, textContent, onclick: () => choose({ [name]: value, ...(name === "show" && NO_CHOICE) }) });
+    button.dataset.name = name;
+    return button;
+  }));
+}
+
+/** Lägger en pil intill knappen till en del, med menyn från CHOICES */
+function addMenu(part) {
+  const { name, all, label, options } = CHOICES[part];
+  const menu = el("div", { id: `menu-${part}`, className: "menu" }, ...[["", all], ...options.map((option, i) => [String(i), option])].map(([value, textContent]) => {
+    const item = el("button", { type: "button", value, textContent, onclick: () => { toggle(false); choose({ ...NO_CHOICE, show: part, [name]: value }); } });
+    item.setAttribute("role", "menuitemradio");
+    return item;
+  }));
+  menu.setAttribute("role", "menu");
+  const arrow = el("button", { type: "button", textContent: "▾", title: label, onclick: () => toggle(menu.hidden) });
+  for (const [key, value] of [["aria-label", label], ["aria-haspopup", "menu"], ["aria-controls", menu.id]]) arrow.setAttribute(key, value);
+  const button = document.querySelector(`#parts [value="${part}"]`), split = el("span", { id: `split-${part}`, className: "split" });
+  button.replaceWith(split);
+  split.append(button, arrow, menu);
+  function toggle(open) {
+    menu.hidden = !open;
+    arrow.setAttribute("aria-expanded", open);
+  }
+  toggle(false);
+  addEventListener("pointerdown", (e) => !split.contains(e.target) && toggle(false));
+  addEventListener("blur", () => toggle(false));   // ett klick i en ram
+  addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || menu.hidden) return;
+    toggle(false);
+    arrow.focus();
+  });
+}
+
+choices("parts", "show", Object.entries(PARTS));
+Object.keys(CHOICES).forEach(addMenu);
+choices("langs", "lang", LANGS.map((lang) => [lang, NAMES[lang]]));
+choices("screens", "screen", Object.entries(SCREENS).map(([id, { name }]) => [id, name]));
+draw();
+
+// Har sidan ändrats laddas den om när man kommer tillbaka till fliken, så att man aldrig tittar på en gammal version
+const fetchPage = () => fetch("/design", { cache: "no-store" }).then((response) => (response.ok ? response.text() : null), () => null);
+const original = await fetchPage();
+async function refresh() {
+  if (document.hidden) return;
+  const latest = await fetchPage();
+  if (original && latest && latest !== original) location.reload();
+}
+addEventListener("focus", refresh);
+document.addEventListener("visibilitychange", refresh);
+</script>
+</body>
+</html>

@@ -54,7 +54,7 @@
     },
     "restart": {
       "go": "Börja ny",
-      "title": "Vill du börja på ett nytt ord?",
+      "ask": "Vill du börja på ett nytt ord?",
       "text": "Du kan inte komma tillbaka till det här ordet. Det räknas inte i statistiken."
     },
     "hint": {
@@ -207,17 +207,14 @@
       "figure": "Välj figur",
       "color": "Välj färg",
       "askAbort": "Vill du avbryta spelet?",
-      "abort": "Avbryt spelet",
       "abortText": "Alla kommer tillbaka till lobbyn, och poängen i matchen försvinner.",
-      "keepPlaying": "Fortsätt spela",
       "aborted": "{name} avbröt spelet",
       "askClose": "Vill du stänga rummet?",
+      "askCloseAll": "Vill du stänga rummet för alla?",
       "askLeave": "Vill du gå ur rummet?",
       "closeForAll": "Stäng rummet för alla",
       "closeAlone": "Stäng rummet",
       "leave": "Gå ur rummet",
-      "handOver": "Lämna och låt {name} ta över",
-      "stay": "Stanna kvar",
       "othersLeft": "Kvar i rummet: {names}",
       "namesMore": "{names} +{n}\u00A0st",
       "loseScore": "Du kan inte fortsätta på samma bräde, och dina poäng försvinner.",

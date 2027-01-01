@@ -1,5 +1,5 @@
 // Spelets eget tangentbord till textfält, för pekskärm och smala fönster. Annars
-// syns det inte. Ett vanligt tangentbord fungerar alltid.
+// syns det bara med `always`, som i Gå med. Ett vanligt tangentbord fungerar alltid.
 
 import { fieldRows, t } from "/i18n.js";
 import { nameChars } from "/site.js";
@@ -60,19 +60,21 @@ export function charBoxes(input, show = (char) => char) {
 /**
  * Kopplar fälten till ett gemensamt tangentbord, som ritas i `box` för det fält man står i.
  * `fields` är { id: sort }. `allowed` stänger av tecken som aldrig är giltiga. `closes` ger en tangent som stänger det.
+ * Med `always` syns det även på dator.
  * Med `slides` fälls det ut när man trycker i fältet och ihop när man stänger det. Öppnas det av sig självt, med en låda eller sida, är det framme direkt.
  */
-export function fieldKeyboard(box, fields, { allowed = () => true, closes = true, slides = false } = {}) {
+export function fieldKeyboard(box, fields, { allowed = () => true, closes = true, slides = false, always = false } = {}) {
   let field = null;
   let shift = false;
   let focusing = false;        // vi ställer oss i fältet själva, se focus
   const inputs = Object.keys(fields).map((id) => document.getElementById(id));
   const kindOf = (input) => KINDS[fields[input.id]];
 
+  const shows = () => always || touch.matches;
   // inputMode "none" håller mobilens tangentbord borta
   const setMode = () => {
-    for (const input of inputs) input.inputMode = touch.matches ? "none" : kindOf(input).native;
-    if (!touch.matches) hide();
+    for (const input of inputs) input.inputMode = shows() ? "none" : kindOf(input).native;
+    if (!shows()) hide();
   };
 
   let motion = null;           // rörelsen när tangentbordet fälls ut eller ihop: { all, from, to }
@@ -160,7 +162,7 @@ export function fieldKeyboard(box, fields, { allowed = () => true, closes = true
   }
 
   function show(input, smooth = false) {
-    if (!touch.matches) return;
+    if (!shows()) return;
     const opening = box.hidden || closing();
     field?.classList.remove("typing");
     field = input;
@@ -183,7 +185,7 @@ export function fieldKeyboard(box, fields, { allowed = () => true, closes = true
     }
     // --half är tangenterna i den längsta halvan, och --lead hur många färre radens vänstra halva har. Då kan halvorna ligga intill fältet.
     const lefts = rows().map((chars, r, all) => half(chars) + (hasShift && r === all.length - 1 ? 1 : 0));
-    // Sudda är två tangenter bred, och stäng är en
+    // Sudda är två tangenter bred. Med stäng är de en och en halv var.
     const rights = rows().map((chars, r, all) => chars.length - half(chars) + (r === all.length - 1 ? 2 + closes : 0));
     const longest = Math.max(...lefts, ...rights);
     box.style.setProperty("--half", longest);

@@ -1,4 +1,4 @@
-// Frågetecknet i Slumpa på dator, och pilarna i Till lobbyn: en skylt i böjd plåt med upphöjd kant och glödlampor i, som skyltarna vid amerikanska landsvägar.
+// Frågetecknet i Slumpa på dator, bocken i lådorna Hjälp, Börja ny och Till lobbyn, och pilarna i Till lobbyn: en skylt i böjd plåt med upphöjd kant och glödlampor i, som skyltarna vid amerikanska landsvägar.
 // Plåten räknas ut en gång, med ljuset uppifrån vänster som i arrow.js. Det är tungt för en mobil, så det görs i en ledig stund efter att sidan har laddats.
 // Sedan ritas bara lamporna om. I menyn i Slumpa på mobil står skylten still, med alla lampor tända.
 
@@ -51,6 +51,10 @@ function toTriangle(x, y, left) {
   const points = [[left, 4.5], [left + 20, 21], [left, 37.5], [left, 4.5]], inside = x > left && x < left + 20 * (1 - abs(y - 21) / 16.5);
   return toStroke(x, y, points, 0) * (inside ? -1 : 1);
 }
+
+// Bocken i lådorna Hjälp och Börja ny i Slumpa, och Till lobbyn i Disco, utan lampor
+const tick = [[9.5, 24.5], [22.5, 37.5], [48.5, 10.5]];
+const check = { width: 58, height: 50, top: 0, rim: 2.7, bulb: 0, color: YELLOW, lamps: [], toEdge: (x, y) => toStroke(x, y, tick, 6.5) };
 
 /** metal är plåten i en färg. inside är ytan innanför listen, som lamporna sitter i. */
 function build({ width, height, top, rim: border, toEdge }, { rim, tray, side }) {
@@ -163,8 +167,10 @@ function sign(canvas, shape) {
 }
 
 sign($("hint-sign"), question);
+document.querySelectorAll(".tin-check").forEach((canvas) => sign(canvas, check));
 document.querySelectorAll(".ahead").forEach((canvas) => sign(canvas, ahead));
 
-// Räkna ut frågetecknet i förväg, annars låser sig mobilen när man öppnar menyn
-const prepare = () => (window.requestIdleCallback ?? ((run) => setTimeout(run, 300)))(() => plates(question));   // Safari saknar requestIdleCallback
+// Räkna ut frågetecknet och bocken i förväg, var för sig, annars låser sig mobilen när man öppnar menyn eller lådan
+const idle = window.requestIdleCallback ?? ((run) => setTimeout(run, 300));   // Safari saknar requestIdleCallback
+const prepare = () => [question, check].forEach((shape) => idle(() => plates(shape)));
 if (document.readyState === "complete") prepare(); else addEventListener("load", prepare, { once: true });

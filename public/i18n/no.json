@@ -54,7 +54,7 @@
     },
     "restart": {
       "go": "Start ny",
-      "title": "Vil du begynne på et nytt ord?",
+      "ask": "Vil du begynne på et nytt ord?",
       "text": "Du kan ikke komme tilbake til dette ordet. Det teller ikke i statistikken."
     },
     "hint": {
@@ -207,17 +207,14 @@
       "figure": "Velg figur",
       "color": "Velg farge",
       "askAbort": "Vil du avbryte spillet?",
-      "abort": "Avbryt spillet",
       "abortText": "Alle kommer tilbake til lobbyen, og poengene i kampen forsvinner.",
-      "keepPlaying": "Fortsett å spille",
       "aborted": "{name} avbrøt spillet",
       "askClose": "Vil du stenge rommet?",
+      "askCloseAll": "Vil du stenge rommet for alle?",
       "askLeave": "Vil du forlate rommet?",
       "closeForAll": "Steng rommet for alle",
       "closeAlone": "Steng rommet",
       "leave": "Forlat rommet",
-      "handOver": "Gå og la {name} ta over",
-      "stay": "Bli her",
       "othersLeft": "Fortsatt i rommet: {names}",
       "namesMore": "{names} +{n}\u00A0til",
       "loseScore": "Du kan ikke fortsette på samme brett, og poengene dine forsvinner.",

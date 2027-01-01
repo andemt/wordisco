@@ -54,7 +54,7 @@
     },
     "restart": {
       "go": "Start new",
-      "title": "Do you want to start a new word?",
+      "ask": "Do you want to start a new word?",
       "text": "You can't come back to this word. It won't count in your statistics."
     },
     "hint": {
@@ -207,17 +207,14 @@
       "figure": "Choose a character",
       "color": "Choose a color",
       "askAbort": "Do you want to end the game?",
-      "abort": "End the game",
       "abortText": "Everyone goes back to the lobby, and the points from this game are lost.",
-      "keepPlaying": "Keep playing",
       "aborted": "{name} ended the game",
       "askClose": "Close the room?",
+      "askCloseAll": "Close the room for everyone?",
       "askLeave": "Leave the room?",
       "closeForAll": "Close the room for everyone",
       "closeAlone": "Close the room",
       "leave": "Leave the room",
-      "handOver": "Leave and let {name} take over",
-      "stay": "Stay",
       "othersLeft": "Still in the room: {names}",
       "namesMore": "{names} +{n}\u00A0more",
       "loseScore": "You can't continue on the same board, and your points are lost.",

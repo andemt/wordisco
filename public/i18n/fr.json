@@ -54,7 +54,7 @@
     },
     "restart": {
       "go": "Nouveau",
-      "title": "Veux-tu commencer un nouveau mot ?",
+      "ask": "Veux-tu commencer un nouveau mot ?",
       "text": "Tu ne pourras pas revenir à ce mot. Il ne compte pas dans les statistiques."
     },
     "hint": {
@@ -207,17 +207,14 @@
       "figure": "Choisis un personnage",
       "color": "Choisis une couleur",
       "askAbort": "Veux-tu arrêter la partie ?",
-      "abort": "Arrêter la partie",
       "abortText": "Tout le monde revient dans la salle d’attente, et les points de la partie sont perdus.",
-      "keepPlaying": "Continuer à jouer",
       "aborted": "{name} a arrêté la partie",
       "askClose": "Fermer le salon ?",
+      "askCloseAll": "Fermer le salon pour tous ?",
       "askLeave": "Quitter le salon ?",
       "closeForAll": "Fermer le salon pour tous",
       "closeAlone": "Fermer le salon",
       "leave": "Quitter le salon",
-      "handOver": "Partir et laisser la main à {name}",
-      "stay": "Rester",
       "othersLeft": "Encore dans le salon : {names}",
       "namesMore": "{names} +{n}",
       "loseScore": "Tu ne pourras pas reprendre la même grille et tu perdras tes points.",

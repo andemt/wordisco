@@ -10,7 +10,7 @@ import "/flag.js";
 import { langName, setLabel, t } from "/i18n.js";
 import { askUnsaved, isUsername, lookPicker, myLook, myName, saveProfile, setDemo } from "/profile.js";
 import { codeFrom, isName, LANGS, withLang } from "/site.js";
-import { answerTiles, $, api, calm, colorKeys, copy, demoStore, drawBoard, drawKeyboard, drawRow, el, flag, party, revealRow, setActiveRow, shakeRow, store, toast, typeLetter, wait } from "/ui.js";
+import { answerTiles, $, api, calm, colorKeys, copy, demoStore, drawBoard, drawKeyboard, drawRow, el, flag, openDrawer, party, revealRow, setActiveRow, shakeRow, store, toast, typeLetter, wait } from "/ui.js";
 import { renderSVG } from "/vendor/uqr.js";
 
 const NO_ROOM = 4004;
@@ -260,14 +260,13 @@ function quit(message) {
 const canAbort = (state) => state.admin === state.me.id && (state.phase === "playing" || state.phase === "roundEnd");
 /** Den som spelar har ingen knapp ut under rundan, varken admin eller gäster. Då går man ut med webbläsarens bakåtknapp, eller mellan rundorna. */
 const playing = (state) => !spectates(state);
-let aborting = false;          // vad lådan frågar om
 
 /** Knappen i toppen under matchen, och webbläsarens bakåtknapp */
 export function askBack() {
   // När matchen är slut går admin tillbaka till lobbyn, och alla andra följer med. Rummet lämnar man därifrån.
   if (view?.phase === "finished" && !isAhead(view) && view.admin === view.me.id) return void send({ type: "lobby" });
   if (view && sitsOut(view) && !isAhead(view)) return lobbyAlone();
-  if (view && !create && canAbort(view)) ask(true);
+  if (view && !create && canAbort(view)) askAbort();
   else askLeave();
 }
 
@@ -288,15 +287,14 @@ function lobbyAlone() {
 
 export function askLeave() {
   if (create) return goHome();   // det finns inget rum att lämna än
-  ask(false);
+  if (!view || $("leave-drawer").open) return;
+  drawLeave();
+  openDrawer($("leave-drawer"));
 }
 
-function ask(abort) {
-  if (!view || $("leave-drawer").open) return;
-  aborting = abort;
-  drawLeave();
-  $("leave-drawer").showModal();
-  $("leave-stay").focus();
+/** Admin, under matchen: lådan Till lobbyn */
+function askAbort() {
+  openDrawer($("abort-drawer"));
 }
 
 /** "Anna, Bo, Cia +10 st" */
@@ -305,49 +303,26 @@ function someNames(players, max = 3) {
   return players.length > max ? t("room.namesMore", { names, n: players.length - max }) : names;
 }
 
+const isHost = () => !demo && view.admin === view.me.id;
+/** Lådan för att gå ur rummet. Bocken stänger det för admin. */
 function drawLeave() {
-  $("leave-stay").textContent = aborting ? t("room.keepPlaying") : t("room.stay");
-  if (aborting) {
-    if (!canAbort(view)) return $("leave-drawer").close();   // matchen tog slut under tiden
-    $("leave-title").textContent = t("room.askAbort");
-    $("leave-text").textContent = t("room.abortText");
-    $("leave-close").hidden = true;
-    $("leave-go").hidden = false;
-    $("leave-go").textContent = t("room.abort");
-    $("leave-go").className = "primary";
-    return;
-  }
-  if (demo) {
-    $("leave-title").textContent = t("demo.askEnd");
-    $("leave-text").textContent = "";
-    $("leave-close").hidden = true;
-    $("leave-go").hidden = false;
-    $("leave-go").textContent = t("demo.end");
-    $("leave-go").className = "primary";
-    return;
-  }
-  const isAdmin = view.admin === view.me.id;
-  const others = view.players.filter((p) => p.online && !p.bot && p.id !== view.me.id);
-  const score = view.phase !== "lobby" && view.phase !== "finished" && mine(view).inRound;
-  $("leave-title").textContent = isAdmin ? t("room.askClose") : t("room.askLeave");
-  $("leave-text").textContent = isAdmin && others.length ? t("room.othersLeft", { names: someNames(others) })
-    : score ? t("room.loseScore") : "";
-  $("leave-close").hidden = !isAdmin;
-  $("leave-close").textContent = others.length ? t("room.closeForAll") : t("room.closeAlone");
-  // Servern låter den som varit med längst ta över
-  $("leave-go").hidden = isAdmin && !others.length;
-  $("leave-go").textContent = isAdmin ? t("room.handOver", { name: others[0]?.name }) : t("room.leave");
-  $("leave-go").className = isAdmin ? "secondary" : "primary";
+  const host = isHost();
+  const others = host ? view.players.filter((p) => p.online && !p.bot && p.id !== view.me.id) : [];
+  const score = !demo && view.phase !== "lobby" && view.phase !== "finished" && mine(view).inRound;
+  $("leave-title").textContent = demo ? t("demo.end") : host ? t("room.closeAlone") : t("room.leave");
+  $("leave-ask").textContent = demo ? t("demo.askEnd") : others.length ? t("room.askCloseAll") : host ? t("room.askClose") : t("room.askLeave");
+  $("leave-why").textContent = others.length ? t("room.othersLeft", { names: someNames(others) }) : score ? t("room.loseScore") : "";
+  setLabel($("leave-go"), others.length ? t("room.closeForAll") : $("leave-title").textContent);
 }
 for (const id of ["standings-abort", "watch-abort", "watch-lobby"]) $(id).addEventListener("click", askBack);
 document.querySelectorAll(".go-home").forEach((button) => button.addEventListener("click", askBack));
-$("leave-close").addEventListener("click", () => quit({ type: "close" }));
-$("leave-go").addEventListener("click", () => {
-  if (!aborting) return quit({ type: "leave" });
-  send({ type: "lobby" });
-  $("leave-drawer").close();
-});
+$("leave-go").addEventListener("click", () => quit({ type: isHost() ? "close" : "leave" }));
 $("leave-stay").addEventListener("click", () => $("leave-drawer").close());
+$("abort-go").addEventListener("click", () => {
+  send({ type: "lobby" });
+  $("abort-drawer").close();
+});
+$("abort-close").addEventListener("click", () => $("abort-drawer").close());
 
 // ---------- Namn och utseende ----------
 
@@ -398,7 +373,8 @@ function showNameForm() {
   $("name-home").hidden = !!view;
   $("name-back").hidden = !view;
   $("name-done").firstElementChild.textContent = view ? t("room.save") : create ? t("account.next") : t("room.enter");
-  $("name-done").dataset.kind = view ? "save" : create ? "create" : "enter";   // formen på liggande mobil, se style.css
+  $("name-done").dataset.kind = view ? "save" : create ? "create" : "enter";   // bilden i knappen, se style.css
+  $("name-done").classList.toggle("label-middle", !!create && !view);   // bandet över discokulans mitt på liggande mobil
   $("name-done").lastElementChild.toggleAttribute("hidden", !!view);   // pilen visar att man går vidare
   nameKeys.hide();
   picker.reset();
@@ -449,6 +425,7 @@ function receive(state) {
   $("connection").hidden = true;
   if (state.phase === "playing") drawRivals(state);
   if ($("leave-drawer").open) drawLeave();
+  if (!canAbort(state)) $("abort-drawer").close();   // matchen tog slut under tiden
   draw();
 }
 
@@ -464,7 +441,7 @@ function drawHome(state) {
   const aborts = !!state && canAbort(state);
   const alone = !!state && sitsOut(state);
   $("home").classList.toggle("abort", aborts || alone);
-  for (const id of ["home", "watch-abort"]) setLabel($(id), aborts ? t("room.abort") : alone ? t("room.toLobby") : t("game.home"));
+  for (const id of ["home", "watch-abort"]) setLabel($(id), aborts || alone ? t("room.toLobby") : t("game.home"));
   if (state?.phase === "playing" && !inLobby(state)) $("home").hidden = playing(state);
 }
 
@@ -684,6 +661,7 @@ function showInfo(row, button, info) {
     ...info.map(([name, text]) => el("p", {}, el("b", { textContent: name }), ` – ${text}`)), close);
   box.style.setProperty("--arrow", `${button.offsetLeft + button.offsetWidth / 2}px`);
   row.append(box);
+  box.scrollIntoView({ block: "nearest" });   // på mobil scrollar alternativen för sig, och då kan bubblan hamna utanför
   button.setAttribute("aria-expanded", "true");
 }
 function hideInfo() {
@@ -1106,9 +1084,11 @@ function fitPlayers() {
   placeHelpTip();
 }
 addEventListener("resize", fitPlayers);
-// Inställningarna i lobbyn scrollar för sig på stående mobil
-$("summary").addEventListener("scroll", () => fadeList($("summary")), { passive: true });
-new ResizeObserver(() => fadeList($("summary"))).observe($("summary"));
+// Sammanfattningen i lobbyn scrollar för sig på stående mobil, och alternativen i inställningarna på all mobil
+for (const list of [$("summary"), $("settings")]) {
+  list.addEventListener("scroll", () => fadeList(list), { passive: true });
+  new ResizeObserver(() => fadeList(list)).observe(list);
+}
 
 /** Poänglistan scrollar för sig, som spelarna i lobbyn. Min egen rad visas i mitten tills man själv har scrollat. */
 let scrolledScores = false;
@@ -1467,7 +1447,7 @@ function drawStandings(state, count = false) {
   const last = state.round === state.settings.rounds - 1;
   $("continue").querySelector(".full").textContent = finished ? t("room.again") : last ? t("room.last") : t("room.next");
   $("continue").querySelector(".short").textContent = finished ? t("room.lobbyShort") : last ? t("room.lastShort") : t("account.next");
-  // Till lobbyn har en soffa, som i inställningarna, och nästa runda en målflagga, som Starta. Se style.css.
+  // Till lobbyn har lampor och pilar, som i inställningarna, och nästa runda en målflagga, som Starta. Se style.css.
   $("continue").classList.toggle("sofa-button", finished);
   $("continue").classList.toggle("flag-button", !finished);
   const onlyBots = isAdmin && !finished && state.me.watches && !demo && !humanPlays(state);
@@ -1481,7 +1461,7 @@ function drawStandings(state, count = false) {
   else if (!counting) drawScores(state);   // annars ritas det senaste läget när räkningen är klar
 }
 
-/** "Runda 1 av 3". Står i sidfoten på dator, och här på mobil. Första ordet syns inte på liggande mobil, men läses upp. */
+/** "Runda 1 av 3". Står i sidfoten på dator, och här på mobil. På liggande mobil står första ordet på en egen rad. */
 function drawRoundTitle(state) {
   const [word, ...rest] = t("room.round", { n: state.round, max: state.settings.rounds }).split(" ");
   $("standings-title").replaceChildren(el("span", { className: "round-word", textContent: `${word} ` }), rest.join(" "));

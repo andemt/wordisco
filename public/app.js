@@ -10,7 +10,7 @@ import { closeProfile, drawButton, leaveProfile, myUsername, onAccount, openDraw
 import * as room from "/room.js";
 import { go, goHome, onRoute, replace, route, syncAddress } from "/route.js";
 import { codeFrom, langFrom, LANGS, splitPath, withLang } from "/site.js";
-import { $, answerTiles, api, colorKeys, drawBoard, drawKeyboard, drawRow, dropdown, el, flag, party, revealRow, setActiveRow, shakeRow, store, toast, today, typeLetter } from "/ui.js";
+import { $, aimDrawer, answerTiles, api, colorKeys, drawBoard, drawKeyboard, drawRow, dropdown, el, flag, openDrawer, party, revealRow, setActiveRow, shakeRow, store, toast, today, typeLetter } from "/ui.js";
 
 // Discokulan bakom brädet är bara dekoration, så den hämtas först när resten av sidan är laddad och ritad
 const loadBall = () => (window.requestIdleCallback ?? ((run) => setTimeout(run, 50)))(() => import("/board-ball.js").catch(() => {}), { timeout: 200 });   // Safari saknar requestIdleCallback
@@ -303,7 +303,7 @@ function openHint() {
   const left = info.maxHints - (game.hint?.yellow.length ?? 0);
   $("hint-text").textContent = left ? t("hint.text", { n: left, max: info.maxHints }) : t("hint.none", { max: info.maxHints });
   $("hint-get").hidden = !left;
-  $("hint-drawer").showModal();
+  openDrawer($("hint-drawer"));
 }
 
 async function getHint() {
@@ -425,9 +425,11 @@ function chooseLang(choice) {
 }
 
 function openLanguages() {
-  if (!$("drawer").open) $("drawer").showModal();
+  openDrawer($("drawer"), $("lang"));
   $("drawer").querySelector('[aria-pressed="true"]').focus();
 }
+
+addEventListener("resize", () => $("drawer").open && aimDrawer($("drawer"), $("lang")));   // så att pilen följer med knappen
 
 function openAbout() {
   $("about-text").textContent = description();
@@ -442,8 +444,7 @@ function openAbout() {
 
 function openJoin() {
   $("code").value = $("code-error").textContent = "";
-  drawJoinReady();
-  // Står i de tomma rutorna på mobil, i stället för labeln
+  // Står i de tomma rutorna på liggande mobil, i stället för labeln
   [...$("code").nextElementSibling.children].forEach((box, i) => { box.dataset.ghost = t("room.codeGhost")[i]; });
   if (!$("join-drawer").open) $("join-drawer").showModal();
   codeKeys.focus($("code"));
@@ -456,7 +457,7 @@ function shareGame(id) {
   return room.openShare({ path: withLang(lang, "/"), title: t("about.share"), qrLabel: t("about.qr"), id });
 }
 $("about-share").addEventListener("click", () => shareGame());
-for (const id of ["about-home", "about-close"]) $(id).addEventListener("click", () => $("about-drawer").close());
+$("about-close").addEventListener("click", () => $("about-drawer").close());
 $("drawer").addEventListener("click", (e) => {
   const choice = e.target.closest("[data-lang]");
   if (choice) chooseLang(choice.dataset.lang);
@@ -464,20 +465,20 @@ $("drawer").addEventListener("click", (e) => {
 });
 /**
  * Safari och Firefox kan inte hålla kvar en dialog överst medan den stängs (overlay i style.css), så där försvinner lådan direkt.
- * Där glider den i stället ner härifrån, lika fort. Den mörka ytan är en skugga runt lådan, för ::backdrop är redan borta.
+ * Där glider den i stället ut härifrån, lika fort. Den mörka ytan är en skugga runt lådan, för ::backdrop är redan borta.
  */
 function slideOut(drawer) {
   drawer.close = () => {
     if (!drawer.open) return;
-    const { display, transitionDuration } = getComputedStyle(drawer);
+    const { display, transitionDuration } = getComputedStyle(drawer), [away, fade] = ["--away", "--fade"].map((name) => getComputedStyle(drawer).getPropertyValue(name));
     const dim = getComputedStyle(drawer, "::backdrop").backgroundColor;
     HTMLDialogElement.prototype.close.call(drawer);
-    if (parseFloat(transitionDuration) === 0) return;   // prispallen, liggande mobil och minskad rörelse
+    if (parseFloat(transitionDuration) === 0) return;   // prispallen, egna vyer på liggande mobil och minskad rörelse
     drawer.style.display = display;
     const shadow = (color) => `0 0 0 200vmax ${color}`;
     drawer.animate([
-      { translate: "0 0", boxShadow: shadow(dim) },
-      { translate: "0 100%", boxShadow: shadow("transparent") },
+      { translate: "0 0", opacity: 1, boxShadow: shadow(dim) },
+      { translate: away, opacity: fade || 1, boxShadow: shadow("transparent") },
     ], { duration: 180, easing: "ease-in", fill: "forwards" }).onfinish = ({ target }) => {
       drawer.style.display = "";
       target.cancel();
@@ -490,7 +491,7 @@ document.querySelectorAll(".drawer").forEach((drawer) => {
   drawer.addEventListener("click", (e) => {
     if (drawer.id === "podium") return;   // där ger hela skärmen konfetti, se room.js
     const box = drawer.getBoundingClientRect();
-    if (e.target === drawer && (e.clientY < box.top || e.clientX < box.left || e.clientX > box.right)) drawer.id === "profile-drawer" ? closeProfile() : drawer.close();
+    if (e.target === drawer && (e.clientY < box.top || e.clientY > box.bottom || e.clientX < box.left || e.clientX > box.right)) drawer.id === "profile-drawer" ? closeProfile() : drawer.close();
   });
   // Stängs lådan på annat sätt än med bakåtknappen står adressen kvar på den
   drawer.addEventListener("close", () => {
@@ -508,7 +509,7 @@ const footers = [...document.querySelectorAll(".step-buttons, .drawer-footer, #k
   .filter((footer) => !footer.parentElement.closest(".drawer-footer, dialog:not(.drawer)"));
 // På liggande mobil finns ingen sidfot. Där tonar innehållet i stället ut uppe och nere när det finns mer åt det hållet,
 // se .edges i style.css. Lobbyn, inställningarna och resultatet scrollar med sidan, de andra scrollar själva.
-const pages = ["profile-drawer", "join-drawer", "about-drawer", "name-form", "lobby", "standings"].map((id) => {
+const pages = ["profile-drawer", "join-drawer", "name-form", "lobby", "standings"].map((id) => {
   const edges = Object.assign(document.createElement("div"), { className: "edges" });
   edges.setAttribute("aria-hidden", "true");
   $(id).append(edges);
@@ -535,8 +536,8 @@ function raiseFooters() {
   const pageLeft = document.documentElement.scrollHeight - scrollY - innerHeight;
   for (const footer of footers) {
     const drawer = footer.closest("dialog");
-    // Om och profilen scrollar inuti lådan, utom på liggande mobil
-    const inner = drawer?.id === "about-drawer" ? $("about-page") : footer.closest("#profile-view") && $("profile-page");
+    // Om scrollar inuti lådan, och profilen och Gå med gör det utom på liggande mobil
+    const inner = { "about-drawer": $("about-page"), "join-drawer": $("code-form") }[drawer?.id] ?? (footer.closest("#profile-view") && $("profile-page"));
     const box = inner && getComputedStyle(inner).overflowY === "auto" ? inner : drawer;
     const left = box ? box.scrollHeight - box.scrollTop - box.clientHeight : pageLeft;
     const fades = box?.id === "about-page";   // där tonar texten ut i stället, som listorna i lobbyn
@@ -553,7 +554,7 @@ addEventListener("resize", raiseFooters);
 const footerContent = new ResizeObserver(raiseFooters);
 footerContent.observe(document.body);
 for (const node of $("name-form").children) footerContent.observe(node);
-for (const node of [...$("profile-page").children, ...$("about-page").children]) footerContent.observe(node);
+for (const node of [...$("profile-page").children, ...$("about-page").children, ...$("code-form").children]) footerContent.observe(node);
 for (const dialog of document.querySelectorAll("dialog")) {
   for (const node of [dialog, ...dialog.children]) footerContent.observe(node);
 }
@@ -565,18 +566,10 @@ $("modes").addEventListener("click", (e) => {
 $("create-room").addEventListener("click", () => go("/create"));
 $("join-room").addEventListener("click", () => go("/join"));
 $("join-home").addEventListener("click", () => $("join-drawer").close());
-// På pekskärm används vårt eget tangentbord
-const codeKeys = fieldKeyboard($("code-keyboard"), { code: "code" }, { allowed: room.isCodeChar, closes: false });
+// Vårt eget tangentbord syns alltid här, även på dator
+const codeKeys = fieldKeyboard($("code-keyboard"), { code: "code" }, { allowed: room.isCodeChar, closes: false, always: true });
 charBoxes($("code"));
-/** Biljetten på liggande mobil är dämpad tills alla tecken är ifyllda. Den går ändå att trycka på, och då står det vad som är fel. */
-function drawJoinReady() {
-  const { value, maxLength } = $("code");
-  $("join-enter").classList.toggle("ready", value.length === maxLength);
-}
-$("code").addEventListener("input", () => {
-  $("code-error").textContent = "";
-  drawJoinReady();
-});
+$("code").addEventListener("input", () => { $("code-error").textContent = ""; });
 let joining = false;
 $("code-form").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -601,7 +594,7 @@ $("code-form").addEventListener("submit", async (e) => {
 $("next").addEventListener("click", nextWord);
 $("menu-toggle").addEventListener("click", menu.toggle);
 $("ask-hint").addEventListener("click", openHint);
-$("restart").addEventListener("click", () => !busy && $("restart-drawer").showModal());
+$("restart").addEventListener("click", () => !busy && openDrawer($("restart-drawer")));
 $("restart-go").addEventListener("click", restart);
 $("restart-close").addEventListener("click", () => $("restart-drawer").close());
 $("restart-drawer").addEventListener("close", () => $("restart").blur());   // som frågetecknet nedan

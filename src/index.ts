@@ -1,6 +1,6 @@
 import { handleAccount } from "./accounts.ts";
 import { handleDemo } from "./demo.ts";
-import { addPanel, asGuest, finishAs, forgetDaily, isDev, letBotWin, lostBots, missRound, pickGuess, shortenRound, showRoomSolution, showSolution } from "./dev.ts";
+import { addPanel, asGuest, finishAs, forgetDaily, isDev, letBotWin, lostBots, missRound, pickGuess, shortenRound, showDesign, showRoomSolution, showSolution } from "./dev.ts";
 import { handleManifest, handlePage } from "./pages.ts";
 import { connect, createRoom, findRoom } from "./rooms.ts";
 import { BOT_ACCOUNT } from "./room-state.ts";
@@ -31,6 +31,7 @@ export default {
     if (lookup && request.method === "GET") return findRoom(env, lookup[1]);
     const account = url.pathname.match(/^\/api\/account(?:\/([a-z]+))?$/);
     if (account) return handleAccount(request, env, account[1] ?? "");
+    if (isDev() && request.method === "GET" && /^\/design(\/|$)/.test(url.pathname)) return showDesign(env, url);
     switch (`${request.method} ${url.pathname}`) {
       case "GET /api/health":
         return Response.json({ ok: true });

@@ -1,4 +1,4 @@
-// Discokulan i Skapa på startsidan, och i Nästa på namnsidan när man skapar ett rum. På liggande mobil är den hela knappen, se #name-done i style.css.
+// Discokulan i Skapa på startsidan, i Nästa på namnsidan när man skapar ett rum, och bakom disketten i Spara.
 // Den ritas i en canvas, så att rutorna kan vandra runt som på en riktig kula: smalast vid kanterna och bredast i mitten.
 
 import { $, calm } from "/ui.js";
@@ -68,4 +68,5 @@ function ball(canvas) {
 }
 
 ball($("name-ball"));
+ball($("profile-ball"));
 ball($("start-ball"));

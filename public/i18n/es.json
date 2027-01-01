@@ -54,7 +54,7 @@
     },
     "restart": {
       "go": "Nueva",
-      "title": "¿Quieres empezar otra palabra?",
+      "ask": "¿Quieres empezar otra palabra?",
       "text": "No podrás volver a esta palabra. No cuenta en las estadísticas."
     },
     "hint": {
@@ -207,17 +207,14 @@
       "figure": "Elige un personaje",
       "color": "Elige un color",
       "askAbort": "¿Quieres terminar la partida?",
-      "abort": "Terminar la partida",
       "abortText": "Todos vuelven a la sala de espera, y los puntos de la partida se pierden.",
-      "keepPlaying": "Seguir jugando",
       "aborted": "{name} ha terminado la partida",
       "askClose": "¿Cerrar la sala?",
+      "askCloseAll": "¿Cerrar la sala para todos?",
       "askLeave": "¿Salir de la sala?",
       "closeForAll": "Cerrar la sala para todos",
       "closeAlone": "Cerrar la sala",
       "leave": "Salir de la sala",
-      "handOver": "Salir y dejar al mando a {name}",
-      "stay": "Quedarme",
       "othersLeft": "Siguen en la sala: {names}",
       "namesMore": "{names} +{n}\u00A0más",
       "loseScore": "No podrás seguir en el mismo tablero y perderás tus puntos.",

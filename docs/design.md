@@ -69,22 +69,25 @@ Alla ikoner ritas på ett ställe: i listan överst i `<body>` i `public/index.h
 | `back` | Bakåtpil | Används inte just nu. Tillbaka är `rewind-color` |
 | `chevron-left` | Vinkel åt vänster | Tillbaka, i spelets topp |
 | `next` | Framåtpil | Vidare till nästa steg. Står efter texten Nästa på stående mobil |
-| `edit` | Penna | Ändra profil |
-| `edit-color` | Penna, platt och ljusblå med lila kontur, i samma stil som `skate-color` | Min egen rad i lobbyn |
-| `key` | Nyckel | Ändra konto, och Byt pinkod i mörka knappar |
+| `edit` | Penna | Används inte just nu |
+| `edit-color` | Penna, platt och ljusblå med lila kontur, i samma stil som `skate-color` | Min egen rad i lobbyn, och Ändra profil i profilknappens meny |
+| `key` | Nyckel | Byt pinkod i mörka knappar |
 | `key-color` | Samma linjer som `key`, med gräddvitt innehåll | Byt pinkod, i fyllda knappar. Står före texten. På liggande mobil syns bara ikonen, på sista steget |
 | `delete` | Soptunna | Radera konto, i mörka knappar |
 | `delete-color` | Samma linjer som `delete`, med gräddvitt innehåll | Radera konto, i fyllda knappar. Står före texten. På liggande mobil syns bara ikonen |
 | `sofa-color` | Soffa framifrån, platt och ljusblå med lila ram, knappar i ryggen och tre streck | Till lobbyn under en match, i mörka knappar. Admin avbryter matchen för alla, och den som kom in mitt i en runda går dit ensam |
 | `settings-color` | Kugghjul, platt och ljusblått med lila ram och tre streck | Rummets inställningar |
 | `skate-color` | Rullskridsko med vinge, platt med lila kontur. Ljusblå i Om och på raderna i lobbyn för alla utom admin. På admins knappar i lobbyn är skon rosa, vingen gräddvit och hjulen gula, och den är blek hos den som inte får hjälp. Färgerna sätts med `.skate` i `style.css` | Försprång, och vem som får hjälp |
+| `user-stripes-color` | Person, platt och ljusblå med lila ram och tre streck | Konto, längst till höger i profilen |
+| `key-stripes-color` | Nyckel, platt och ljusblå med lila ram och streck längs skaftet | Ändra konto, i profilknappens meny |
+| `log-out-stripes-color` | Öppen dörr, platt och ljusblå med lila ram och tre streck | Logga ut, i profilknappens meny |
 | `skate-stripes-color` | Samma sko utan skosnöre och fjädrar, platt och ljusblå med lila ram och tre rader streck längst ner, som `settings-color` | Försprång, på knappen i inställningarna |
 | `ticket-color` | Vikt remsa gula biljetter | Gå med på startsidan och Gå in, till vänster i knappen. |
 | `save-color` | Lutande rosa diskett med metallucka och randig etikett | Spara, till vänster i knappen. På liggande mobil är hela knappen en diskett i profilen och på namnsidan |
 | `close` | Kryss | Stänger en dialog |
 | `close-small` | Fetare kryss | Stänger en bubbla, och tar bort en bot i lobbyn |
 | `share` | Pil upp ur en låda | Dela rummet |
-| `user` | Person | Användarnamnet i profilen, och Konto, som öppnar lådan med Skapa konto och Logga in |
+| `user` | Person | Användarnamnet i profilen |
 | `create` | Discokula med plus | Skapa ett rum i Disco |
 | `lobby-color` | Stor cognacsfärgad soffa, med grönrandig tapet i det runda till vänster | Till lobbyn i inställningarna och försprånget, på liggande mobil, där den är hela knappen |
 | `club-color` | Rosa klubbskylt med lampor | Logga in på sista steget, på liggande mobil, där den är hela knappen |
@@ -95,7 +98,7 @@ Alla ikoner ritas på ett ställe: i listan överst i `<body>` i `public/index.h
 | `sign-up-color` | Samma linjer som `sign-up`, med gräddvitt huvud och gräddvit kropp | Skapa konto, i fyllda knappar. Står före texten, på mobil på sista steget. På liggande mobil är hela knappen en namnlapp i stället |
 | `log-in` | Pil in i en ram | Logga in, i mörka knappar |
 | `log-in-color` | Samma linjer som `log-in`, med gräddvit öppning | Logga in, i fyllda knappar. Står före texten. På liggande mobil är hela knappen en klubbskylt i stället |
-| `log-out` | Öppen dörr med fyllt dörrblad | Logga ut |
+| `log-out` | Öppen dörr med fyllt dörrblad | Används inte just nu |
 | `daily` | Kalender | Dagens ord |
 | `check` | Bock | Dagens ord är klarat, på startsidan |
 | `sad` | Ledsen gubbe | Dagens ord är slut utan att man klarade det, på startsidan |
@@ -141,15 +144,17 @@ Varje språk har en flagga i `public/flags/`. Alla ställen visar samma fil.
 
 **Sidfoten står på ett ställe** i `style.css`: `--strip-color` är färgen, och `--strip-pad`, `--strip-row` och `--strip-edge` är höjden, 64 px på dator. `--strip-side` är luften från knapparna till skärmens kanter, 8 px, i spelet och på stående mobil även på Discos sidor och resultat och i lådorna. De gäller Dagens ord, Slumpa, Disco och resultatet där, Discos sidor och lådorna (Profil, Gå med och Om). Ändras de följer knapparna, rubriken, texten i mitten och brädets storlek med. På dator har lådorna samma höjd och ingen våg, med 48 px höga knappar. På stående mobil är raden 50 px i spelet, på namnsidan, i inställningarna, försprånget, lobbyn, lådorna och på resultatet i Disco, utan våg, och alla knappar där är 42 px höga och börjar 8 px från skärmens kant. Startsidan har ingen sidfot, bara vinylskivan.
 
-På namnsidan, i inställningarna, försprånget och lobbyn i Disco är sidfoten mörk (`--top`) och utan våg, på dator och stående mobil. På dator står rubriken, W / Inställningar, längst ner till höger som i Slumpa. På stående mobil syns ingen rubrik, men den läses upp. Där står allt på en rad: de små knapparna till vänster, och den viktigaste i resten av bredden. Från 960 px står hela loggan i stället för W. I inställningarna, försprånget och lobbyn på 600–959 px står bara rubriken, så att den får plats.
+På namnsidan, i inställningarna, försprånget och lobbyn i Disco är sidfoten mörk (`--top`) och utan våg, på dator och stående mobil. På dator står rubriken, W / Inställningar, längst ner till höger som i Slumpa. På stående mobil syns ingen rubrik, men den läses upp. Från 960 px står hela loggan i stället för W. I inställningarna, försprånget och lobbyn på 600–959 px står bara rubriken, så att den får plats.
 
-**Test:** på dator och surfplatta har namnsidan, inställningarna, försprånget och lobbyn samma sidfot som Dagens ord och Slumpa: 64 px hög, en rad, och en rund knapp mitt i (`.round`) i stället för den breda. Bilden är discokulan i Nästa, biljetten i Gå in och disketten i Spara, med texten på samma gula banderoll som i Slumpa, och en liten pil efter Nästa. Discokulan fyller nästan hela cirkeln och kapas som den av fönstrets nederkant. Skenet när man håller musen på den är ljusblått, eftersom det är rummens färg.
+**Test:** på dator, surfplatta och stående mobil har namnsidan, inställningarna, försprånget, lobbyn och resultatet i Disco samma sidfot som Dagens ord och Slumpa: en rad, 64 px hög på dator och 50 på mobil, och en rund knapp mitt i (`.round`). På stående mobil är den 84 px och sticker upp 16 px ur sidfoten. Tillbaka eller ut ligger längst till vänster, och knappen till inställningarna eller försprånget längst till höger på mobil. Formen och bilderna står på ett ställe i `style.css`, för dator, mobil och Tack i Om. Bilden är discokulan i Nästa, biljetten i Gå in och disketten i Spara, med texten på samma gula banderoll som i Slumpa, och en liten pil efter Nästa. Discokulan fyller nästan hela cirkeln och kapas som den av fönstrets nederkant. Skenet när man håller musen på den är ljusblått, eftersom det är rummens färg.
 
 Till lobbyn är rund på samma sätt, men runt kanten sitter 14 glödlampor, som på en teaterspegel, och mitt i cirkeln, bakom banderollen, ligger två pilar framåt i samma böjda plåt som frågetecknet, men utan lampor. En lampa i taget lyser extra, runt och runt, ett varv på 2,5 sekunder, men inte med minskad rörelse. Lamporna lyser starkare när man håller musen på knappen, och skenet är gult som de.
 
 Resultatet i Disco har på dator inget sidhuvud, utan samma sidfot som lobbyn: till vänster soffan för admin mellan rundorna, den runda knappen i mitten för admin (målflaggan till nästa runda, och sedan Till lobbyn) och rundan längst ner till höger. Alla har sidfoten. De som inte är admin har texten om vem de väntar på i mitten, och ingen annan knapp. När matchen är slut har alla Till lobbyn i mitten, på alla skärmar, i stället för texten. På bred dator är sidan lika bred som startsidan, med vinnaren och ordet till vänster och poänglistan till höger, på samma bakgrund. Har spelarna olika språk står varje språks ord på en egen rad med flaggan före, i gröna rutor som vågar.
 
-På stående mobil har resultatet i Disco inte heller något sidhuvud. Rundan, till exempel ”Runda 2 av 3”, är rubrik överst på sidan, tills den byts mot vem som vann. Ordet och poänglistan står mitt i höjden som är kvar, och flyttas uppåt ju fler spelarna är. Sidfoten är samma 50 px höga rad som i lobbyn. Efter matchen har alla bara Till lobbyn, över hela bredden. Mellan rundorna har admin soffan och nästa runda, och de andra väntetexten mitt i sidfoten.
+På stående mobil har resultatet i Disco inte heller något sidhuvud. Rundan, till exempel ”Runda 2 av 3”, är rubrik överst på sidan, tills den byts mot vem som vann. Ordet och poänglistan står mitt i höjden som är kvar, och flyttas uppåt ju fler spelarna är. Sidfoten är samma 50 px höga rad som i lobbyn. Efter matchen har alla bara Till lobbyn, mitt i. Mellan rundorna har admin soffan till vänster och nästa runda mitt i, och de andra väntetexten.
+
+**Den som tittar** har på stående mobil också den runda Till lobbyn mitt i raden, i stället för den lilla soffan, med rundan till vänster och klockan till höger.
 
 ”Anna startar när alla är här …” står i sidfoten i lobbyn för alla utom admin, där admin har Starta: mitt i sidfoten på dator och stående mobil. Prickarna efter tänds en i taget, från ingen till tre. På liggande mobil ligger texten under inställningarna.
 
@@ -179,9 +184,9 @@ Bred dator är ett tillägg: allt som gäller dator och surfplatta gäller även
 - Rubrikerna är i Shrikhand. Skapa och Gå med ligger under varandra, i höjd med Dagens ord och Slumpa, så att alla fyra knapparna är lika stora. Alla har namnet till vänster, med en beskrivning under. De växer med fönstrets höjd, från 68 till 96 px, och luften mellan dem från 22 till 36 px.
 - **Dagens ord och Slumpa är lika breda som startsidan.** Knappen och rubriken längst ner står i linje med startsidans innehåll, och där står hela loggan, som på startsidan, i stället för W. Brädet är upp till 520 px brett i stället för 330, och tangenterna och resultatet är större. Allt följer fönstrets höjd, så att det får plats utan att scrolla. Ytan med tangentbordet och ytan med resultatet är lika höga, med extra luft uppe och nere. Disco har samma mått, med motståndarna ovanför brädet.
 - **Namnsidan, inställningarna och lobbyn i Disco** är lika breda som startsidan och delade på mitten med en rak linje: `--room` till vänster och `--floor` till höger.
-  - Inställningarna och försprånget ligger på samma sida, inställningarna till vänster. På andra skärmar är de två steg.
+  - Inställningarna och försprånget ligger på samma sida, inställningarna till vänster, var för sig mitt på höjden. På andra skärmar är de två steg.
   - **Lägg till bot** ligger under spelarlistan och inte i den, på alla skärmar, så att den syns även när listan scrollar. Den har streckad ljusblå ram och gräddvit text, så att den inte ser inaktiv ut, och en svagt ljusblå bakgrund när man håller musen över eller trycker på den.
-  - Lobbyn har spelarna till vänster, och till höger QR-koden, rumskoden, knappen som kopierar länken och en sammanfattning av inställningarna, mitt på höjden.
+  - Lobbyn har spelarna till vänster, och till höger QR-koden, rumskoden, knappen som kopierar länken och en sammanfattning av inställningarna. Båda står mitt på höjden.
   - Namnsidan har namnet till vänster, och figurerna och färgerna till höger, fyra per rad. I smalare fönster, 600–959 px, är allt i en kolumn mitt på höjden. Profilen på startsidan är kvar som låda.
   - I sidfoten ligger de små knapparna till vänster och den viktigaste mitt på sidan.
 - **Gissa** är i Dagens ord, Slumpa och Disco en hög knapp 10 px till höger om tangentbordet, lika hög som de tre raderna, med versaler under varandra och en Enter-pil nederst. Den har en form som Enter: nertill går den in till vänster, en knapp tredjedel av vägen till de kortare raderna. På engelska börjar det redan på mittenraden, på de andra språken på den nedersta. Resten av tangentbordet står mitt på sidan.
@@ -190,6 +195,8 @@ Bred dator är ett tillägg: allt som gäller dator och surfplatta gäller även
 
 ### Stående mobil
 
+- **Rumskodens sidhuvud** i inställningarna, försprånget och lobbyn ligger kvar överst, och sidfoten längst ner, när innehållet scrollar.
+- **Sidan studsar inte** när man drar förbi kanten, så att sidfoten ligger still. Det gäller också liggande mobil och lådorna. Därför går det inte att dra neråt för att ladda om.
 - Har spelarna olika språk ligger flaggan i poänglistan på resultatet ovanpå figuren, snett upp till höger (**test**, innan låg den bakom), så att namnen får mer plats.
 - På skärmar som är högst 560 px höga står raderna i siffertangentbordet tätare, 4 px i stället för 7.
 - Raden längst ner i spelet är 50 px hög, 14 px lägre än på dator, plus listen längst ner på en iPhone.
@@ -203,7 +210,7 @@ Bred dator är ett tillägg: allt som gäller dator och surfplatta gäller även
   - **Primär** (`.plate`) går från fönstrets nederkant till 6 px ovanför raden, med rundade övre hörn, och ligger mitt i den: i Slumpa ett gult frågetecken medan man spelar och spegelpilen på resultatet. De byter plats när ordet är klart: frågetecknet åker ner under fönstrets kant, och sedan åker spegelpilen upp. Vid nytt ord är det tvärtom. Med minskad rörelse byts de direkt.
   - **Test:** på dator och surfplatta är den primära plattan rund, med skugga runt om. Den sticker upp ur raden, 20 px på bred dator och 8 px annars, och nederdelen kapas av fönstrets kant. Längst ner, mot fönstrets kant, går en gul banderoll, till 20 % genomskinlig (helt tät när man håller musen på knappen) och utan kantlinje, med knappens namn, till exempel Hjälp, i mörk text. Framsidan följer cirkelns rundning på sidorna, och ändarna är vikta bakåt och sticker ut en bit utanför knappen, lite längre ner, med en skugga in mot cirkeln. Bilden står bakom banderollen, mitt i hela cirkeln. När frågetecknet och spegelpilen byter plats åker hela plattan ner och upp. På stående mobil är den som ovan.
   - **Sekundär** (`.plate.minor`) är mindre och ligger fritt mitt på radens höjd, med rundade hörn runt om. På dator är den 62 × 46 px och på stående mobil 56 × 42. Bilderna är platta och ljusblå, med samma lila ram som kalendern på startsidan och tre tunna streck i nedre delen: spola tillbaka till startsidan, och i Slumpa en rund pil för Börja ny, som syns först när man har gissat.
-- **Profilknappens meny**, när man är inloggad, är en ruta med blå ram, med ikon och text på varje rad. Den öppnas nedåt, med en pil mot knappen. Rutan är `.dropdown` i `style.css`, och öppnas med `dropdown` i `public/ui.js`.
+- **Profilknappens meny**, när man är inloggad, har på alla skärmar samma mall som hamburgermenyn i Slumpa: en mörk platta med ljuslila skugga, en liten pil mot knappen, och platta ljusblå bilder med text på varje rad. Den öppnas nedåt. Måtten står på ett ställe, i variablerna som börjar med `--menu` i `style.css`. Rutan är `.dropdown`, och öppnas med `dropdown` i `public/ui.js`.
 - **Test:** Skapa på startsidan har den snurrande discokulan till vänster, på alla skärmar. Den är högre än knappen, ligger ovanpå den inre ramen och kapas av knappens ytterkant uppe, nere och till vänster.
 - **Skapa och Gå med** har namnet till vänster, intill bilden, med en kort beskrivning under på alla skärmar. På stående mobil och bred dator ligger de på varandra, annars bredvid varandra. Får den inte plats glider den fram och tillbaka.
 - **Test:** Om på startsidan är en vinylskiva med ett i på etiketten, utan text. Den är 104 px på dator och 76 px på mobil. Skärmens nederkant kapar den, och på mobil även högerkanten. Den snurrar medan man håller musen eller fingret på den. ”Om” läses upp, och visas som ruta på dator.
@@ -212,11 +219,11 @@ Bred dator är ett tillägg: allt som gäller dator och surfplatta gäller även
 - **Test:** på dator är Nytt ord på resultatet i Slumpa en rund pil klädd med speglar, som discokulan men mest gula, mitt i raden längst ner, utan text och ram. En ljusstrimma går runt i den hela tiden, och hela pilen snurrar medan man håller musen på den. Med minskad rörelse står allt still. Den ritas i `public/arrow.js`. ”Nytt ord” läses upp. På mobil är den än så länge en blå knapp med en gul playpil.
 - Raden längst ner i spelet har ingen våg på dator och stående mobil. De två färgerna möts med en rak kant, utan linje och toning. Tangentbordet och resultatet har kvar sin våg i överkanten.
 - **Test:** startsidans sidfot har ingen bakgrund och ingen våg, på alla skärmar. Bara vinylskivan med Om är kvar. Den tar ingen plats: innehållet får nå ända ner, även bakom skivan. På dator ligger den till höger om innehållet, men aldrig närmare fönstrets kant än 16 px.
-- **Test:** på dator och stående mobil har de här knapparna en bild till vänster. Undantagen är namnsidan, inställningarna, försprånget och lobbyn på dator, där knappen är rund, se [Skärmar](#skärmar). Nästa på namnsidan i Disco har discokulan, som Skapa på startsidan. Gå in, både i Gå med och på namnsidan, har biljetten, som Gå med på startsidan. Spara, i profilen och när man byter namn i lobbyn, har en lutande rosa diskett med tjocklek. Den är rosa, eftersom knappen är blå. Starta har den vajande målflaggan, helt rutig och utan stång, fast i vänsterkanten. Nästa runda och Sista rundan på ställningen har samma flagga. Till lobbyn, på ställningen och på stående mobil även i inställningarna och försprånget, har högersidan av den cognacsfärgade soffan, utan tapet. På stående mobil syns bara en smal bit av soffan, 28 px, så att hela texten och pilen får plats. Tack i Om har en vinylskiva som på startsidan, men gul och med loggans W på en mörkblå etikett. Den snurrar hela tiden, men W:et står still. Dela ligger till höger om den, som en liten platta (`.tray`), också på liggande mobil. Texten står lite till höger om mitten, som där.
+- **Test:** på dator och stående mobil har de här knapparna en bild till vänster. Undantagen är Discos sidor, profilen och Om, där knappen är rund, se [Skärmar](#skärmar). Den breda finns alltså i Gå med. I profilen ligger spola tillbaka längst till vänster, Spara mitt i och Konto längst till höger, och innehållet scrollar inuti lådan som i Om. Om är upp till 720 px bred på dator. Innehållet scrollar inuti lådan, så att Tack kan sticka ner under fönstrets kant. Nästa på namnsidan i Disco har discokulan, som Skapa på startsidan. Gå in, både i Gå med och på namnsidan, har biljetten, som Gå med på startsidan. Spara, i profilen och när man byter namn i lobbyn, har en lutande rosa diskett med tjocklek. Den är rosa, eftersom knappen är blå. Starta, Nästa runda och Sista rundan har den vajande målflaggan, helt rutig och utan stång. Till lobbyn har lampor och två pilar. Tack i Om har en vinylskiva som på startsidan, men gul och med loggans W på en mörkblå etikett. Den snurrar hela tiden, men W:et står still. Dela ligger till höger om den, som en liten platta (`.tray`), också på liggande mobil. Texten står lite till höger om mitten, som där.
 - **Bilderna i knapparna har djup:** de lutar eller har en synlig tjocklek, ljus överkant och mörkare sidor. En helt plan bild ser fel ut bredvid de andra.
 - Startsidan har loggan till vänster. Till höger ligger profilknappen med språket under, som en rund flagga. Dator har likadant, med lite mer luft.
 - Rubriken står inne i det tomma textfältet, så att lådorna blir lägre. Får den eller beskrivningen inte plats glider texten fram och tillbaka, även på liggande mobil. Under fältet i det delade tangentbordet bryts beskrivningen på flera rader i stället.
-- I Om syns bara skärmdumpens högra halva, kant i kant med skärmens vänsterkant och högst 30 % av skärmens bredd. Höjden är alltid densamma, så på smala skärmar syns lite mindre än halva. Texten flyter runt den.
+- I Om syns bara skärmdumpens högra halva, kant i kant med skärmens vänsterkant och högst 30 % av skärmens bredd. På smala skärmar syns lite mindre än halva. Texten står till höger om den. Bara texten scrollar, och bilden och bildtexten ligger kvar, på dator och stående mobil. Texten tonas ut uppe och nere när det finns mer, som listorna i lobbyn, och sidfoten får ingen skugga.
 
 ### Liggande mobil
 

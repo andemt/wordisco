@@ -6,7 +6,7 @@ import { $, calm } from "/ui.js";
 
 const { PI, sin, cos, min, max, round, exp, random } = Math;
 const COLOR = "#6fd6ff";          // --sky. Står också som siffror i draw.
-const FAINT = .08, STRONG = .115; // hur tät den svagaste och den starkaste rutan är. Ju närmare varandra, desto jämnare kula. Höj eller sänk för en tydligare eller svagare kula.
+const FAINT = .11, STRONG = .158; // hur tät den svagaste och den starkaste rutan är. Ju närmare varandra, desto jämnare kula. Höj eller sänk för en tydligare eller svagare kula.
 const FRAME_TINT = .95;           // ramen mellan rutorna, jämfört med den svagaste rutan på samma ställe. 1 är lika stark, och lägre gör ramen tydligare.
 /** Kulan är lite ljusare uppe till vänster (-1) än nere till höger (1) */
 const shading = (along) => .8 - .15 * along;

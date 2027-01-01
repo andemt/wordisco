@@ -523,13 +523,28 @@ function drawEdges() {
     edges.classList.toggle("down", scroller.scrollHeight - scroller.scrollTop - height > 12);
   }
 }
+/** Märker sidan och lådorna med .still när allt får plats. Då går de inte att dra i på mobil, se style.css. */
+function markStill() {
+  const root = document.documentElement;
+  root.classList.toggle("still", root.scrollHeight - innerHeight <= 2);
+  for (const dialog of document.querySelectorAll("dialog[open]")) dialog.classList.toggle("still", dialog.scrollHeight - dialog.clientHeight <= 2);
+}
 function raiseFooters() {
   drawEdges();
+  markStill();
   const pageLeft = document.documentElement.scrollHeight - scrollY - innerHeight;
   for (const footer of footers) {
     const drawer = footer.closest("dialog");
-    const left = drawer ? drawer.scrollHeight - drawer.scrollTop - drawer.clientHeight : pageLeft;
-    footer.classList.toggle("raised", left > 2); // avrundning kan ge någon pixel
+    // Om och profilen scrollar inuti lådan, utom på liggande mobil
+    const inner = drawer?.id === "about-drawer" ? $("about-page") : footer.closest("#profile-view") && $("profile-page");
+    const box = inner && getComputedStyle(inner).overflowY === "auto" ? inner : drawer;
+    const left = box ? box.scrollHeight - box.scrollTop - box.clientHeight : pageLeft;
+    const fades = box?.id === "about-page";   // där tonar texten ut i stället, som listorna i lobbyn
+    if (fades) {
+      box.classList.toggle("more", left > 2);
+      box.classList.toggle("above", box.scrollTop > 2);
+    }
+    footer.classList.toggle("raised", left > 2 && !fades); // avrundning kan ge någon pixel
   }
 }
 addEventListener("scroll", raiseFooters, { capture: true, passive: true }); // capture, så att lådornas scroll också hörs
@@ -538,8 +553,9 @@ addEventListener("resize", raiseFooters);
 const footerContent = new ResizeObserver(raiseFooters);
 footerContent.observe(document.body);
 for (const node of $("name-form").children) footerContent.observe(node);
-for (const drawer of new Set(footers.map((footer) => footer.closest("dialog")))) {
-  if (drawer) for (const node of [drawer, ...drawer.children]) footerContent.observe(node);
+for (const node of [...$("profile-page").children, ...$("about-page").children]) footerContent.observe(node);
+for (const dialog of document.querySelectorAll("dialog")) {
+  for (const node of [dialog, ...dialog.children]) footerContent.observe(node);
 }
 
 $("modes").addEventListener("click", (e) => {

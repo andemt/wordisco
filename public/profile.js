@@ -270,7 +270,7 @@ function showProfile() {
   // Namnfältet får bara fokus om det är tomt. Samma regel som i Disco, se room.js.
   if (!$("profile-name").value) profileKeys.focus($("profile-name"));
   else $("profile-title").focus();
-  drawer.scrollTop = 0;
+  drawer.scrollTop = $("profile-page").scrollTop = 0;   // sidan scrollar inuti lådan, utom på liggande mobil
 }
 
 /** Ändra konto: byta pinkod eller radera */

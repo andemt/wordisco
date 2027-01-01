@@ -339,7 +339,7 @@ function drawLeave() {
   $("leave-go").textContent = isAdmin ? t("room.handOver", { name: others[0]?.name }) : t("room.leave");
   $("leave-go").className = isAdmin ? "secondary" : "primary";
 }
-for (const id of ["standings-abort", "watch-abort"]) $(id).addEventListener("click", askBack);
+for (const id of ["standings-abort", "watch-abort", "watch-lobby"]) $(id).addEventListener("click", askBack);
 document.querySelectorAll(".go-home").forEach((button) => button.addEventListener("click", askBack));
 $("leave-close").addEventListener("click", () => quit({ type: "close" }));
 $("leave-go").addEventListener("click", () => {
@@ -908,7 +908,7 @@ function drawLobby(before, state) {
   $("head-start-step").hidden = !givingHeadStart;
   if (givingHeadStart && !both) memory.set("head-start-tip-closed", true);   // då har man hittat dit
   $("head-start-tip").hidden = !settingUp || both || !!settings.headStart || !!memory.get("head-start-tip-closed");
-  $("help-where").hidden = !settings.headStart;
+  $("help-where").classList.toggle("off", !settings.headStart);   // syns även när försprång är av, som raderna ovanför
   // Rummet skapas första gången man går till lobbyn. Till dess går knappen bara tillbaka till startsidan.
   document.querySelectorAll("#lobby .go-home").forEach((button) => {
     button.classList.toggle("draft", !!create);
@@ -1026,8 +1026,29 @@ function drawLobby(before, state) {
   $("lobby-wait").hidden = isAdmin;
   setWaiting($("lobby-wait"), sitsOut(state) ? lateText(state) : t("room.waitStart", { name: settings.hostPlays ? adminName(state) : t("room.host") }));
   placeWait();
+  tightenChoices();
   fitPlayers();   // sist, för det som ligger under listan påverkar hur hög den får vara
 }
+
+/**
+ * Ett val med text på två rader behåller bredden som om texten stod på en, så att det blir tomt på sidorna.
+ * Här blir det lika brett som den längsta raden. Ett i taget, för nästa val i raden kan få plats när det förra har blivit smalare.
+ */
+function tightenChoices() {
+  const range = document.createRange();
+  for (const button of document.querySelectorAll("#settings .choices button:not(.pick), #head-start .choices button")) {
+    button.style.width = button.style.flex = "";
+    if (!button.offsetWidth) continue;   // steget visas inte
+    range.selectNodeContents(button);
+    const lines = [...range.getClientRects()];
+    if (new Set(lines.map((line) => Math.round(line.top))).size < 2) continue;
+    const { paddingLeft, paddingRight } = getComputedStyle(button);
+    button.style.flex = "none";
+    button.style.width = `${Math.ceil(Math.max(...lines.map((line) => line.width)) + parseFloat(paddingLeft) + parseFloat(paddingRight)) + 1}px`;
+  }
+}
+addEventListener("resize", tightenChoices);
+document.fonts?.ready.then(tightenChoices);   // typsnittet kan komma efter att raderna har mätts
 
 /** "Väntar på..." ligger i sidfoten, där admin har Starta. På liggande mobil finns ingen sidfot, så där ligger den under inställningarna. */
 function placeWait() {
@@ -1081,9 +1102,13 @@ function fadeList(list) {
 function fitPlayers() {
   // Admin har fler knappar i lobbyn än de andra, så där får en rad mindre plats
   fitList($("players"), desktop.matches ? 0 : view?.admin === view?.me.id ? 2 : 3, 3);   // är man ensam räknas raden om att fler behövs
+  fadeList($("summary"));
   placeHelpTip();
 }
 addEventListener("resize", fitPlayers);
+// Inställningarna i lobbyn scrollar för sig på stående mobil
+$("summary").addEventListener("scroll", () => fadeList($("summary")), { passive: true });
+new ResizeObserver(() => fadeList($("summary"))).observe($("summary"));
 
 /** Poänglistan scrollar för sig, som spelarna i lobbyn. Min egen rad visas i mitten tills man själv har scrollat. */
 let scrolledScores = false;

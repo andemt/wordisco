@@ -41,5 +41,10 @@ export const langFrom = (tag) => splitPath(`/${tag.split("-")[0]}`).lang ?? FALL
 
 export const isPage = (path) => VIEWS.includes(path) || codeFrom(path.slice(1)) !== null;
 
+/** Vad en delad länk gäller: ett rum eller hela spelet */
+export const shareKind = (path) => (codeFrom(path.slice(1)) ? "room" : "game");
+/** Koden i en delad länk, ?s=3fa9c1. Den som delar utloggad har "-". Null om länken inte är delad. */
+export const shareFrom = (search) => new URLSearchParams(search).get("s")?.match(/^(?:[0-9a-f]{6}|-)$/)?.[0] ?? null;
+
 /** ("sv", "/daily") -> "/sv/daily" */
 export const withLang = (lang, path) => `/${lang}${path === "/" ? "" : path}`;

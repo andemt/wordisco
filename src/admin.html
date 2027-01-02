@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="sv" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#26104a">
+<title>Admin – Wordisco</title>
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<!-- Adminsidan, se docs/admin.md. Texterna är bara på svenska, för spelarna ser dem aldrig. -->
+<style>
+  @font-face { font-family: "Familjen Grotesk"; src: url(/fonts/familjen-grotesk.woff2) format("woff2"); font-weight: 400 700; }
+  @font-face { font-family: Shrikhand; src: url(/fonts/shrikhand.woff2) format("woff2"); }
+  :root { --room: #34175f; --top: #26104a; --floor: #4c2a80; --line: #b48cff33; --light: #fff1e0; --soft: #b9a5d6; --amber: #ffb627; --pink: #ff6f91; --sky: #6fd6ff; --ink: #1f0b3d; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html:has(dialog[open]) { overflow: hidden; }
+  body { margin: 0; padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background: var(--room); color: var(--light); font: 16px/1.4 "Familjen Grotesk", system-ui, sans-serif; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; padding: calc(12px + env(safe-area-inset-top)) 20px 12px; background: var(--top); }
+  h1 { margin: 0; font: 400 26px/1.2 Shrikhand, serif; color: var(--amber); }
+  h2 { margin: 0 0 4px; font-size: 19px; }
+  h3 { margin: 22px 0 6px; font-size: 16px; color: var(--amber); }
+  p { margin: 0; }
+  nav, .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  #me { display: flex; align-items: center; gap: 12px; margin-left: auto; color: var(--soft); }
+  main { max-width: 1240px; margin: 0 auto; padding: 18px 20px 48px; }
+  button, input, select { min-height: 38px; border: 0; border-radius: 8px; font: inherit; color: inherit; }
+  button { padding: 0 14px; background: var(--floor); font-weight: 700; cursor: pointer; }
+  button:hover { background: #6440a0; }
+  button:disabled { opacity: .45; cursor: default; }
+  button[aria-pressed="true"], button.go { background: var(--amber); color: var(--ink); }
+  button.danger { background: none; box-shadow: inset 0 0 0 2px var(--pink); color: #ffb3c4; }
+  input, select { padding: 0 12px; background: var(--top); box-shadow: inset 0 0 0 1px var(--line); }
+  input:focus-visible, select:focus-visible, button:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+  #q { flex: 1 1 200px; max-width: 340px; }
+  .soft { color: var(--soft); font-size: 15px; }
+  .error { color: #ffb3c4; }
+  .card { min-width: 0; margin-top: 14px; padding: 14px 16px; border-radius: 12px; background: var(--top); }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 8px 10px 8px 0; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+  th { font-size: 14px; font-weight: 400; color: var(--soft); }
+  .number { text-align: right; font-variant-numeric: tabular-nums; }
+  #accounts tbody tr { cursor: pointer; }
+  #accounts tbody tr:hover { background: #ffffff0d; }
+  .who { display: flex; align-items: center; gap: 10px; padding: 0; min-height: 0; background: none; text-align: left; }
+  .who:hover { background: none; }
+  .avatar { flex: none; display: block; width: var(--size, 32px); height: var(--size, 32px); border-radius: 50%; overflow: hidden; }
+  .avatar svg { display: block; width: 100%; height: 100%; }
+  .tag { padding: 2px 9px; border-radius: 99px; background: var(--pink); color: var(--ink); font-size: 14px; font-weight: 700; }
+  .tag.few { background: var(--floor); color: var(--light); }
+  #grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 14px; margin-top: 14px; align-items: start; }
+  #grid .card { margin: 0; }
+  #grid .wide { grid-column: 1 / -1; }
+  #grid .scroll { max-height: 420px; overflow: auto; }
+  .bars { display: flex; align-items: flex-end; gap: 2px; height: 130px; margin-top: 12px; border-bottom: 1px solid var(--soft); }
+  .bars i { flex: 1; min-width: 0; height: 100%; display: flex; align-items: flex-end; }
+  .bars i::before { content: ""; width: 100%; height: var(--h); border-radius: 3px 3px 0 0; background: var(--sky); }
+  .bars i:hover::before { background: var(--amber); }
+  .ends { display: flex; justify-content: space-between; color: var(--soft); font-size: 14px; }
+  dialog { width: min(720px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 16px; background: var(--room); color: inherit; overflow: auto; overscroll-behavior: contain; }
+  dialog::backdrop { background: #0c0220b3; }
+  #account { padding: 18px 20px 20px; }
+  #account .top { display: flex; align-items: center; gap: 14px; }
+  #account .top button { margin-left: auto; align-self: start; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 16px 0 0; }
+  dt { color: var(--soft); }
+  dd { margin: 0; }
+  .who.link { display: inline; color: var(--sky); text-decoration: underline; }
+  #crop { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; }
+  #crop canvas { width: 220px; height: 220px; border-radius: 50%; cursor: grab; touch-action: none; }
+  #crop label { display: block; margin-bottom: 14px; color: var(--soft); }
+  #crop input { display: block; width: 200px; padding: 0; box-shadow: none; background: none; accent-color: var(--amber); }
+  #new-pin { width: 110px; font-size: 20px; letter-spacing: .2em; text-align: center; }
+  #shown-pin { display: block; margin: 4px 0; font-size: 40px; letter-spacing: .25em; color: var(--amber); }
+  /* iPhone zoomar in när ett fält har mindre text än 16 px, så ändra inte storleken på fälten */
+  @media (max-width: 599px) { header, main { padding-left: 12px; padding-right: 12px; } #me span { display: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Admin</h1>
+  <nav>
+    <button data-tab="players">Spelare</button>
+    <button data-tab="stats">Statistik</button>
+    <button data-tab="log">Logg</button>
+  </nav>
+  <div id="me"><span>{{admin}}</span><form method="post" action="/auth/logout"><button>Logga ut</button></form></div>
+</header>
+<main>
+  <section id="players" hidden>
+    <div class="row">
+      <input id="q" type="search" placeholder="Användarnamn eller namn" aria-label="Sök" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <select id="sort" aria-label="Sortera">
+        <option value="created">Nyast först</option>
+        <option value="seen">Senast inloggad</option>
+        <option value="played">Mest spelat</option>
+        <option value="username">Användarnamn</option>
+      </select>
+      <span id="count" class="soft"></span>
+    </div>
+    <div class="card scroll" id="accounts"></div>
+  </section>
+  <section id="stats" hidden>
+    <div class="row">
+      <button data-days="7">7 dagar</button><button data-days="30">30 dagar</button><button data-days="90">90 dagar</button>
+      <span class="soft">Antalen är ungefärliga.</span>
+    </div>
+    <div id="grid"></div>
+  </section>
+  <section id="log" hidden>
+    <p class="soft">Det admins har gjort med konton, de 100 senaste.</p>
+    <div class="card scroll" id="entries"></div>
+  </section>
+</main>
+<dialog id="dialog"><div id="account"></div></dialog>
+
+<script type="module">
+import { avatar } from "/avatars.js";
+
+const $ = (selector, from = document) => from.querySelector(selector);
+const escape = (value) => String(value ?? "").replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+const number = (value) => (typeof value === "number" ? value.toLocaleString("sv-SE") : escape(value));
+const time = (ms) => (ms ? new Date(ms).toLocaleString("sv-SE", { dateStyle: "short", timeStyle: "short" }) : "–");
+const percent = (part, all) => (all ? `${Math.round((100 * part) / all)} %` : "–");
+const LANGS = { sv: "Svenska", en: "Engelska", no: "Norska", fr: "Franska", es: "Spanska", free: "Valfritt" };
+const LINKS = { room: "Ett rum", game: "Spelet" };
+const MODES = { daily: "Dagens ord", random: "Slumpa", disco: "Disco" };
+const ERRORS = {
+  not_found: "Kontot finns inte längre.",
+  bad_pin: "Pinkoden ska vara fyra siffror.",
+  weak_pin: "Koden är för lätt att gissa. Välj en annan, eller lämna fältet tomt.",
+  bad_name: "Namnet går inte att använda. Det behöver minst två bokstäver.",
+  same_name: "Namnet får inte vara samma som användarnamnet.",
+  bad_photo: "Bilden gick inte att använda.",
+  wrong_username: "Användarnamnet stämde inte. Inget raderades.",
+  no_token: "Nyckeln till statistiken saknas, se docs/admin.md.",
+};
+
+async function api(path, body) {
+  const response = await fetch(`/api/admin/${path}`, body && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const answer = await response.json().catch(() => ({}));
+  if (response.ok) return answer;
+  if (response.status === 401 || answer.error === "no_access") location.reload();   // visar inloggningen
+  throw new Error(ERRORS[answer.error] ?? `Det gick inte (${answer.error ?? response.status}).`);
+}
+const failed = (error) => `<p class="error">${escape(error.message)}</p>`;
+/** columns: [rubrik, (rad) => html, är det ett tal?] */
+const table = (columns, rows) => `<table><thead><tr>${columns.map(([title, , right]) => `<th${right ? ' class="number"' : ""}>${title}</th>`).join("")}</tr></thead><tbody>${
+  rows.map((row) => `<tr>${columns.map(([, cell, right]) => `<td${right ? ' class="number"' : ""}>${cell(row)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+
+// ---------- Flikarna, som står i adressen: /admin#stats ----------
+
+const tabs = { players: loadAccounts, stats: loadStats, log: loadLog };
+function showTab() {
+  const name = Object.hasOwn(tabs, location.hash.slice(1)) ? location.hash.slice(1) : "players";
+  for (const button of document.querySelectorAll("[data-tab]")) button.setAttribute("aria-pressed", button.dataset.tab === name);
+  for (const tab of Object.keys(tabs)) $(`#${tab}`).hidden = tab !== name;
+  tabs[name]();
+}
+for (const button of document.querySelectorAll("[data-tab]")) button.onclick = () => { location.hash = button.dataset.tab; };
+addEventListener("hashchange", showTab);
+if ("{{dev}}" === "true") $("#me form").remove();   // med pnpm dev finns ingen inloggning
+
+// ---------- Spelare ----------
+
+const status = ({ locked, fails }) => (locked ? '<span class="tag">Låst</span>' : fails ? `<span class="tag few">${fails} fel</span>` : "");
+let asked = 0;
+async function loadAccounts() {
+  const mine = ++asked;   // svaren kan komma i fel ordning när man skriver fort
+  const box = $("#accounts");
+  try {
+    const { total, rows } = await api(`accounts?${new URLSearchParams({ q: $("#q").value, sort: $("#sort").value })}`);
+    if (mine !== asked) return;
+    $("#count").textContent = `${number(rows.length)} av ${number(total)} konton`;
+    box.innerHTML = rows.length ? table([
+      ["Namn", ({ id, name }) => `<button class="who" data-id="${id}"><span>${escape(name)}</span></button>`],
+      ["Användarnamn", (row) => escape(row.username)],
+      ["Status", status],
+      ["Spelat", (row) => number(row.played), true],
+      ["Inloggad", (row) => time(row.last_login)],
+      ["Skapat", (row) => time(row.created_at)],
+    ], rows) : '<p class="soft">Inga konton.</p>';
+    box.querySelectorAll(".who").forEach((button, i) => button.prepend(avatar(rows[i])));
+  } catch (error) {
+    if (mine === asked) box.innerHTML = failed(error);
+  }
+}
+let typing;
+$("#q").oninput = () => { clearTimeout(typing); typing = setTimeout(loadAccounts, 300); };
+$("#sort").onchange = loadAccounts;
+$("#accounts").onclick = ({ target }) => {
+  const button = target.closest("tbody tr")?.querySelector("[data-id]");
+  if (button) openAccount(button.dataset.id);
+};
+
+const dialog = $("#dialog");
+dialog.onclick = ({ target }) => { if (target === dialog) dialog.close(); };
+
+async function openAccount(id) {
+  const box = $("#account");
+  let found;
+  try { found = await api(`accounts/${id}`); } catch (error) { return alert(error.message); }
+  const { account, stats, logins, daily, referrer, recruits, shares } = found;
+  const person = (who) => `<button class="who link" data-account="${who.id}">${escape(who.name)}</button> <span class="soft">${escape(who.username)}, länk till ${who.via === "room" ? "ett rum" : "spelet"}</span>`;
+  const { username, name, locked, fails } = account;
+  box.innerHTML = `
+    <div class="top"><div><h2>${escape(name)}</h2><p class="soft">${escape(username)}</p></div><button id="close">Stäng</button></div>
+    <dl>
+      <dt>Status</dt><dd>${locked ? `Låst till ${time(account.locked_until)}` : "Inte låst"}${fails ? `, ${fails} fel pinkoder i rad` : ""}</dd>
+      <dt>Skapat</dt><dd>${time(account.created_at)}</dd>
+      <dt>Inloggningar</dt><dd>${logins.map(time).join("<br>") || "Inga"}</dd>
+      <dt>Dagens ord</dt><dd>${daily.map((game) => `${game.date}, ${LANGS[game.lang] ?? escape(game.lang)}, ${game.guesses} ${game.guesses === 1 ? "gissning" : "gissningar"}`).join("<br>") || "Inget sparat"}</dd>
+      <dt>Värvad av</dt><dd>${referrer ? person(referrer) : "Ingen"}</dd>
+      <dt>Har värvat</dt><dd>${recruits.map((who) => `${person(who)} <span class="soft">${time(who.created_at)}</span>`).join("<br>") || "Ingen"}</dd>
+    </dl>
+    <h3>Statistik</h3>
+    ${stats.length ? `<div class="scroll">${table([
+      ["Spel", (row) => MODES[row.mode] ?? escape(row.mode)], ["Språk", (row) => LANGS[row.lang] ?? "–"],
+      ["Spelade", (row) => number(row.played), true], ["Vunna", (row) => number(row.won), true], ["I rad", (row) => number(row.streak), true],
+    ], stats)}</div>` : '<p class="soft">Har inte spelat klart något än.</p>'}
+    ${shares.length ? `<h3>Delade länkar</h3><div class="scroll">${table([
+      ["Länk till", (row) => LINKS[row.kind] ?? escape(row.kind)], ["Öppnad av utloggade", (row) => number(row.guests), true], ["Av inloggade", (row) => number(row.members), true],
+      ["Nya konton", (row) => number(recruits.filter((who) => who.via === row.kind).length), true], ["Senast", (row) => time(row.last_at)],
+    ], shares)}</div>` : ""}
+    <h3>Bild</h3>
+    <p class="soft">Visas i stället för figuren, för alla i rummet. Använd egna teckningar, eller foton där personen har sagt ja.</p>
+    <div class="row" style="margin-top: 8px"><input id="file" type="file" accept="image/*" hidden><button id="pick">${account.has_photo ? "Byt bild" : "Välj bild"}</button>${account.has_photo ? '<button id="no-photo" class="danger">Ta bort bilden</button>' : ""}</div>
+    <div id="crop-box"></div>
+    <h3>Namnet andra ser</h3>
+    <form class="row" id="rename"><input id="name" maxlength="14" value="${escape(name)}" aria-label="Namnet andra ser" autocomplete="off"><button>Byt namn</button></form>
+    <h3>Pinkod</h3>
+    <p class="soft">Kontrollera först att det är rätt person. Fråga till exempel vilken figur hen har, eller vad och hur mycket hen har spelat.</p>
+    <form class="row" id="reset" style="margin-top: 8px"><input id="new-pin" inputmode="numeric" maxlength="4" placeholder="····" aria-label="Ny pinkod" autocomplete="off"><button>Ny pinkod</button><span class="soft">Tomt ger en slumpad kod.</span></form>
+    <div id="pin-result"></div>
+    <div class="row" style="margin-top: 26px"><button id="unlock" ${locked || fails ? "" : "disabled"}>Lås upp</button><button id="delete" class="danger">Radera kontot</button></div>`;
+  const figure = avatar(account);
+  figure.style.setProperty("--size", "56px");
+  $(".top", box).prepend(figure);
+  if (!dialog.open) dialog.showModal();
+
+  /** Gör ändringen och visar kontot på nytt. Knappen är avstängd så länge. */
+  const change = async (button, action, body, after = () => openAccount(id)) => {
+    button.disabled = true;
+    try { after(await api(`accounts/${id}/${action}`, body)); loadAccounts(); } catch (error) { alert(error.message); }
+    button.disabled = false;
+  };
+  $("#close").onclick = () => dialog.close();
+  for (const button of box.querySelectorAll("[data-account]")) button.onclick = () => openAccount(button.dataset.account);
+  $("#unlock").onclick = ({ currentTarget }) => change(currentTarget, "unlock", {});
+  $("#pick").onclick = () => $("#file").click();
+  $("#file").onchange = async ({ target }) => {
+    const [file] = target.files;
+    target.value = "";   // så att samma fil går att välja igen
+    if (!file) return;
+    let image;
+    try { image = await createImageBitmap(file); } catch { return alert("Webbläsaren kan inte läsa bilden. Prova en JPG eller PNG."); }
+    cropper($("#crop-box"), image, (button, data) => change(button, "photo", { image: data }));
+  };
+  if ($("#no-photo")) $("#no-photo").onclick = ({ currentTarget }) => {
+    if (confirm(`Ta bort bilden för ${username}? Den tecknade figuren kommer tillbaka.`)) change(currentTarget, "photo", { image: null });
+  };
+  $("#rename").onsubmit = (event) => { event.preventDefault(); change(event.submitter, "name", { name: $("#name").value }); };
+  $("#reset").onsubmit = (event) => {
+    event.preventDefault();
+    if (!confirm(`Ny pinkod för ${username}? Kontot låses upp och loggas ut på alla enheter.`)) return;
+    change(event.submitter, "pin", { pin: $("#new-pin").value.trim() }, ({ pin }) => {
+      $("#new-pin").value = "";
+      $("#unlock").disabled = true;
+      $("#pin-result").innerHTML = `<div class="card">Ny pinkod för ${escape(username)}:<b id="shown-pin">${escape(pin)}</b><span class="soft">Den visas bara nu. Be spelaren byta den under Ändra konto.</span></div>`;
+    });
+  };
+  $("#delete").onclick = ({ currentTarget }) => {
+    const typed = prompt(`Radera ${username} för gott? Konto, statistik och inloggningar försvinner och går inte att få tillbaka.\n\nSkriv användarnamnet för att radera:`);
+    if (typed !== null) change(currentTarget, "delete", { username: typed.trim().toLowerCase() }, () => dialog.close());
+  };
+}
+
+// ---------- Beskära en bild ----------
+
+const PHOTO = 256;   // bildens sida i px, när den sparas
+
+/** Visar bilden i en cirkel som man drar och zoomar i. `save` får en JPEG, där inget från kameran finns kvar. */
+function cropper(box, image, save) {
+  box.innerHTML = `<div class="card" id="crop"><canvas width="512" height="512" aria-label="Dra för att flytta bilden"></canvas>
+    <div><label>Zooma<input type="range" min="1" max="6" step="0.01" value="1"></label><div class="row"><button class="go">Spara bilden</button><button>Avbryt</button></div></div></div>`;
+  const [canvas, zoom, [done, cancel]] = [$("canvas", box), $("input", box), box.querySelectorAll("button")];
+  let [x, y] = [image.width / 2, image.height / 2];   // punkten i bilden som ligger i cirkelns mitt
+  const scale = (size) => (size / Math.min(image.width, image.height)) * zoom.value;
+  function draw(target = canvas) {
+    const [context, size] = [target.getContext("2d"), target.width];
+    const [s, half] = [scale(size), size / 2];
+    // Bilden ska alltid täcka hela rutan
+    x = Math.min(image.width - half / s, Math.max(half / s, x));
+    y = Math.min(image.height - half / s, Math.max(half / s, y));
+    context.imageSmoothingQuality = "high";
+    context.fillStyle = "#fff1e0";   // bakom en genomskinlig bild
+    context.fillRect(0, 0, size, size);
+    context.drawImage(image, half - x * s, half - y * s, image.width * s, image.height * s);
+    return target;
+  }
+  let held = null;   // fingret eller musen som drar, och var den var senast
+  canvas.onpointerdown = (event) => {
+    canvas.setPointerCapture(event.pointerId);
+    held ??= { id: event.pointerId, x: event.clientX, y: event.clientY };
+  };
+  canvas.onpointermove = (event) => {
+    if (held?.id !== event.pointerId) return;
+    const s = scale(canvas.clientWidth);
+    x -= (event.clientX - held.x) / s;
+    y -= (event.clientY - held.y) / s;
+    held = { id: held.id, x: event.clientX, y: event.clientY };
+    draw();
+  };
+  canvas.onpointerup = canvas.onpointercancel = (event) => { if (held?.id === event.pointerId) held = null; };
+  canvas.onwheel = (event) => {
+    event.preventDefault();
+    zoom.value = zoom.value * Math.exp(-event.deltaY / 400);
+    draw();
+  };
+  zoom.oninput = () => draw();
+  cancel.onclick = () => { box.innerHTML = ""; };
+  done.onclick = () => save(done, draw(Object.assign(document.createElement("canvas"), { width: PHOTO, height: PHOTO })).toDataURL("image/jpeg", .85));
+  draw();
+  box.scrollIntoView({ block: "nearest" });
+}
+
+// ---------- Logg ----------
+
+const ACTIONS = { unlock: "Låste upp", pin: "Ny pinkod", name: "Bytte namn", photo: "Satte en bild", no_photo: "Tog bort bilden", delete: "Raderade kontot" };
+async function loadLog() {
+  try {
+    const { rows } = await api("log");
+    $("#entries").innerHTML = rows.length ? table([
+      ["När", (row) => time(row.at)], ["Vad", (row) => ACTIONS[row.action] ?? escape(row.action)], ["Konto", (row) => escape(row.username)],
+      ["", (row) => escape(row.detail)], ["Admin", (row) => escape(row.admin_name)],
+    ], rows) : '<p class="soft">Inget än.</p>';
+  } catch (error) { $("#entries").innerHTML = failed(error); }
+}
+
+// ---------- Statistik ----------
+
+const COLUMNS = {
+  day: "Dag", visits: "Besök", page: "Sida", country: "Land", lang: "Språk", os: "System", form: "Enhet", mode: "Spel", started: "Påbörjade", won: "Klarade", lost: "Missade",
+  guesses: "Gissningar", date: "Dag", word: "Ord", finished: "Klara", cancelled: "Avbrutna", humans: "Människor", bots: "Bottar", matches: "Matcher", rounds: "Rundor",
+  minutes: "Minuter", win_by: "Avgör", host: "Värden", head_start: "Försprång", bot_level: "Bottarnas nivå", accounts: "Konton", link: "Länk till", sharer: "Delad av", opened: "Öppnade",
+};
+const VALUES = {
+  lang: LANGS, mode: MODES,
+  os: { ios: "iOS", android: "Android", windows: "Windows", macos: "macOS", linux: "Linux", other: "Annat" },
+  form: { mobile: "Mobil", tablet: "Surfplatta", desktop: "Dator" },
+  link: LINKS, sharer: { account: "Inloggad", anon: "Utloggad" },
+  page: { "/": "Startsidan", room: "Ett rum" }, country: { XX: "Okänt" },
+  win_by: { speed: "Snabbast", guesses: "Minst gissningar" }, host: { plays: "Spelar", watches: "Tittar" }, head_start: { yes: "Ja", no: "Nej" },
+};
+const DAY = 86_400_000;
+const daysAgo = (n) => new Date(Date.now() - n * DAY).toISOString().slice(0, 10);
+
+/** En stapel per dag, även för dagar utan något. Dagarna är i UTC. */
+function bars(rows, key) {
+  const counts = new Map(rows.map((row) => [String(row.day).slice(0, 10), row[key]]));
+  const list = Array.from({ length: days }, (_, i) => daysAgo(days - 1 - i)).map((day) => [day, counts.get(day) ?? 0]);
+  const top = Math.max(1, ...list.map(([, count]) => count));
+  const sum = list.reduce((all, [, count]) => all + count, 0);
+  return `<p class="soft">${number(sum)} totalt, högst ${number(top)} på en dag</p><div class="bars">${
+    list.map(([day, count]) => `<i title="${day}: ${number(count)}" style="--h: ${(100 * count) / top}%"></i>`).join("")}</div><div class="ends"><span>${list[0][0]}</span><span>${list.at(-1)[0]}</span></div>`;
+}
+function statsTable(rows) {
+  const columns = Object.keys(rows[0]).map((key) => [COLUMNS[key] ?? key, (row) => (key === "day" ? String(row.day).slice(0, 10) : Object.hasOwn(VALUES[key] ?? {}, row[key]) ? VALUES[key][row[key]] : number(row[key])), typeof rows[0][key] === "number"]);
+  if ("lost" in rows[0]) columns.push(["Klarar", ({ won, lost }) => percent(won, won + lost), true]);
+  return `<div class="scroll">${table(columns, rows)}</div>`;
+}
+
+let days = 30;
+async function loadStats() {
+  const mine = days;
+  for (const button of document.querySelectorAll("[data-days]")) button.setAttribute("aria-pressed", Number(button.dataset.days) === days);
+  $("#grid").innerHTML = '<p class="soft">Hämtar …</p>';
+  let html;
+  try {
+    const { sections } = await api(`stats?days=${days}`);
+    html = sections.map(({ name, title, note, rows }) => {
+      const key = { visits: "visits", signups: "accounts" }[name];
+      const content = !rows ? '<p class="error">Gick inte att hämta. Statistiken skapas när den första händelsen har sparats.</p>'
+        : !rows.length ? '<p class="soft">Inget än.</p>' : key ? bars(rows, key) : statsTable(rows);
+      return `<div class="card${["visits", "settings"].includes(name) ? " wide" : ""}"><h2>${escape(title)}</h2>${note ? `<p class="soft">${escape(note)}</p>` : ""}${content}</div>`;
+    }).join("");
+  } catch (error) { html = failed(error); }
+  if (mine === days) $("#grid").innerHTML = html;
+}
+for (const button of document.querySelectorAll("[data-days]")) button.onclick = () => { days = Number(button.dataset.days); loadStats(); };
+
+showTab();
+</script>
+</body>
+</html>

@@ -19,6 +19,15 @@ export function offline(onclick) {
 export const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 export const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
+/** Figuren `face` med hörlurar, som visar vem som är admin i lobbyn: den som är DJ. Används också på designsidan. */
+export function adminFace(face) {
+  const mark = el("span", { className: "headphones", title: t("room.admin") });
+  mark.setAttribute("role", "img");
+  mark.setAttribute("aria-label", t("room.admin"));
+  mark.innerHTML = '<svg width="56" height="56" aria-hidden="true"><use href="#i-headphones-color"/></svg>';
+  return el("span", { className: "admin-face" }, face, mark);
+}
+
 /** En pallplats: figuren `face` på en högtalarlåda med placeringen (1–3) i baselementet. Används också på designsidan. */
 export function podiumStep(face, name, score, place) {
   const step = el("div", { className: `step ${["top", "silver", "bronze"][place - 1]}` },

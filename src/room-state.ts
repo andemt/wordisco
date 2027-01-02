@@ -23,9 +23,9 @@ export const AVATARS = ["skeleton", "ghost", "unicorn", "dog", "penguin", "car",
 export const ACCOUNT_AVATARS = ["viking", "alien", "heart", "speed110", "bigfoot", "panda", "ninja", "glasses"];
 /** Bara för bottar. Ingen människa får ha den, så att man alltid ser vem som är en bot. */
 export const BOT_AVATAR = "robot";
-/** Figuren om man får ha den, annars undefined */
-export const pickAvatar = (value: unknown, loggedIn: boolean) =>
-  (loggedIn ? [...AVATARS, ...ACCOUNT_AVATARS] : AVATARS).find((a) => a === value);
+/** Figuren om man får ha den, annars undefined. `photo` är bilden som admin har satt på kontot, om det finns någon. */
+export const pickAvatar = (value: unknown, loggedIn: boolean, photo: string | null = null) =>
+  [...AVATARS, ...(loggedIn ? ACCOUNT_AVATARS : []), ...(photo ? [photo] : [])].find((a) => a === value);
 export const COLORS = ["pink", "orange", "amber", "lime", "green", "sky", "violet", "cream"];
 const LENGTH = 5;
 const MAX_GUESSES = 6;
@@ -172,8 +172,8 @@ export function cleanName(raw: unknown): string {
 }
 
 /** Går med, kommer tillbaka eller byter namn och utseende. Ger en felkod om det inte går. */
-export function join(room: Room, token: string, name: unknown, lang: unknown, now: number, look: { avatar?: unknown; color?: unknown } = {}, account: number | null = null): string | null {
-  const avatar = pickAvatar(look.avatar, account !== null);
+export function join(room: Room, token: string, name: unknown, lang: unknown, now: number, look: { avatar?: unknown; color?: unknown } = {}, account: number | null = null, photo: string | null = null): string | null {
+  const avatar = pickAvatar(look.avatar, account !== null, photo);
   const color = COLORS.find((c) => c === look.color);
   const clean = cleanName(name);
   if (!clean) return "bad_name";

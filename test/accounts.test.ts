@@ -14,7 +14,9 @@ const MINUTE = 60_000;
 test("skapa konto, logga ut och logga in", async () => {
   const { db, store } = setup();
   const created: any = await store.signUp(anna, 0);
-  assert.deepEqual(created.account, { username: "anna7", name: "Discoanna", avatar: "dog", color: "green", stats: {} });
+  const { shareCode } = created.account;
+  assert.match(shareCode, /^[0-9a-f]{6}$/);
+  assert.deepEqual(created.account, { username: "anna7", name: "Discoanna", avatar: "dog", color: "green", photo: null, shareCode, stats: {} });
   assert.deepEqual(await store.get(created.token, 1), created.account);
   await store.logOut(created.token);
   assert.equal(await store.get(created.token, 1), null);
@@ -192,4 +194,37 @@ test("testpanelen: nollställa dagens ord", async () => {
   await store.forgetDaily(token, "sv", 5, true, 0);
   assert.deepEqual((await store.get(token, 0))!.stats["daily:sv"], { played: 1, won: 1, streak: 1 }, "dras bara av en gång");
   assert.deepEqual(await play(5, true), { played: 2, won: 2, streak: 2 }, "räknas igen, och raden är hel");
+});
+
+test("delade länkar räknas för den som delade, och nya konton minns vem det var", async () => {
+  const { db, store } = setup();
+  const owner: any = await store.signUp(anna, 0);
+  const bo: any = await store.signUp({ username: "bo77", pin: "4829", name: "Bosse" }, 0);
+  const share = { code: owner.account.shareCode, kind: "room" as const };
+  assert.notEqual(share.code, bo.account.shareCode);
+  await store.countShare(share, null, 1);
+  await store.countShare(share, null, 2);
+  await store.countShare(share, bo.token, 3);
+  await store.countShare(share, owner.token, 4);                    // sin egen länk
+  await store.countShare({ code: "000000", kind: "room" }, null, 5);   // finns inte
+  assert.deepEqual(db.prepare("SELECT * FROM shares").all().map((row) => ({ ...row })), [{ account_id: 1, kind: "room", guests: 2, members: 1, last_at: 3 }]);
+
+  const names = ["cia1", "dan1", "eva1", "fia1"];
+  const sent = [share, { code: "-", kind: "game" }, { code: "000000", kind: "game" }, { code: share.code, kind: "x" }];
+  for (const [i, username] of names.entries()) assert.ok(((await store.signUp({ username, pin: "4829", name: "Kompis", share: sent[i] }, 0)) as any).token);
+  const referred = () => db.prepare("SELECT username, referred_by AS by, referred_via AS via FROM accounts WHERE id > 2 ORDER BY id").all().map((row: any) => [row.username, row.by, row.via]);
+  assert.deepEqual(referred(), [["cia1", 1, "room"], ["dan1", null, null], ["eva1", null, null], ["fia1", null, null]]);
+
+  assert.equal(await store.remove(owner.token, { pin: "4829" }, 0), null);
+  assert.deepEqual(referred()[0], ["cia1", null, null], "den som värvade är raderad");
+  assert.equal(db.prepare("SELECT count(*) AS n FROM shares").get()!.n, 0);
+});
+
+test("konton från före delningskoden får en när de hämtas, och behåller den", async () => {
+  const { db, store } = setup();
+  const { token }: any = await store.signUp(anna, 0);
+  db.exec("UPDATE accounts SET share_code = NULL");
+  const code = (await store.get(token, 1))!.shareCode;
+  assert.match(code!, /^[0-9a-f]{6}$/);
+  assert.equal((await store.get(token, 2))!.shareCode, code);
 });

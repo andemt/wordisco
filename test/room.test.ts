@@ -256,6 +256,11 @@ test("figur och färg", () => {
   assert.equal(room.players[bo].avatar, "cucumber", "vikingen är bara för inloggade");
   join(room, bo, "Bo", "sv", 0, { avatar: "viking" }, 1);
   assert.equal(room.players[bo].avatar, "viking");
+  const photo = "photo-0123456789abcdef";
+  join(room, bo, "Bo", "sv", 0, { avatar: photo }, 1, null);
+  assert.equal(room.players[bo].avatar, "viking", "bilden hör inte till kontot");
+  join(room, bo, "Bo", "sv", 0, { avatar: photo }, 1, photo);
+  assert.equal(room.players[bo].avatar, photo);
 });
 
 test("värden kan bara byta till att spela om högst 10 är med", () => {

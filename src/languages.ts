@@ -3,7 +3,7 @@ export type Lang = "sv" | "en" | "no" | "fr" | "es";
 interface Language {
   /** Tangentbordets rader. Bara dessa bokstäver är tillåtna. */
   keyboard: string[];
-  /** Varianter som räknas som en annan bokstav. Alltid per språk, se docs/features.md. */
+  /** Varianter som räknas som en annan bokstav. Alltid per språk, se docs/lang.md. */
   replace: Record<string, string>;
 }
 

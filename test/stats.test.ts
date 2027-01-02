@@ -9,11 +9,19 @@ const open = (path: string, headers: Record<string, string> = {}) =>
   visitOf(new Request(`https://wordisco.com${path}`, { headers: { "User-Agent": IPHONE, "Sec-Fetch-Dest": "document", "Sec-Fetch-Site": "none", ...headers } }));
 
 test("ett besök sparar språk, sida och enhet, men aldrig rumskoden", () => {
-  assert.deepEqual(open("/sv/daily"), { event: "visit", lang: "sv", page: "/daily", country: "XX", os: "ios", form: "mobile" });
+  assert.deepEqual(open("/sv/daily"), { event: "visit", lang: "sv", page: "/daily", sharer: undefined, country: "XX", os: "ios", form: "mobile" });
   assert.equal(open("/", { "Accept-Language": "nb-NO,nb;q=0.9" })?.lang, "no");
   const room = open("/sv/K7PX");
   assert.equal(room?.page, "room");
   assert.ok(!JSON.stringify(room).includes("K7PX"));
+});
+
+test("ett besök från en delad länk säger om den som delade var inloggad, men aldrig koden", () => {
+  const room = open("/sv/K7PX?s=3fa9c1")!;
+  assert.deepEqual([room.page, room.sharer], ["room", "account"]);
+  assert.ok(!JSON.stringify(toPoint(room)).includes("3fa9c1"));
+  assert.equal(open("/sv?s=-")?.sharer, "anon");
+  assert.equal(open("/sv?s=skräp")?.sharer, undefined);
 });
 
 test("robotar, förhandsladdning och språkbyten är inga besök", () => {

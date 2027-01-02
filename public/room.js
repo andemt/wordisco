@@ -8,9 +8,10 @@ import { demoSocket } from "/demo.js";
 import { fieldKeyboard } from "/fields.js";
 import "/flag.js";
 import { langName, setLabel, t } from "/i18n.js";
-import { askUnsaved, isUsername, lookPicker, myLook, myName, saveProfile, setDemo } from "/profile.js";
+import { askUnsaved, isGuest, isUsername, keepForSignup, lookPicker, myLook, myName, saveProfile, setDemo, shareCode } from "/profile.js";
+import { goAccount } from "/route.js";
 import { codeFrom, isName, LANGS, withLang } from "/site.js";
-import { answerTiles, $, api, calm, colorKeys, copy, demoStore, drawBoard, drawKeyboard, drawRow, el, flag, openDrawer, party, podiumStep, revealRow, setActiveRow, shakeRow, store, toast, typeLetter, wait } from "/ui.js";
+import { adminFace, answerTiles, $, api, calm, colorKeys, copy, demoStore, drawBoard, drawKeyboard, drawRow, el, flag, openDrawer, party, podiumStep, revealRow, setActiveRow, shakeRow, store, toast, typeLetter, wait } from "/ui.js";
 import { renderSVG } from "/vendor/uqr.js";
 
 const NO_ROOM = 4004;
@@ -220,6 +221,8 @@ const sitsOut = (state) => ["playing", "roundEnd"].includes(state.phase) && !min
 /** När matchen är slut kan alla gå till lobbyn utan att vänta på admin. Den som kom in mitt i en runda kan göra det direkt, och är kvar där tills nästa börjar. Det gäller bara den egna skärmen, och servern vet inte om det. */
 const isAhead = (state) => (state.phase === "finished" || sitsOut(state)) && state.startsAt === ahead;
 const inLobby = (state) => state.phase === "lobby" || isAhead(state);
+/** Är matchen eller resultatet framme? */
+export const inMatch = () => !!view && !inLobby(view);
 export const canStepBack = () => !!view && inLobby(view) && (history.state?.depth ?? 0) > 0;
 
 export function goTo(next) {
@@ -372,6 +375,7 @@ function showNameForm() {
   $("mode-title").textContent = t("profile.heading");
   $("name-home").hidden = !!view;
   $("name-back").hidden = !view;
+  $("name-join").hidden = $("name-account").hidden = !isGuest();
   $("name-done").firstElementChild.textContent = view ? t("room.save") : t("account.next");
   $("name-done").dataset.kind = view ? "save" : "create";   // bilden i knappen, se style.css. "create" är Nästa, också för den som går med i ett rum.
   $("name-done").classList.toggle("label-middle", !view);   // bandet över discokulans mitt på liggande mobil
@@ -380,6 +384,39 @@ function showNameForm() {
   screen("name-form");
   // Namnfältet får bara fokus om det är tomt. Samma regel som i profilen, se profile.js.
   if (!$("name").value) nameKeys.focus($("name"));
+}
+
+// ---------- Logga in eller skapa konto från namnsidan ----------
+// Samma knappar och låda som i profilen. Formuläret läggs ovanpå rummet, se goAccount i route.js.
+
+$("name-account").addEventListener("click", () => $("account-drawer").showModal());
+for (const kind of ["signup", "login"]) $(`name-${kind}`).addEventListener("click", () => openAccount(kind));
+
+export function openAccount(kind) {
+  if (kind === "login") return leaveName(() => goAccount("login"));
+  // Det man just valt följer med till kontot, som i profilen
+  const typed = $("name").value.trim();
+  keepForSignup(isName(typed) ? typed : myName(), picker.look);
+  startName = typed;
+  picker.reset();
+  if (view && !create && myName()) join(myName());
+  goAccount("signup");
+}
+
+/** Har loggat in eller skapat konto. Går till lobbyn, med kontots namn och figur. */
+export function loggedIn() {
+  if (create) {
+    startDraft();
+    return create(view.settings);
+  }
+  if (!code) return;           // har hunnit lämna rummet
+  const waiting = !view || inLobby(view);   // annars har matchen börjat
+  if (waiting) {
+    shown = null;
+    screen(null);
+  }
+  connect();                   // servern ser kontot först när man ansluter
+  if (waiting && step() === "name") history.back();
 }
 
 /** Inställningarna från förra gången. Servern kontrollerar dem när rummet skapas. */
@@ -709,7 +746,7 @@ export async function openShare({ title, id = "share-dialog", ...content }) {
 
 /** QR-koden, rumskoden eller adressen, och knappen som kopierar länken */
 function fillShare({ path, qrLabel, roomCode }) {
-  sharePath = path;
+  sharePath = `${path}?s=${shareCode()}`;
   $("qr").setAttribute("aria-label", qrLabel);
   $("qr").innerHTML = renderSVG(shareLink(), { border: 2, whiteColor: "#fff1e0", blackColor: "#1f0b3d" });
   $("share-label").hidden = !roomCode;
@@ -738,10 +775,11 @@ function placeShare() {
   const inline = roomy.matches && !!code && !demo && !$("lobby-step").hidden;
   const placed = body.parentElement === $("lobby-info");
   if (!inline) return placed && $("share-dialog").append(body, $("share-footer"));
-  if (placed && body.dataset.room === code) return;   // lobbyn ritas om vid varje ändring
+  const shown = `${code} ${shareCode()}`;
+  if (placed && body.dataset.room === shown) return;   // lobbyn ritas om vid varje ändring
   $("share-dialog").close();
   $("lobby-info").prepend(body);
-  body.dataset.room = code;
+  body.dataset.room = shown;
   fillShare(roomShare());
   findOrigin().then(() => body.parentElement === $("lobby-info") && code && fillShare(roomShare()));   // på localhost byts adressen mot datorns
 }
@@ -828,15 +866,6 @@ function editMark() {
   const node = el("span", { className: "edit-mark" });
   node.setAttribute("aria-hidden", "true");
   node.innerHTML = '<svg width="34" height="31"><use href="#i-edit-color"/></svg>';
-  return node;
-}
-
-/** Visar vem som är admin */
-function crown() {
-  const node = el("span", { className: "crown", title: t("room.admin") });
-  node.setAttribute("role", "img");
-  node.setAttribute("aria-label", t("room.admin"));
-  node.innerHTML = '<svg width="26" height="26" aria-hidden="true"><use href="#i-crown"/></svg>';
   return node;
 }
 
@@ -950,7 +979,7 @@ function drawLobby(before, state) {
   $("players").replaceChildren(...ordered.map((p) => {
     const helped = settings.headStart && !choosing && p.helped;
     const notes = [!p.online && t("room.offline")].filter(Boolean);
-    const face = p.id === state.admin ? el("span", { className: "crowned" }, avatar(p), crown()) : avatar(p);
+    const face = p.id === state.admin ? adminFace(avatar(p)) : avatar(p);
     const content = [face, el("b", { textContent: p.name }), el("small", { textContent: notes.join(", ") })];
     if (settings.langMode === "free") content.splice(1, 0, Object.assign(keptFlag(p.id, p.lang), { title: langName(p.lang) }));
     if (p.bot) content.push(botMark());
@@ -1167,7 +1196,7 @@ const lateText = (state) => (state.round < state.settings.rounds ? t("room.late"
 function drawRound(state) {
   current = "";
   sending = false;
-  $("share-dialog").close();
+  for (const id of ["share-dialog", "account-drawer", "profile-drawer"]) $(id).close();   // de två sista kan ligga över namnsidan
   screen("play");
   const watches = spectates(state);
   $("watch").hidden = $("watch-status").hidden = $("watch-footer").hidden = !watches;

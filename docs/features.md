@@ -14,6 +14,7 @@ Rader märkta **Förslag** är inte bestämda.
 | Försprång | **Byggt** |
 | Demo med låtsasspelare | **Byggt** |
 | Bottar i Disco | **Byggt** |
+| [Adminsidan](admin.md) | **Byggt** |
 
 Versionsindelningen är ett förslag.
 
@@ -60,9 +61,7 @@ Språket står först i alla adresser, som i Sauna Master: `/sv/profile`, `/en/d
 - Delar man en länk är texten i förhandsvisningen på adressens språk, och på engelska om språk saknas. Texten är densamma för alla sidor och finns under `share` i språkfilerna. Bilden är också på adressens språk, `public/og/<språk>.png`, och görs av `tools/og-image.html`. Ett nytt språk behöver en egen bild.
 - Rummets länk och QR-kod har språket som den som delar använder.
 
-**Nytt språk:** lägg till det i `public/site.js`, `src/languages.ts`, `src/words.ts`, `src/pages.ts` och språklådan i `public/index.html`. Det behöver också en textfil i `public/i18n/`, en flagga i `public/flags/` (ritad i 4:3, se [design.md](design.md#flaggor)), en färg till den runda flaggans ring (`data-flag` i `public/style.css`), två ordlistor i `src/words/`, med källan i `src/words/LICENSES.md`, och en skärmdump till Om i `public/screens/`.
-
-**Skärmdumparna i Om:** en per språk, i `public/screens/<språk>.webp`. De är tagna i en runda i Disco med låtsasspelare, på en stående mobil på 360 × 640 px i dubbel upplösning. Ta om dem när spelet ser annorlunda ut.
+**Nytt språk:** se [lang.md](lang.md#lägga-till-ett-språk).
 
 **Ny vy:** lägg till den i `public/site.js`, som både webbläsaren och servern läser. Den behöver också visas i `show` i `public/app.js`. `pnpm test` säger till om en vy kan förväxlas med ett språk eller en rumskod.
 
@@ -83,7 +82,7 @@ Språket står först i alla adresser, som i Sauna Master: `/sv/profile`, `/en/d
 - På dator och surfplatta ligger Skapa konto och Logga in direkt i profilen när man inte har konto, under färgerna, med texten om varför man kan skaffa ett. Mellanrummet till färgerna är 64 px, och krymper till 22 i låga fönster.
 - På mobil finns utan konto en kontoknapp längst till höger i profilens sidfot. Den öppnar en egen låda med Skapa konto och Logga in, och samma text om varför man kan skaffa ett konto. På liggande mobil är den en egen vy, med Tillbaka överst i fältet till höger. Den har ingen egen adress.
 - Logga in och Skapa konto har samma sidfot, som ligger kvar längst ner: en pil för Tillbaka till vänster, och knappen som går vidare.
-- När man har skapat ett konto eller loggat in kommer man till startsidan. En inforuta under profilknappen säger att man är inloggad, som när man loggar ut.
+- När man har skapat ett konto eller loggat in kommer man till startsidan, utom [i Disco](#konto-på-namnsidan-i-disco). En inforuta under profilknappen säger att man är inloggad, som när man loggar ut.
 - På mobil står P, I och N i pinkodens tre första rutor, i både Logga in och Skapa konto, tills man skriver. På dator står etiketten ovanför. Beskrivningen i Skapa konto står ovanför rutorna, och på liggande mobil under dem med mindre text.
 - I Skapa konto är autofyll avstängt i alla fält. I Logga in får webbläsaren och lösenordshanterare fylla i.
 - Man är inloggad i ett år. Logga ut finns i menyn som profilknappen öppnar. Går det inte att logga ut, till exempel utan nät, står felet i menyn. När man loggar ut nollställs profilen i webbläsaren, så att nästa person kan börja om. En inforuta under profilknappen säger att man är utloggad och försvinner efter 4 sekunder.
@@ -99,7 +98,24 @@ Språket står först i alla adresser, som i Sauna Master: `/sv/profile`, `/en/d
 - **Ändra konto** har två val, Byt pinkod och Radera konto. Båda kräver pinkoden man har, och fel kod räknas mot samma låsning som vid inloggning.
   - **Byt pinkod** har två fält: den nuvarande koden och den nya. På dator syns de samtidigt. På mobil är de två steg, som i Skapa konto. Är den nuvarande fel märks det först i sista steget, och då kommer man tillbaka till det första. Båda fälten töms, så att man skriver om båda koderna. Den nya koden får inte vara samma som den nuvarande. Det räknas inte som ett försök. Alla andra enheter loggas ut. Efteråt kommer man till startsidan, och en inforuta säger att koden är bytt.
   - **Radera konto** frågar en gång till innan det sker. Konto, statistik och inloggningar försvinner direkt och användarnamnet blir ledigt. Webbläsaren nollställs som när man loggar ut.
-- **Förslag:** återställa en glömd pinkod. Det går inte i dag.
+- **Glömd pinkod:** man kan inte återställa den själv. En admin kan ge kontot en ny, se [admin.md](admin.md).
+
+### Konto på namnsidan i Disco
+
+- Utan konto kan man skapa ett eller logga in också där man skriver sitt namn i Disco, med samma knappar som i profilen: direkt på sidan på dator och surfplatta, och bakom kontoknappen på mobil. På bred dator ligger de under namnet.
+- Efteråt kommer man till lobbyn, med kontots namn och figur. Det gäller den som går med i ett rum, den som byter namn i lobbyn och den som skapar ett rum. Den som skapar hoppar alltså över inställningarna: rummet får dem man valde förra gången, och de går att ändra från lobbyn.
+- Logga in frågar om osparade ändringar. Till Skapa konto följer det man har valt med.
+- Formuläret ligger ovanpå rummet och har ingen egen adress. Tillbaka går ett steg i taget, och till sist till namnsidan. Laddar man om sidan stängs det.
+- Börjar matchen medan man håller på stängs det, så att man inte missar rundan.
+- I demon finns knapparna inte.
+
+### Delade länkar och värvning
+
+- Alla länkar och QR-koder man delar, till rummet och till hela spelet, slutar med en kod: `/sv/K7PX?s=3fa9c1`. Koden är slumpad, en per konto, och säger inget om kontot. Den som delar utloggad har `?s=-`.
+- När någon öppnar länken räknas det för den som delade, om det var till ett rum eller spelet och om besökaren var inloggad. Ens egna öppningar räknas inte. Inget sparas om besökaren.
+- Skapar besökaren ett konto under samma besök sparas vem som värvade. Laddar man om sidan, byter språk eller kommer tillbaka en annan dag räknas det inte.
+- Koden försvinner ur adressen när sidan har laddats, så en omladdning räknas inte igen.
+- Det syns bara på [adminsidan](admin.md). Spelarna får inte veta något.
 
 ### Statistik
 
@@ -196,6 +212,7 @@ Så att man kan spela Disco även när ingen kompis är med.
 - Man kan ändra sig i lobbyn genom att trycka på sin egen rad, som har en penna längst till höger och en gul ram runt hela raden, även skoknappen, och ljusare bakgrund än de andra. Det är samma namn och figur som i [profilen](#profil-och-konto).
 - Figuren syns i lobbyn, vid motståndarnas bräden och i resultatet. Flera kan ha samma.
 - Där har inloggade spelare en taggig kant och en svag glöd i sin egen färg, i stället för en slät cirkel. Andra får bara veta att man är inloggad, inte vilket konto man har.
+- **Egen bild:** en admin kan sätta en bild på ett konto, se [admin.md](admin.md). Den ligger då på en egen rad under figurerna i profilen och på namnsidan, med lika mycket luft emellan som till färgerna, bara för den spelaren, som kan byta till en vanlig figur och tillbaka. Spelarna kan inte ladda upp bilder själva. Går bilden inte att hämta visas spöket.
 - En ny figur läggs till i `public/avatars.js`, i `src/room-state.ts` och i språkfilerna. Är den bara för inloggade ska den också stå i `ACCOUNT_AVATARS` i båda filerna, i stället för i `AVATARS` på servern.
 
 ### Matchen
@@ -232,28 +249,7 @@ Hur den är byggd står i [decisions.md](decisions.md#demon-har-inget-rum-på-se
 
 ## Språk
 
-Admin väljer ett av två lägen:
-
-- **Samma språk:** alla spelar på samma språk och får samma ord.
-- **Valfritt språk:** var och en väljer sitt språk. Alla med samma språk får samma ord. Resultatet visar varje språks ord, och en flagga efter varje spelares namn. Raden Spela på är då kvar i inställningarna, men avstängd.
-- Språket för rummet, och ens eget i lobbyn, väljs på dator i en fällmeny med två kolumner, som ligger ovanpå raderna under. På mobil öppnas en låda.
-- Språket i ett rum gäller bara orden och tangentbordet. Texterna följer alltid det man har valt på startsidan, och det valet ändras aldrig av rummet.
-
-### Bokstäver per språk
-
-Räknas bokstaven som en egen bokstav i språket får den en egen tangent. Annars förenklas den.
-
-| Språk | Egna tangenter | Förenklas |
-|---|---|---|
-| Svenska | Å Ä Ö | É → E |
-| Engelska | – | – |
-| Norska (bokmål) | Å Ø Æ | É È Ê → E, Ó Ò Ô → O, À → A, Ü → U, Ä → Æ, Ö → Ø |
-| Franska | – | Alla accenter bort, Ç → C, Œ → OE, Æ → AE |
-| Spanska | Ñ | Á É Í Ó Ú Ü → A E I O U U |
-
-Ordlängden räknas efter förenklingen. När rundan är slut visas ordet rättstavat: man gissar `ELEVE` och ser "élève". Blir två vanliga ord samma visas båda, till exempel "pêche, péché". Skriver man É på ett vanligt tangentbord blir det E på brädet.
-
-Tangenterna ligger som på ett vanligt tangentbord i landet, så franskan har AZERTY.
+Språken, språkvalet i rummet, tangentborden och ordlistorna står i [lang.md](lang.md).
 
 ## 3–5 bokstäver
 

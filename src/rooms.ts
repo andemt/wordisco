@@ -37,12 +37,13 @@ export async function connect(request: Request, env: Env, code: string, botAccou
     return new Response("Expected a WebSocket", { status: 426 });
   }
   if (!sameOrigin(request)) return new Response("Forbidden", { status: 403 });
-  // Rummet får veta vilket konto det är, så att matchen kan räknas i statistiken.
-  // Rubriken sätts alltid här, så att ingen kan skicka med någon annans.
+  // Rummet får veta vilket konto det är, så att matchen kan räknas i statistiken, och kontots egen bild.
+  // Rubrikerna sätts alltid här, så att ingen kan skicka med någon annans.
   const token = sessionOf(request);
-  const account = token && (await accounts(env).accountId(token).catch(() => null));
+  const player = token ? await accounts(env).player(token).catch(() => null) : null;
   const headers = new Headers(request.headers);
-  headers.set("X-Account", String(account || botAccount || ""));
+  headers.set("X-Account", String(player?.id || botAccount || ""));
+  headers.set("X-Photo", player?.photo ?? "");
   headers.delete("Cookie");
   return env.ROOMS.getByName(code).fetch(new Request(request, { headers }));
 }

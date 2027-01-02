@@ -162,6 +162,7 @@
       "space": "Espace"
     },
     "avatar": {
+      "photo": "Ton image",
       "skeleton": "Squelette",
       "ghost": "Fantôme",
       "unicorn": "Licorne",

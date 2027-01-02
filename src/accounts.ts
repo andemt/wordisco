@@ -1,5 +1,5 @@
-import { AccountStore, SESSION_DAYS } from "./account-store.ts";
-import { record, whereFrom } from "./stats.ts";
+import { AccountStore, readShare, SESSION_DAYS } from "./account-store.ts";
+import { record, sharedBy, whereFrom } from "./stats.ts";
 
 type Fields = Record<string, unknown>;
 
@@ -33,7 +33,7 @@ const fail = (error: string, headers?: HeadersInit, left?: number) => {
 
 /**
  * GET  /api/account           mitt konto, { account: null } om man inte är inloggad
- * POST /api/account           skapar konto { username, pin, name, avatar, color, stats }
+ * POST /api/account           skapar konto { username, pin, name, avatar, color, stats, share }
  * POST /api/account/login     { username, pin }
  * POST /api/account/profile   { name, avatar, color }
  * POST /api/account/pin       { pin, newPin }
@@ -73,6 +73,6 @@ export async function handleAccount(request: Request, env: Env, path: string): P
   }
   const result = path === "login" ? await accounts(env).logIn(body) : await accounts(env).signUp(body);
   if ("error" in result) return fail(result.error, {}, result.left);
-  if (path === "") record(env, { event: "signup", ...whereFrom(request) });
+  if (path === "") record(env, { event: "signup", ...sharedBy(readShare(body.share)), ...whereFrom(request) });
   return Response.json({ account: result.account }, { headers: { "Set-Cookie": cookie(request, result.token, SESSION_DAYS) } });
 }

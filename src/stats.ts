@@ -1,9 +1,10 @@
-import { langFrom, splitPath } from "../public/site.js";
+import { langFrom, shareFrom, shareKind, splitPath } from "../public/site.js";
+import type { Share } from "./account-store.ts";
 import type { Room } from "./room-state.ts";
 
 // Anonym statistik om spelet i Cloudflares Analytics Engine. Servern skriver den när något ändå händer, så webbläsaren
 // gör inga extra anrop. Namn, rumskoder, konton och IP-adresser får aldrig sparas här.
-// Kolumnerna och frågorna står i tools/stats-queries.md.
+// Kolumnerna förklaras i tools/stats-queries.md, och frågorna står i stats-queries.ts.
 
 export interface Event {
   event: "visit" | "signup" | "solo_start" | "solo_end" | "match_start" | "match_end" | "match_cancel";
@@ -19,6 +20,8 @@ export interface Event {
   host?: "plays" | "watches";
   headStart?: "yes" | "no";
   botLevel?: string;
+  /** Kom genom en delad länk, från någon som var inloggad eller utloggad. Aldrig vem. */
+  sharer?: "account" | "anon";
   guesses?: number;
   /** Dagens ords nummer */
   number?: number;
@@ -34,7 +37,7 @@ export interface Event {
 export function toPoint(e: Event) {
   return {
     indexes: [e.event],
-    blobs: [e.event, e.lang, e.country, e.os, e.form, e.page, e.mode, e.result, e.winBy, e.host, e.headStart, e.botLevel].map((v) => v ?? ""),
+    blobs: [e.event, e.lang, e.country, e.os, e.form, e.page, e.mode, e.result, e.winBy, e.host, e.headStart, e.botLevel, e.sharer].map((v) => v ?? ""),
     doubles: [e.guesses, e.number, e.humans, e.bots, e.rounds, e.minutes, e.round].map((v) => v ?? -1),
   };
 }
@@ -67,15 +70,27 @@ export function visitOf(request: Request): Event | null {
   const header = (name: string) => request.headers.get(name) ?? "";
   if (request.method !== "GET" || header("Sec-Fetch-Dest") !== "document" || header("Sec-Fetch-Site") === "same-origin") return null;
   if (/prefetch|prerender/.test(header("Sec-Purpose")) || /bot|crawl|spider|preview|headless/i.test(header("User-Agent"))) return null;
-  const { lang, path } = splitPath(new URL(request.url).pathname);
+  const url = new URL(request.url);
+  const { lang, path } = splitPath(url.pathname);
   return {
     event: "visit",
     lang: lang ?? langFrom(header("Accept-Language").split(/[,;]/)[0]),
     // Koden till ett rum sparas aldrig
-    page: /^\/[A-Z0-9]{4}$/.test(path) ? "room" : path,
+    page: shareKind(path) === "room" ? "room" : path,
+    sharer: sharedBy(shareOf(url)).sharer,
     ...whereFrom(request),
   };
 }
+
+/** Den delade länken man öppnade, eller null */
+export function shareOf(url: URL): Share | null {
+  const code = shareFrom(url.search);
+  return code ? { code, kind: shareKind(splitPath(url.pathname).path) } : null;
+}
+
+/** Det statistiken får veta om en delad länk: vad den gällde, och om den som delade var inloggad. Aldrig koden. */
+export const sharedBy = (share: Share | null): Pick<Event, "sharer" | "page"> =>
+  share ? { sharer: share.code === "-" ? "anon" : "account", page: share.kind === "room" ? "room" : "/" } : {};
 
 /** En match i Disco. Bara antal och inställningar, aldrig vilka som spelade. */
 export function matchEvent(event: "match_start" | "match_end" | "match_cancel", room: Room): Event {

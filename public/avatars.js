@@ -183,6 +183,8 @@ export const BOT_AVATAR = "robot";
 export const AVATARS = Object.keys(figures).filter((name) => name !== BOT_AVATAR && !ACCOUNT_AVATARS.includes(name));
 export const avatarsFor = (loggedIn) => (loggedIn ? [...AVATARS, ...ACCOUNT_AVATARS] : AVATARS);
 export const COLORS = Object.keys(colors);
+/** En bild som admin har satt på kontot, i stället för en tecknad figur. Själva bilden ligger på /photo/<id>. */
+export const isPhoto = (name) => /^photo-[0-9a-f]{16}$/.test(name);
 
 /** Taggig kant runt figuren: varannan punkt långt ut, varannan nära. Når utanför rutan, se .avatar.member. */
 const SPIKES = 16;
@@ -254,16 +256,21 @@ export function avatar({ avatar: name, color, member = false, spin = false }) {
   node.className = ["avatar", member && "member", spin && "spinning"].filter(Boolean).join(" ");
   const [, back, deep] = colors[color] ?? colors.sky;
   if (member) node.style.setProperty("--glow", back);
-  else node.style.background = back;
+  else if (!isPhoto(name)) node.style.background = back;   // skulle synas som en tunn kant runt en bild
   node.style.setProperty("--rim", mix(deep, INK, .2));   // ringen på profilknappen, se style.css
   node.setAttribute("aria-hidden", "true");
   const id = ++ids;
   const drawn = solid[name] ? name : "ghost";
+  // En bild fyller hela kulan. Kulan är lite mindre då, så att dess färg inte syns som en ring runt bilden.
+  const radius = member ? 37.5 : 39;
+  const photo = isPhoto(name) && `<clipPath id="photo-${id}"><circle cx="32" cy="32" r="${radius}"/></clipPath><image href="/photo/${name.slice(6)}" x="${32 - radius}" y="${32 - radius}" width="${2 * radius}" height="${2 * radius}" preserveAspectRatio="xMidYMid slice" clip-path="url(#photo-${id})"/>`;
   const figure = (markup) => `<g stroke="${INK}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${markup.replace(/url\(#(shade|rim)\)/g, `url(#$1-${id})`).replaceAll("@deep", deep)}</g>`;
-  const front = figure(solid[drawn]);
-  const layer = (z) => `<svg ${VIEW} class="${Math.abs(z) < 3 ? "edge" : ""}" style="--z: ${z}px">${z === -3 && backs[drawn] ? figure(backs[drawn]) : front}</svg>`;
-  node.innerHTML = `<svg ${VIEW}>${member ? `<polygon points="${star}" fill="${back}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>` : ""}${ball(color, id, { radius: member ? 37.5 : 39, figure: true })}${spin ? "" : front}</svg>`
+  const front = photo || figure(solid[drawn]);
+  const layer = (z) => `<svg ${VIEW} class="${Math.abs(z) < 3 ? "edge" : ""}" style="--z: ${z}px">${photo && Math.abs(z) < 3 ? `<circle cx="32" cy="32" r="${radius}" fill="${back}"/>` : z === -3 && backs[drawn] ? figure(backs[drawn]) : front}</svg>`;
+  node.innerHTML = `<svg ${VIEW}>${member ? `<polygon points="${star}" fill="${back}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>` : ""}${ball(color, id, { radius: photo ? radius - 2 : radius, figure: true })}${spin ? "" : front}</svg>`
     + (spin ? `<span class="turntable">${[-3, -2, -1, 0, 1, 2, 3].map(layer).join("")}</span>` : "");
+  // Bilden kan vara borttagen, till exempel mitt i en match. Då visas en figur i stället.
+  node.querySelector("image")?.addEventListener("error", () => node.replaceChildren(...avatar({ avatar: "ghost", color, member, spin }).childNodes));
   return node;
 }
 
@@ -278,6 +285,6 @@ export function swatch(color) {
 /** Den första gången man spelar får man något på måfå */
 const any = (list) => list[Math.floor(Math.random() * list.length)];
 export const validLook = (look, loggedIn) => ({
-  avatar: avatarsFor(loggedIn).includes(look?.avatar) ? look.avatar : any(AVATARS),
+  avatar: avatarsFor(loggedIn).includes(look?.avatar) || (loggedIn && isPhoto(look?.avatar)) ? look.avatar : any(AVATARS),
   color: COLORS.includes(look?.color) ? look.color : any(COLORS),
 });

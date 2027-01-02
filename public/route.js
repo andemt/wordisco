@@ -4,7 +4,10 @@
 // längre in man har gått sedan dess. Rummets egna steg (room.js) använder samma sak.
 
 import { textLang } from "/i18n.js";
-import { codeFrom, isPage, splitPath, withLang } from "/site.js";
+import { codeFrom, isPage, shareFrom, shareKind, splitPath, withLang } from "/site.js";
+
+/** Den delade länken man kom genom, { code, kind }, eller null. Den minns vi bara tills sidan laddas om. syncAddress tar bort koden ur adressen. */
+export const arrivedBy = shareFrom(location.search) && { code: shareFrom(location.search), kind: shareKind(splitPath(location.pathname).path) };
 
 let show;
 
@@ -32,6 +35,16 @@ export function go(path, step) {
   const { fromStart, depth = 0 } = history.state ?? {};
   const state = route().path === "/" ? { fromStart: true, step } : { fromStart, depth: depth + 1, step };
   history.pushState(state, "", withLang(textLang(), path));
+  show();
+}
+
+/**
+ * Logga in eller Skapa konto från namnsidan i Disco. De läggs ovanpå rummet, med samma adress, så att man inte lämnar det.
+ * `account` är "login" eller "signup" och `accountStep` fältet man är på, när de visas ett i taget.
+ */
+export function goAccount(account, accountStep = 0) {
+  const { depth = 0, ...state } = history.state ?? {};
+  history.pushState({ ...state, depth: depth + 1, account, accountStep }, "", location.href);
   show();
 }
 

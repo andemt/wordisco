@@ -6,7 +6,7 @@ import { adoptOld, dailyKey, pickGame } from "/daily.js";
 import { digitalClock } from "/clock.js";
 import { charBoxes, fieldKeyboard } from "/fields.js";
 import { description, langName, loadTexts, setLabel, setTextLang, t } from "/i18n.js";
-import { closeProfile, drawButton, leaveProfile, myUsername, onAccount, openDrawer as openProfile, refresh, saveSolo, soloStats, unsavedProfile } from "/profile.js";
+import { closeProfile, drawButton, leaveProfile, myUsername, onAccount, onRoomAccount, openDrawer as openProfile, refresh, saveSolo, soloStats, unsavedProfile } from "/profile.js";
 import * as room from "/room.js";
 import { go, goHome, onRoute, replace, route, syncAddress } from "/route.js";
 import { codeFrom, langFrom, LANGS, splitPath, withLang } from "/site.js";
@@ -28,6 +28,7 @@ let date, info, game;          // info kommer från servern, game sparas i webbl
 let current = "";
 let busy = true;
 let restoring = false;         // på väg tillbaka till vyn man var i, se show()
+let onReturn = null;           // körs när man är tillbaka där, se leaveAccount()
 let creating = false;          // ett rum håller på att skapas
 let loadId = 0;                // gör att svar för ett spel man lämnat ignoreras
 
@@ -89,7 +90,18 @@ const DRAWERS = {
 function show(event) {
   syncAddress();
   const { path, code } = route();
-  if (restoring) return void (restoring = false);
+  if (restoring) {
+    const then = onReturn;
+    restoring = false;
+    onReturn = null;
+    return void then?.();
+  }
+  // Logga in och Skapa konto ovanpå namnsidan i Disco, se goAccount i route.js
+  const account = history.state?.account;
+  const sameRoom = code ? code === room.activeCode() : path === "/create" && room.drafting();
+  if (account && !sameRoom) return history.go(-1 - history.state.accountStep);   // efter en omladdning börjar man om från rummet
+  if (account) return myUsername() || room.inMatch() ? leaveAccount() : void openProfile(`/account/${account}`);
+  if (sameRoom && $("profile-drawer").open) return $("profile-drawer").close();   // bakåt därifrån. Namnsidan ligger kvar under.
   // Webbläsarens knappar har redan bytt vy. Gå tillbaka och fråga först om det finns osparade ändringar.
   const leave = unsavedProfile() ? leaveProfile : room.unsavedName() ? room.leaveName : null;
   if (event?.type === "popstate" && leave) {
@@ -137,6 +149,18 @@ function show(event) {
   // annars skulle ikonen på hemskärmen öppna det gamla språket.
   const installed = matchMedia("(display-mode: standalone)").matches;
   if (path === "/" && lang !== loadedLang && navigator.onLine && !installed) void reloadStart();
+}
+/** Stänger Logga in eller Skapa konto ovanpå rummet och backar förbi deras steg. `then` körs när historiken står på rummet igen. */
+function leaveAccount(then) {
+  if (then) onReturn = then;
+  if (restoring) return;       // redan på väg
+  if (!history.state?.account) {
+    onReturn = null;
+    return void then?.();
+  }
+  restoring = true;
+  $("profile-drawer").close();
+  history.go(-1 - history.state.accountStep);
 }
 /** Laddar om startsidan när språklådan har glidit ner. Har man hunnit gå vidare laddas den om nästa gång man är där. */
 async function reloadStart() {
@@ -493,6 +517,7 @@ document.querySelectorAll(".drawer").forEach((drawer) => {
   });
   // Stängs lådan på annat sätt än med bakåtknappen står adressen kvar på den
   drawer.addEventListener("close", () => {
+    if (drawer.id === "profile-drawer" && history.state?.account) return leaveAccount();
     if (DRAWERS[route().path]?.id === drawer.id) goHome();
   });
 });
@@ -602,6 +627,7 @@ $("hint-close").addEventListener("click", () => $("hint-drawer").close());
 $("hint-drawer").addEventListener("close", () => $("ask-hint").blur());
 for (const id of ["home", "name-home", "name-back"]) $(id).addEventListener("click", goBack);
 onRoute(show);
+onRoomAccount({ open: room.openAccount, done: () => leaveAccount(room.loggedIn) });
 const pressKey = (key) => (mode === "room" || mode === "demo" ? room.press(key) : press(key));
 // Safari på iPhone visar :active, alltså nertryckta tangenter, bara om sidan lyssnar på touchstart
 document.addEventListener("touchstart", () => {}, { passive: true });

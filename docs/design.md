@@ -51,9 +51,80 @@ Ritningarna och måtten ligger samlade överst i `public/style.css`, i variabler
 
 Alla knappar och tangentbord finns samlade på [designsidan](#designsidan).
 
+### Skapa en ny primär knapp
+
+Kontrollera först att vyn inte redan har en primär knapp, och välj sort:
+
+| Var | Sort |
+|---|---|
+| Sidfoten i en vy eller låda | **Rund med band:** något runt bakom, en bild och knappens namn på ett band |
+| En låda som ställer en fråga, som Radera konto | **Rund med bock:** bara bocken i plåt, utan band och text |
+
+**Rund med band**
+
+```html
+<button type="button" id="thing-done" class="primary round">
+  <svg class="reel grooves" width="92" height="92" aria-hidden="true"><use href="#i-reel-color"/></svg>
+  <svg class="front" width="71" height="64" aria-hidden="true"><use href="#i-thing-color"/></svg>
+  <span data-i18n="thing.done"></span>
+</button>
+```
+
+1. **Lägg knappen** i `<div class="step-buttons drawer-footer">` i en låda, eller `<div class="step-buttons">` i en vy i `#game`. Formen, skuggan, bandet och skenet kommer då från `.round` på dator, surfplatta och stående mobil.
+2. **Välj vad som ligger bakom bilden:** bandspolen (`.reel`) för konto, prispallen och dela, discokulan (`canvas.ball`, som också ska startas längst ner i `public/ball.js`) för namn och profil, och vinylskivan (`i-record-color`) för att gå med. Det ska snurra hela tiden.
+3. **Rita bilden** som en `<symbol>` med ett namn som slutar på `-color`, och skriv in den under [Ikoner](#ikoner). Den ska ha tjocklek, ljus överkant och egna färger, som de andra, och synas mot det som snurrar bakom. En platt eller vit ikon passar inte.
+4. **Lägg till id:t i `style.css`.** Det går inte av sig själv. Sök efter `#share-copy`, som är en vanlig sådan knapp, och lägg till den nya i samma listor:
+   - på dator och stående mobil: reglerna för `> .reel` och `> .front`. I en låda behöver knappen också `position: absolute`, tillsammans med sin `--tone` och `--label`, som `#share-copy` har.
+   - på liggande mobil: reglerna i ”Mallen för den viktigaste knappen” (storlek och plats, `:active`, `:hover`, texten på bandet) och för `> .reel` och `> .front`. Är det en ny låda ska den också in i listan med lådor där.
+5. **Skriv texten** i alla fem filerna i `public/i18n/`. Kontrollera att den ryms på bandet på alla språk, se nedan.
+6. **Lägg till knappen på [designsidan](#designsidan)**, i `PRIMARY` i `src/design.html`, och titta på den där på alla språk och skärmar.
+
+Det här kan ändras för en enskild knapp:
+
+| Variabel eller klass | Vad den gör | Annars |
+|---|---|---|
+| `--label` | Textens storlek på dator och stående mobil, i steg av `--u` | `calc(26 * var(--u))` |
+| `--text` | Textens storlek på liggande mobil | `15px` |
+| `--tone` | Färgen på skenet när man håller musen på knappen, som `255 111 145`. Rosa med bandspolen, gult med lampor eller skivan i Tack | Ljusblått, `111 214 255` |
+| `--band-color` | Bandets färg på liggande mobil | Gräddvitt, 25 % genomskinligt |
+| `.label-middle` | Bandet går över cirkelns mitt på liggande mobil | Det går längre ner |
+
+Ändra inte `--round`, `--u`, `--below` eller `--cut` för en enskild knapp. De är lika för alla.
+
+**Långa ord:** minska först `--label` och `--text` för språket, till exempel med `:lang(fr)`. De minsta som används är 19 steg och 9 px. Ryms ordet ändå inte får bandet ett kortare ord, i en egen text som slutar på `Short`, som `room.copyShort`. Lägg då hela texten i `aria-label` med `data-i18n-aria`, så att den läses upp.
+
+**Rund med bock**
+
+```html
+<button type="button" id="thing-go" class="primary round" data-i18n-aria="thing.go">
+  <canvas class="tin-check" width="174" height="150" aria-hidden="true"></canvas>
+</button>
+```
+
+Lådan ska ha klassen `.ask`, och texten i den `.ask-text`. Då kommer formen på alla skärmar av sig själv, och inget id behöver in i `style.css`. Bocken ritas av `public/sign.js`. Öppna lådan med `openDrawer` i `public/ui.js`, så att den svävar ovanför rätt knapp på dator. Steg 5 och 6 ovan gäller också här.
+
+### Skapa en ny sekundär knapp
+
+```html
+<!-- I sidfoten: bara ikon -->
+<button type="button" id="thing-close" class="secondary icon tray" data-i18n-aria="room.close">
+  <svg class="cross" width="29" height="29" aria-hidden="true"><use href="#i-close-color"/></svg>
+</button>
+
+<!-- I innehållet: ikon och text -->
+<button type="button" id="to-thing" class="secondary">
+  <svg width="25" height="30" aria-hidden="true"><use href="#i-thing-stripes-color"/></svg>
+  <span data-i18n="thing.open"></span>
+</button>
+```
+
+- **I sidfoten** ligger tillbaka, ut eller stäng längst till vänster. Ikonen är ljusblå. Klassen på den, som `.cross`, `.rewind` eller `.exit`, ger rätt storlek på mobil.
+- **På liggande mobil** ligger den i högerfältet. I `.ask`-lådor kommer platsen av sig själv. Annars ska id:t in i listorna med `#join-home` i `style.css`, om den ska ligga överst.
+- Ikonen ska in under [Ikoner](#ikoner), texten i alla fem språken och knappen i `SECONDARY` i `src/design.html`.
+
 ## Designsidan
 
-Designsidan finns på `/design` när man kör `pnpm dev`, och visar alla tangentbord, primära och sekundära knappar, menyer och prispallen, på alla språk och skärmar. Varje ruta är spelets riktiga sida, så en ändring i `style.css` syns där av sig själv. Det här måste göras för hand, i samma ändring:
+Designsidan finns på `/design` när man kör `pnpm dev`, och visar alla tangentbord, primära och sekundära knappar, menyer, prispallen och admins hörlurar, på alla språk och skärmar. Varje ruta är spelets riktiga sida, så en ändring i `style.css` syns där av sig själv. Det här måste göras för hand, i samma ändring:
 
 | Ändring i spelet | Uppdatera |
 |---|---|
@@ -87,7 +158,7 @@ Alla ikoner ritas på ett ställe: i listan överst i `<body>` i `public/index.h
 | `sofa-color` | Soffa framifrån, platt och ljusblå med lila ram, knappar i ryggen och tre streck | Till lobbyn under en match, i mörka knappar. Admin avbryter matchen för alla, och den som kom in mitt i en runda går dit ensam |
 | `settings-color` | Kugghjul, platt och ljusblått med lila ram och tre streck | Rummets inställningar |
 | `skate-color` | Rullskridsko med vinge, platt med lila kontur. Ljusblå i Om och på raderna i lobbyn för alla utom admin. På admins knappar i lobbyn är skon rosa, vingen gräddvit och hjulen gula, och den är blek hos den som inte får hjälp. Färgerna sätts med `.skate` i `style.css` | Försprång, och vem som får hjälp |
-| `user-stripes-color` | Person, platt och ljusblå med lila ram och tre streck | Konto, längst till höger i profilen |
+| `user-stripes-color` | Person, platt och ljusblå med lila ram och tre streck | Konto, längst till höger i profilen och på namnsidan i Disco |
 | `door-color` | Ljusblå öppen dörr med tjocklek och en gul pil in | Logga in på sista steget, på dator och stående mobil |
 | `card-color` | Ljusblått medlemskort med tjocklek, ansikte och ett grönt plus | Skapa konto på sista steget, på dator och stående mobil |
 | `pin-key-color` | Gul nyckel med tjocklek | Byt pinkod på sista steget, på dator och stående mobil |
@@ -96,8 +167,8 @@ Alla ikoner ritas på ett ställe: i listan överst i `<body>` i `public/index.h
 | `shut-color` | Ljusblått kryss med tjocklek | Stäng i menyn när man är inloggad och i Ändra konto, på dator och stående mobil, och i Konto på stående mobil |
 | `bin-color` | Grå soptunna med tjocklek och ljusblått lock på glänt | Radera konto, på dator och stående mobil |
 | `reel-color` | Rosa bandspole med brunt band i tre fönster | Snurrar bakom ikonen i kontostegen, Ändra konto och på prispallen, och ensam i Nästa |
-| `sign-up-stripes-color` | Person med plus, platt och ljusblå med lila ram och tre streck | Skapa konto, i profilen på dator och surfplatta och i Konto på mobil |
-| `log-in-stripes-color` | Samma öppna dörr som `exit-color`, med pilen in i stället för ut. Ändras den ena ska den andra ändras | Logga in, i profilen på dator och surfplatta och i Konto på mobil |
+| `sign-up-stripes-color` | Person med plus, platt och ljusblå med lila ram och tre streck | Skapa konto, i profilen och på namnsidan i Disco på dator och surfplatta, och i Konto på mobil |
+| `log-in-stripes-color` | Samma öppna dörr som `exit-color`, med pilen in i stället för ut. Ändras den ena ska den andra ändras | Logga in, i profilen och på namnsidan i Disco på dator och surfplatta, och i Konto på mobil |
 | `delete-stripes-color` | Soptunna, platt och ljusblå med lila ram och tre streck | Radera konto, i Ändra konto |
 | `link-stripes-color` | Två länkar, platta och ljusblå med lila ram | Kopiera länken, i lobbyn på bred dator |
 | `restart-stripes-color` | Rund pil, platt och ljusblå med lila ram och tre streck | Börja ny i Slumpa, och Försök igen när nätet saknas |
@@ -124,7 +195,8 @@ Alla ikoner ritas på ett ställe: i listan överst i `<body>` i `public/index.h
 | `eye` | Öga | Visar ordet i demon. Ligger där huset annars är under spelet |
 | `forward` | Dubbel play | Spolar fram i demon, på ögats plats när man är klar eller när värden tittar. På liggande mobil ligger den då under soffans plats |
 | `bot-color` | Robothuvud med antenn, platt och ljusblått med lila kontur, i samma stil som `skate-color` | Spelaren är en bot, i lobbyn |
-| `crown` | Krona i guld med ljust band, skuggad högersida och tjocklek. Har egna färger | Rummets admin, på sned på figuren i lobbyn så att den sticker upp lite ovanför raden, och ettan på prispallen |
+| `crown` | Krona i guld med ljust band, skuggad högersida och tjocklek. Har egna färger | Ettan på prispallen. Kronan betyder bara att man har vunnit |
+| `headphones-color` | Hörlurar med smal gräddvit bygel, mörka kuddar och ljusblå kåpor, i figurernas stil: tjocklek och ljus kant, och bara en tunn mörk kant runt om. Kåporna sitter på figurens kant, så att de täcker så lite som möjligt | Rummets admin, på figuren i lobbyn. Admin är discots DJ |
 | `keyboard-close` | Tangentbord med pil ner | Stänger tangentbordet |
 | `enter` | Pil åt vänster med en böj, som på Enter | Gissa, på alla skärmar |
 | `rewind-color` | Spola tillbaka, platt och ljusblå med lila ram | Hem eller ett steg tillbaka, på plattorna i Gå med, profilen, Skapa konto, Logga in och de andra kontostegen, på namnsidan, och i inställningarna och försprånget innan rummet är skapat |
@@ -135,6 +207,7 @@ Alla ikoner ritas på ett ställe: i listan överst i `<body>` i `public/index.h
 
 - **Färgerna är blanka kulor** med ljuset uppifrån vänster. Varje färg har en ljus sida och en skuggsida i `public/avatars.js`. Skuggan är en mättad granne till färgen, till exempel orange under gul, och inte bara mörkare.
 - **Figurerna är byggda som soffan och disketten**, inte tecknade: inga mörka konturer, utan varje del har en mörkare sida under sig och en ljus kant upptill. Runt hela figuren ligger en kant i kulans skuggfärg, så att den syns även på en kula i samma färg. Ögon och munnar är mörka och platta. I koden ritas figurerna platta, och tjocklek, ljus och skugga läggs på av sig själv, även på en ny figur.
+- **En egen bild** fyller hela cirkeln, utan ring i kontots färg. Färgen syns bara i taggarna och glöden i rummen, i profilknappens ring och när bilden snurrar. Den snurrar som figurerna, med en mörk kant.
 - **Figuren man har valt snurrar** i profilen och på namnsidan i Disco: ett varv på 2,5 sekunder, och sedan står den stilla lika länge. Den har en mörk kant, som en tjock utskuren bild. Med minskad rörelse står den still. På alla andra ställen står figurerna still.
 
 Figurerna ligger i `public/avatars.js`, [flaggorna](#flaggor) i `public/flags/` och appens ikon i `public/icons/`. Testpanelen (`src/dev-panel.html`) har en egen ikon, för den är inte med i spelet.
@@ -221,8 +294,9 @@ Bred dator är ett tillägg: allt som gäller dator och surfplatta gäller även
 - **Namnsidan, inställningarna och lobbyn i Disco** är lika breda som startsidan och delade på mitten med en rak linje: `--room` till vänster och `--floor` till höger.
   - Inställningarna och försprånget ligger på samma sida, inställningarna till vänster, var för sig mitt på höjden. På andra skärmar är de två steg.
   - **Lägg till bot** ligger under spelarlistan och inte i den, på alla skärmar, så att den syns även när listan scrollar. Den har streckad ljusblå ram och gräddvit text, så att den inte ser inaktiv ut, och en svagt ljusblå bakgrund när man håller musen över eller trycker på den.
+  - Raderna i spelarlistan, och Lägg till bot, är 56 px höga på dator och surfplatta, med 8 px emellan. I låga fönster krymper de, som minst till 48.
   - Lobbyn har spelarna till vänster, och till höger QR-koden, rumskoden, knappen som kopierar länken och en sammanfattning av inställningarna. Båda står mitt på höjden.
-  - Namnsidan har namnet till vänster, och figurerna och färgerna till höger, fyra per rad. I smalare fönster, 600–959 px, är allt i en kolumn mitt på höjden. Profilen på startsidan är kvar som låda.
+  - Namnsidan har namnet till vänster, med Skapa konto och Logga in under när man inte har konto, och figurerna och färgerna till höger, fyra per rad. I smalare fönster, 600–959 px, är allt i en kolumn mitt på höjden. Profilen på startsidan är kvar som låda.
   - I sidfoten ligger de små knapparna till vänster och den viktigaste mitt på sidan.
 - **Gissa** är i Dagens ord, Slumpa och Disco en hög knapp 10 px till höger om tangentbordet, lika hög som de tre raderna, med versaler under varandra och en Enter-pil nederst. Den har en form som Enter: vid den nedersta raden går den in till vänster, en tredjedels tangent. Formen är likadan på alla språk. Resten av tangentbordet står mitt på sidan.
 - **Resultatet i Dagens ord** har rubriken längst till vänster, statistiken i mitten och hela klockan längst till höger, på samma bakgrund. Slumpa har ingen klocka. Där står rubriken mitt i vänstra halvan och statistiken mitt i den högra, som grupperna på startsidan.

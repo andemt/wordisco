@@ -5,11 +5,11 @@ import { avatar, avatarsFor, COLORS, swatch, validLook } from "/avatars.js";
 import { adoptGuest } from "/daily.js";
 import { charBoxes, fieldKeyboard } from "/fields.js";
 import { langName, setLabel, setText, t } from "/i18n.js";
-import { go, replace, route, stepBack } from "/route.js";
+import { arrivedBy, go, goAccount, replace, route, stepBack } from "/route.js";
 import { DEMO_NAMES, isName, LANGS, nameChars } from "/site.js";
-import { $, api, demoStore, el, flag, openDrawer as openAtButton, store, today } from "/ui.js";
+import { $, api, demoStore, el, flag, openDrawer as openAtButton, store, toast, today } from "/ui.js";
 
-/** { username, stats } när man är inloggad. Själva inloggningen ligger i en kaka som koden inte kommer åt. */
+/** { username, stats, shareCode, photo } när man är inloggad. Själva inloggningen ligger i en kaka som koden inte kommer åt. */
 let account = store.get("account");
 // Första gången får man en figur på måfå
 let look = validLook(store.get("look"), !!account);
@@ -21,11 +21,16 @@ const loggedIn = () => !!account && !demo;
 let accountForm = "login";     // eller något annat i FORMS
 let sending = false;
 
+/** Kan man skaffa konto eller logga in härifrån? Inte i demon. */
+export const isGuest = () => !account && !demo;
+
 /** Ett namn från före regeln om tecken kan innehålla annat, som emojier */
 export const myName = () => nameChars(memory.get("name") ?? "").trim();
 export const myLook = () => look;
 /** Null utan konto. Får aldrig visas för andra. */
 export const myUsername = () => account?.username ?? null;
+/** Det som står sist i länkar man delar, så att man kan räknas som den som värvade. Koden är slumpad och får visas för andra. */
+export const shareCode = () => (loggedIn() && account.shareCode) || "-";
 /** Användarnamnet är hemligt för andra, så det får inte vara det namn man visar */
 export const isUsername = (name) => loggedIn() && name.toLowerCase().replace(/\s/g, "") === account.username;
 
@@ -34,6 +39,9 @@ function setLocal(name, newLook) {
   memory.set("look", look = validLook(newLook, loggedIn()));
   drawButton();
 }
+
+/** Sparar det man just valt utan konto, innan man skapar ett. Då följer det med dit. */
+export const keepForSignup = (name, newLook) => setLocal(name, newLook);
 
 /** Byter till demons egen profil, eller tillbaka till den riktiga. Första gången slumpas både namn och figur. */
 export function setDemo(on) {
@@ -47,9 +55,13 @@ let accountChanged = () => {};
 /** Anropas när man loggar in eller ut, eller skapar konto */
 export const onAccount = (callback) => { accountChanged = callback; };
 
+let inRoom;                    // { open, done }, för Skapa konto och Logga in från namnsidan i Disco
+/** `open` öppnar formuläret "signup" eller "login" ovanpå rummet, och `done` körs när man har fått ett konto där */
+export const onRoomAccount = (actions) => { inRoom = actions; };
+
 function setAccount(data) {
   const before = myUsername();
-  account = data && { username: data.username, stats: data.stats };
+  account = data && { username: data.username, stats: data.stats, shareCode: data.shareCode, photo: data.photo };
   store.set("account", account);
   if (myUsername() !== before) queueMicrotask(accountChanged);
   if (demo) return;            // ett sent svar får inte ändra demons profil
@@ -129,7 +141,13 @@ export function lookPicker(form) {
         setLabel(button, label);
         return button;
       };
+      // Har admin satt en bild på kontot ligger den på en egen rad under figurerna
+      const photo = loggedIn() && account.photo;
       figures.replaceChildren(...avatarsFor(loggedIn()).map((name) => choice("avatar", name, t(`avatar.${name}`))));
+      if (photo) {
+        figures.append(choice("avatar", photo, t("avatar.photo")));
+        figures.lastChild.className = "photo";
+      }
       colors.replaceChildren(...COLORS.map((name) => choice("color", name, t(`color.${name}`), swatch(name))));
       draw();
     },
@@ -451,7 +469,7 @@ function setAutofill(off) {
 }
 
 function showAccountForm(kind, opening) {
-  const to = history.state?.step ?? 0;
+  const to = (history.state?.account ? history.state.accountStep : history.state?.step) ?? 0;   // ovanpå rummet är `step` rummets eget
   // Bara ett annat steg: det man har skrivit ska vara kvar
   if (!opening && !$("account-form").hidden && accountForm === kind) return showStep(to);
   accountForm = kind;
@@ -558,8 +576,10 @@ $("profile-form").addEventListener("submit", async (e) => {
 // Skapa konto och Logga in ligger direkt i profilen på dator. På mobil ligger de i en egen låda ovanpå profilen. Den har ingen egen adress, som frågan om osparade ändringar.
 $("to-account").addEventListener("click", () => $("account-drawer").showModal());
 for (const id of ["account-drawer-close", "account-drawer-back"]) $(id).addEventListener("click", () => $("account-drawer").close());
+// Samma låda används från namnsidan i Disco. Då är profilen inte öppen.
 for (const id of ["to-signup", "profile-signup"]) $(id).addEventListener("click", () => {
   $("account-drawer").close();
+  if (!drawer.open) return inRoom.open("signup");
   // Det man just valt följer med till kontot
   setLocal(startName = $("profile-name").value.trim(), picker.look);
   picker.reset();
@@ -567,9 +587,10 @@ for (const id of ["to-signup", "profile-signup"]) $(id).addEventListener("click"
 });
 for (const id of ["to-login", "profile-login"]) $(id).addEventListener("click", () => {
   $("account-drawer").close();   // frågan om osparade ändringar kan komma i stället
+  if (!drawer.open) return inRoom.open("login");
   leaveProfile(() => go("/account/login"));
 });
-$("account-back").addEventListener("click", () => stepBack(needsAccount(route().path) ? "/account" : "/profile/change"));
+$("account-back").addEventListener("click", () => history.state?.account ? history.back() : stepBack(needsAccount(route().path) ? "/account" : "/profile/change"));
 // Spola tillbaka: i sidfoten, och överst i fältet på liggande mobil. Med konto går den till menyn. Från menyn,
 // och utan konto, går den till startsidan genom att lådan stängs, se app.js.
 for (const id of ["profile-home", "profile-start", "account-up"]) $(id).addEventListener("click", () => {
@@ -581,11 +602,12 @@ $("account-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (sending) return;
   const signup = accountForm === "signup";
+  const overRoom = history.state?.account;
   const steps = formSteps();
   if (steps && step < steps.length - 1) {
     const error = stepError();
     if (error) return showAccountError(error, steps[step]);
-    return go(route().path, step + 1);
+    return overRoom ? goAccount(overRoom, step + 1) : go(route().path, step + 1);
   }
   if (accountForm === "change-pin") return changePin();
   if (accountForm === "delete-account") return pinError("pin") ? showAccountError("bad_pin") : openAtButton($("delete-drawer"));
@@ -593,7 +615,7 @@ $("account-form").addEventListener("submit", async (e) => {
   const body = { username: $("handle").value, pin: $("pin").value };
   try {
     const { account: data } = signup
-      ? await api("/api/account", { ...body, name: $("shown-as").value, ...look, stats: guestStats() })
+      ? await api("/api/account", { ...body, name: $("shown-as").value, ...look, stats: guestStats(), share: arrivedBy })
       : await api("/api/account/login", body);
     // Statistiken ligger på kontot nu. Annars skulle den räknas igen på nästa konto.
     if (signup) for (const lang of LANGS) {
@@ -601,9 +623,14 @@ $("account-form").addEventListener("submit", async (e) => {
       adoptGuest(store, data.username, lang, today());
     }
     setAccount(data);
-    // Nu vill man spela. Lådans close går till startsidan, förbi alla steg, se app.js.
-    drawer.close();
-    showNote(t("account.loggedIn"));
+    // Nu vill man spela. I Disco går man vidare till lobbyn. Annars går lådans close till startsidan, förbi alla steg. Se app.js.
+    if (overRoom) {
+      toast(t("account.loggedIn"));
+      inRoom.done();
+    } else {
+      drawer.close();
+      showNote(t("account.loggedIn"));
+    }
   } catch (error) {
     refuse(error);
   }

@@ -162,6 +162,7 @@
       "space": "Espacio"
     },
     "avatar": {
+      "photo": "Tu imagen",
       "skeleton": "Esqueleto",
       "ghost": "Fantasma",
       "unicorn": "Unicornio",

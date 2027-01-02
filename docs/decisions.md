@@ -25,29 +25,7 @@ Vad vi har valt, varför och när det bör omprövas.
 
 Beslutet gäller **orden**. Pågående matcher sparas i rummets egen lagring på Cloudflare, se [hosting.md](hosting.md).
 
-### Filformat
-
-Två filer per språk och ordlängd:
-
-| Fil | Innehåll | Ungefärligt antal, 5 bokstäver |
-|---|---|---|
-| `sv-5-losningar.txt` | Vanliga ord som kan bli lösningen | 700–2 500 |
-| `sv-5-gissningar.txt` | Övriga giltiga ord | 5 000–15 000 |
-
-- Ett ord per rad, med vanliga radbrytningar (LF). Ett annat skiljetecken sparar ingen plats, och med en rad per ord visar Git exakt vad som ändrats.
-- Skiljer sig stavningen anges den efter ett semikolon, annars bara ordet:
-
-  ```
-  TABLE
-  ELEVE;élève
-  PECHE;pêche,péché
-  ```
-
-- Rättstavningen behövs bara för lösningsorden, eftersom det är de som visas efter rundan.
-- **Lösningsordens ordning är spelordningen.** Rad 1 var ordet den 26 december 2026. Lägg nya ord **sist** och byt ut ord på samma rad. Tas en rad bort flyttas alla dagar efter den.
-- Listorna bygger på öppna ordlistor: svenska från Göran Anderssons rättstavningsordlista (LGPL 3.0), engelska från SCOWL, norska, franska och spanska från Hunspells ordlistor. Se `src/words/LICENSES.md`, som ska följa med filerna.
-- Nu finns 694 svenska, 953 engelska, 667 norska, 820 franska och 835 spanska lösningsord. De norska räcker till oktober 2028 och de svenska till november, sedan börjar listan om.
-- Norska, franska och spanska lösningsord är valda bland de vanligaste orden i grundform. Ingen med språket som modersmål har gått igenom dem.
+Filformatet, reglerna för ordningen och antalet ord står i [lang.md](lang.md#ordlistorna).
 
 ### Inläsning
 
@@ -92,7 +70,7 @@ En lista läses in första gången den behövs och ligger sedan kvar i serverns 
 
 **Beslut:** konton, inloggningar och statistik ligger i Cloudflares databas D1, på samma sätt som i Sauna Master. Koden finns i `src/account-store.ts` och tabellerna i `migrations/`. Rummen ligger kvar i Durable Objects.
 
-**Varför:** vi ska bygga en adminsida för att låsa upp konton och nollställa pinkoder, och Sauna Masters adminsida är skriven för D1. Det går också att titta i och rätta databasen med SQL, och en migrering som misslyckas stoppar publiceringen.
+**Varför:** vi har en [adminsida](#adminsidan) för att låsa upp konton och nollställa pinkoder, och Sauna Masters adminsida är skriven för D1. Det går också att titta i och rätta databasen med SQL, och en migrering som misslyckas stoppar publiceringen.
 
 **Bortvalt:** SQLite i ett Durable Object, som vi hade först. Det kräver ingen uppsättning, men databasen går bara att nå genom vår egen kod. Även Supabase, som är en tjänst till.
 
@@ -107,11 +85,27 @@ En lista läses in första gången den behövs och ligger sedan kvar i serverns 
 - Inloggningen är en slumpad nyckel i en kaka som sidans kod inte kan läsa. Databasen har bara ett avtryck av den.
 - För att byta pinkod eller radera kontot måste man skriva pinkoden, även när man är inloggad. Annars kan den som lånar en olåst telefon ta över kontot. Byter man loggas alla andra enheter ut. Bytet räknar ut två avtryck i samma anrop.
 - Ett raderat konto tas bort helt, med statistik och inloggningar. En match som pågår räknas bara för konton som finns kvar.
-- Vi sparar ingen e-post. Därför går en glömd pinkod inte att återställa.
+- Vi sparar ingen e-post. Därför kan man inte återställa en glömd pinkod själv, utan en admin måste göra det.
 - Vem som helst kan låsa inloggningen till ett konto, som längst ett dygn i taget, genom att gissa fel, om hen kan användarnamnet. Därför visas användarnamnet aldrig för andra.
 - Det finns ingen gräns för hur många konton en person kan skapa.
 
 **Ompröva när** kontona behöver något som D1 inte klarar.
+
+## Adminsidan
+
+**Beslut:** adminsidan ligger på `/admin` i samma Worker som spelet, och man loggar in med Telegram. Vilka som kommer in står i hemligheten `ADMIN_TELEGRAM_IDS`. Hur den används och ställs in står i [admin.md](admin.md).
+
+**Varför:** det är samma lösning som i Sauna Master. Inga lösenord behöver sparas, och admins har inget med spelarnas konton att göra.
+
+- Inloggningen är en signerad kaka som gäller i en vecka. Listan läses vid varje anrop, så den som tas bort kommer inte in igen.
+- Saknas en hemlighet är sidan låst, aldrig öppen. Spelet går att publicera ändå. Därför står hemligheterna inte i `cloudflare.config.ts`, där de hade varit ett krav.
+- Pinkoden visas aldrig, eftersom vi bara har ett avtryck. En ny visas en gång och sparas inte i loggen.
+- Ord som ännu går att spela visas inte, så att admin själv kan vara med.
+- Loggen har kvar användarnamnet på ett konto som har raderats, så att det går att se vad som har gjorts. Det är det enda som blir kvar, och bara för konton som en admin har ändrat.
+
+**Egna bilder** ligger i databasen, inte i repot. Då behövs ingen publicering för en ny bild, och den går att ta bort helt. I repot hade den funnits kvar i historiken. Bara admins kan ladda upp, så att vi slipper granska andras bilder. I koden är en bild ett figurnamn, `photo-<id>`, så den fungerar överallt där figurer visas. Id:t är slumpat och säger inget om kontot, men den som har adressen kan se bilden utan att vara inloggad.
+
+**Skiljer sig från Sauna Master:** ingen lista för utvecklare, eftersom testpanelen och designsidan aldrig publiceras, och ingen daglig sammanfattning i Telegram.
 
 ## Servern skriver statistiken
 
@@ -126,6 +120,16 @@ En lista läses in första gången den behövs och ligger sedan kvar i serverns 
 - Besöken är ungefärliga. En omladdning räknas som ett besök, och gamla webbläsare och en del robotar räknas fel.
 - Det som bara händer i webbläsaren syns inte, till exempel om någon öppnar Om.
 - Händelserna försvinner efter tre månader.
+
+## Delade länkar har en kod, så att vi ser vem som värvade
+
+**Beslut:** länkar man delar slutar med en slumpad kod som hör till kontot. Servern räknar när de öppnas, och ett nytt konto minns vem som värvade (`referred_by`). Samma idé som i Sauna Master. Hur det fungerar står i [features.md](features.md#delade-länkar-och-värvning).
+
+**Varför:** det visar om spelet sprids mellan kompisar. Det kostar inga extra anrop: sidan går redan genom servern, och koden följer med när kontot hämtas.
+
+**Integritet:** till skillnad från den övriga statistiken är det inte anonymt, för två konton kopplas ihop i databasen. Bara admins ser det, och kopplingen försvinner om den som värvade raderar sitt konto. Det minns vi bara i den öppna sidan, så inget extra sparas i besökarens webbläsare.
+
+**Nackdel vi accepterar:** den som skapar konto vid ett senare besök räknas inte som värvad.
 
 ## Rummets regler är skilda från anslutningarna
 

@@ -13,7 +13,7 @@ const LEFT = 4001;
 const CLOSED = 4002;
 
 /** Det vi vet om en anslutning. token saknas tills spelaren har gått med. */
-interface Attachment { account: number | null; token?: string }
+interface Attachment { account: number | null; photo?: string | null; token?: string }
 
 /**
  * Ett rum. Alla i rummet är anslutna till samma objekt. Det kan läggas i vila
@@ -106,7 +106,7 @@ export class Room extends DurableObject<Env> {
     const [client, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server);
     // Satt av connect() i rooms.ts
-    this.attach(server, { account: Number(request.headers.get("X-Account")) || null });
+    this.attach(server, { account: Number(request.headers.get("X-Account")) || null, photo: request.headers.get("X-Photo") || null });
     if (!this.room) {
       // Meddelandet kommer fram direkt. Själva stängningen kan dröja någon sekund.
       server.send(JSON.stringify({ type: "gone" }));
@@ -131,11 +131,11 @@ export class Room extends DurableObject<Env> {
       if (typeof message.token !== "string" || !/^[\w-]{20,64}$/.test(message.token)) {
         return this.sendError(socket, "bad_request");
       }
-      const { account } = this.attachment(socket);
+      const { account, photo } = this.attachment(socket);
       const look = { avatar: message.avatar, color: message.color };
-      const error = rules.join(this.room, message.token, message.name, message.lang, now, look, account);
+      const error = rules.join(this.room, message.token, message.name, message.lang, now, look, account, photo);
       if (error) return this.sendError(socket, error);
-      this.attach(socket, { account, token: message.token });
+      this.attach(socket, { account, photo, token: message.token });
       return this.commit();
     }
 

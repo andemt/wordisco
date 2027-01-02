@@ -1,11 +1,14 @@
-import { handleAccount } from "./accounts.ts";
+import { accounts, handleAccount, sessionOf } from "./accounts.ts";
+import { handleAdmin, showAdmin } from "./admin.ts";
+import { handleAuth } from "./auth.ts";
 import { handleDemo } from "./demo.ts";
 import { addPanel, asGuest, finishAs, forgetDaily, isDev, letBotWin, lostBots, missRound, pickGuess, shortenRound, showDesign, showRoomSolution, showSolution } from "./dev.ts";
 import { handleManifest, handlePage } from "./pages.ts";
+import { showPhoto } from "./photos.ts";
 import { connect, createRoom, findRoom } from "./rooms.ts";
 import { BOT_ACCOUNT } from "./room-state.ts";
 import { getDaily, getSetup, guess, hint } from "./solo.ts";
-import { record, visitOf } from "./stats.ts";
+import { record, shareOf, visitOf } from "./stats.ts";
 
 // Cloudflare hittar klassen här, se cloudflare.config.ts
 export { Room } from "./room.ts";
@@ -15,7 +18,7 @@ declare const LAN_ADDRESS: string;
 
 // Filer i public/ skickas direkt av Cloudflare. Allt annat hamnar här, och även "/" och manifestet (se cloudflare.config.ts).
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     // www.wordisco.com -> wordisco.com, så att det som sparas i webbläsaren alltid hör till samma adress
     if (url.hostname.startsWith("www.")) {
@@ -32,6 +35,12 @@ export default {
     if (lookup && request.method === "GET") return findRoom(env, lookup[1]);
     const account = url.pathname.match(/^\/api\/account(?:\/([a-z]+))?$/);
     if (account) return handleAccount(request, env, account[1] ?? "");
+    const photo = url.pathname.match(/^\/photo\/([0-9a-f]{16})$/);
+    if (photo && request.method === "GET") return showPhoto(env, photo[1]);
+    // Adminsidan. I "pnpm dev" behövs ingen inloggning.
+    if (/^\/admin\/?$/.test(url.pathname)) return showAdmin(request, env, isDev());
+    if (url.pathname.startsWith("/api/admin/")) return handleAdmin(request, env, url, isDev());
+    if (url.pathname.startsWith("/auth/")) return handleAuth(request, env, url);
     if (isDev() && request.method === "GET" && /^\/design(\/|$)/.test(url.pathname)) return showDesign(env, url);
     switch (`${request.method} ${url.pathname}`) {
       case "GET /api/health":
@@ -85,7 +94,12 @@ export default {
     const page = await handlePage(request, env, url);
     if (!page) return new Response("Not found", { status: 404 });
     const visit = page.ok && visitOf(request);
-    if (visit) record(env, visit);
+    if (visit) {
+      record(env, visit);
+      // Sidan väntar inte på att den delade länken räknas
+      const share = shareOf(url);
+      if (share && share.code !== "-") ctx.waitUntil(accounts(env).countShare(share, sessionOf(request)).catch((e: unknown) => console.error(e)));
+    }
     return page.ok && isDev() ? addPanel(page) : page;
   },
 } satisfies ExportedHandler<Env>;

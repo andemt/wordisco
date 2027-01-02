@@ -31,9 +31,11 @@ Från mobilen på samma wifi: `http://<datorns adress>:8787`. På Mac får du ad
 |---|---|
 | [INSTRUCTIONS.md](INSTRUCTIONS.md) | Så arbetar vi i projektet, och regler koden ska följa |
 | [docs/features.md](docs/features.md) | Funktioner: multiplayer, språk, 3–5 bokstäver, försprång |
+| [docs/lang.md](docs/lang.md) | Språken: antal ord, tangentbord, ordlistor och hur man lägger till ett nytt |
 | [docs/decisions.md](docs/decisions.md) | Beslut och varför, bland annat ordlistor i textfiler och konton i D1 |
 | [docs/design.md](docs/design.md) | Utseende: färger, typsnitt, knappar och reglerna för stående och liggande mobil |
 | [docs/hosting.md](docs/hosting.md) | Adresser, databasen, gratisgränser och publicering |
+| [docs/admin.md](docs/admin.md) | Adminsidan: konton, statistik och inloggningen med Telegram |
 | [migrations/README.md](migrations/README.md) | Så ändrar man databasens tabeller |
 | [docs/domain.md](docs/domain.md) | Namnet och domänen |
 | [docs/git-and-pnpm.md](docs/git-and-pnpm.md) | Git-flöde, GitHub Actions och pnpm |

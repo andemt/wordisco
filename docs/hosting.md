@@ -25,6 +25,7 @@ Mer om domänen: [domain.md](domain.md).
 | Servern | Worker i `src/index.ts` | Publicerat |
 | Kontona | Databasen D1, i `src/account-store.ts` | Publicerat |
 | Statistiken | Analytics Engine, `wordisco_events`, i `src/stats.ts` | Byggt |
+| Adminsidan | `/admin`, i `src/admin.ts`, se [admin.md](admin.md) | Byggt |
 | Rummen | Durable Objects med WebSockets, ett per rum, i `src/room.ts` | Publicerat |
 
 ## Gratisgränser
@@ -59,14 +60,17 @@ Rummets läge sparas som en rad vid varje gissning, inte vid varje tangenttryck.
 
 ## Databasen
 
-Kontona ligger i **D1**, Cloudflares SQLite-databas. Den har fyra tabeller:
+Kontona ligger i **D1**, Cloudflares SQLite-databas. Den har sju tabeller:
 
 | Tabell | Innehåll |
 |---|---|
 | `accounts` | Användarnamn, visningsnamn, figur, färg, pinkodens avtryck och låsningen efter fel pinkod |
 | `sessions` | Inloggningar, som avtryck |
 | `stats` | Spelade, vunna och vinster i rad, per konto, spelsätt och språk |
+| `shares` | Hur många gånger ett kontos delade länkar har öppnats |
 | `daily` | Gissningarna i det senaste Dagens ord, per konto och språk |
+| `photos` | Bilder som admin har satt på konton, ungefär 20 kB var |
+| `admin_log` | Det admins har gjort med konton |
 
 Rummen ligger inte här, utan i egna Durable Objects.
 
@@ -84,7 +88,7 @@ pnpm exec cf d1 query <databasens ID> --sql "SELECT count(*) FROM accounts"
 
 Servern sparar anonyma händelser i Cloudflares Analytics Engine: besök, Solo, matcher i Disco och nya konton. Den lokala servern skickar inget dit. Cloudflare tar bort dem efter tre månader. Varför vi gör så står i [decisions.md](decisions.md#servern-skriver-statistiken). Spelarnas egen statistik i profilen är något annat och ligger i D1.
 
-**Läsa den:** `pnpm stats` visar vilka frågor som finns, och till exempel `pnpm stats solo` kör en. Frågorna och kolumnerna står i [tools/stats-queries.md](../tools/stats-queries.md).
+**Läsa den:** `pnpm stats` visar vilka frågor som finns, och till exempel `pnpm stats solo` kör en. Samma statistik finns på [adminsidan](admin.md). Frågorna står i `src/stats-queries.ts` och kolumnerna i [tools/stats-queries.md](../tools/stats-queries.md).
 
 **Nyckeln** ligger i `.env.stats` i projektmappen, som inte finns i git. Den behövs bara för att läsa, inte för att publicera.
 
@@ -110,6 +114,7 @@ Allt det här är gjort. Det står kvar om projektet ska sättas upp på nytt.
 5. Lägg in token och Account ID i GitHub-repot under **Settings → Secrets and variables → Actions**:
    - `CLOUDFLARE_API_TOKEN`
    - `CLOUDFLARE_ACCOUNT_ID`
+6. Ställ in adminsidan, se [admin.md](admin.md#ställa-in-inloggningen).
 
 Spara aldrig token i repot.
 

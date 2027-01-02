@@ -261,6 +261,15 @@ const views = {
     charBoxes($("code"))();
   },
 
+  /** Admins hörlurar på alla figurer, i en rad i lobbyn. Med `member` är spelaren inloggad. */
+  admin(member) {
+    views.lobby("lobby");
+    const row = el("li", { style: "flex-wrap: wrap; gap: 14px 22px; padding-block: 10px" }, ...avatarsFor(!!member).map((name, i) =>
+      ui.adminFace(avatar({ avatar: name, color: COLORS[i % COLORS.length], member: !!member }))));
+    $("players").style.flex = "none";
+    $("players").replaceChildren(row);
+  },
+
   /** Prispallen, när alla har landat. `count` är hur många som står på den. */
   podium(count) {
     const players = [["Alma", 1480], ["Bo", 1215], ["Cleo", 940]].slice(0, count);

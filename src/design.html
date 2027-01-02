@@ -165,6 +165,9 @@ const SECONDARY = {
   "Disco": [
     ["Till start, på namnsidan", ["name", "create"], "#name-home"],
     ["Tillbaka, när man byter namn", ["name", "save"], "#name-back"],
+    ["Konto, på namnsidan", ["name", "create"], "#name-account"],
+    ["Skapa konto, på namnsidan", ["name", "create"], "#name-signup"],
+    ["Logga in, på namnsidan", ["name", "create"], "#name-login"],
     ["Till start, innan rummet är skapat", ["lobby", "settings", "draft"], "#setup-step .go-home"],
     ["Gå ur rummet", ["lobby", "lobby"], "#lobby-step .go-home"],
     ["Försprång", ["lobby", "settings"], "#edit-head-start"],
@@ -360,7 +363,7 @@ function frame({ lang, screen, view: [view, ...args], target, touch, full, still
 
 // ---------- Sidan ----------
 
-const PARTS = { keyboards: "Tangentbord", primary: "Primära knappar", secondary: "Sekundära knappar", menus: "Menyer", podium: "Prispallen" };
+const PARTS = { keyboards: "Tangentbord", primary: "Primära knappar", secondary: "Sekundära knappar", menus: "Menyer", podium: "Prispallen", admin: "Admin i lobbyn" };
 
 const read = () => new URLSearchParams(location.search);
 /** Delar där man kan välja vidare i en meny. Numret i adressen är platsen i `options`. */
@@ -421,6 +424,9 @@ function draw() {
     primary: () => [el("p", { textContent: inLang }), ...buttons(chosen("primary") ? { [chosen("primary")]: PRIMARY[chosen("primary")] } : PRIMARY, langs[0], screens)],
     secondary: () => [el("p", { textContent: inLang }), ...buttons(SECONDARY, langs[0], screens)],
     menus: () => [el("p", { textContent: inLang }), ...buttons(MENUS, langs[0], screens)],
+    admin: () => [el("h3", { textContent: "Hörlurarna på alla figurer" }), el("div", { className: "cells" }, ...screens.flatMap((id) =>
+      [["utan konto", ["admin"]], ["inloggad", ["admin", "member"]]].map(([who, view]) =>
+        frame({ lang: langs[0], screen: SCREENS[id], view, target: "#players li", touch: id !== "wide", still: true, air: 12, size: [380, 140], caption: `${SCREENS[id].name}, ${who}` }))))],
     podium: () => [el("p", { textContent: inLang.replace("en knapp", "en bild") }), ...podiums(langs[0], screens)],
   };
   document.querySelector("main").replaceChildren(...picked("show", Object.keys(PARTS)).map((id) =>

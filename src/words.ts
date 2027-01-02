@@ -38,11 +38,7 @@ function getList(lang: Lang, length: number): WordList {
   if (!list) {
     const file = files[key];
     if (!file) throw new Error(`Ordlista saknas: ${key}`);
-    const solutions = lines(file.solutions).map((line) => {
-      const [word, display = word.toLowerCase()] = line.split(";");
-      // Flera ord kan bli samma: "PECHE;pêche,péché"
-      return { word, display: display.replaceAll(",", ", ") };
-    });
+    const solutions = toSolutions(file.solutions);
     list = { solutions, valid: new Set([...solutions.map((s) => s.word), ...lines(file.guesses)]) };
     cache.set(key, list);
   }
@@ -51,10 +47,19 @@ function getList(lang: Lang, length: number): WordList {
 
 const lines = (text: string) => text.split(/\r?\n/).filter(Boolean);
 
+const toSolutions = (text: string): Solution[] => lines(text).map((line) => {
+  const [word, display = word.toLowerCase()] = line.split(";");
+  // Flera ord kan bli samma: "PECHE;pêche,péché"
+  return { word, display: display.replaceAll(",", ", ") };
+});
+
 export const isValidWord = (lang: Lang, word: string) => getList(lang, word.length).valid.has(word);
 
 /** Alla lösningsord. Bara för bottarna i rummen, testpanelen och demon, se bots.ts, dev.ts och demo-state.ts. */
 export const solutionWords = (lang: Lang, length: number) => getList(lang, length).solutions.map((s) => s.word);
+
+/** Lösningsorden som de visas, i spelordning. Läser inte in alla giltiga gissningar, så att det går fort. Bara för adminsidan. */
+export const solutionDisplays = (lang: Lang, length: number) => toSolutions(files[`${lang}-${length}`].solutions).map((s) => s.display);
 
 /** Raderna i filen är spelordningen för dagens ord */
 export function dailySolution(lang: Lang, length: number, number: number): Solution {

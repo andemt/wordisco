@@ -16,9 +16,9 @@ Filen `.github/workflows/deploy.yml` körs vid push till `main`, och kan startas
 4. Kör `pnpm install --frozen-lockfile`
 5. Kör `pnpm test`. Misslyckas ett test publiceras ingenting.
 6. Kör `pnpm db:remote`, som gör nya ändringar i databasen. Se [migrations/README.md](../migrations/README.md).
-7. Kör `pnpm exec cf deploy`
+7. Kör `pnpm exec cf deploy`, och skickar med adminsidans hemligheter
 
-Den behöver två hemligheter i GitHub, se [hosting.md](hosting.md). Misslyckas en körning: öppna den under **Actions**, läs felet och välj att köra om.
+Den behöver två hemligheter i GitHub, se [hosting.md](hosting.md). Adminsidan har fyra till, se [admin.md](admin.md#ställa-in-inloggningen). Misslyckas en körning: öppna den under **Actions**, läs felet och välj att köra om.
 
 ## pnpm
 

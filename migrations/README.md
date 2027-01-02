@@ -4,6 +4,9 @@ SQL-filer för D1-databasen med konton. De körs i nummerordning och en gång va
 
 - `0001_accounts.sql`: konton, inloggningar och statistik
 - `0002_daily.sql`: dagens ord på kontot
+- `0003_admin_log.sql`: loggen på adminsidan
+- `0004_shares.sql`: delade länkar och värvning
+- `0005_photos.sql`: egna bilder på konton
 
 | Databas | När de körs |
 |---|---|
@@ -12,7 +15,7 @@ SQL-filer för D1-databasen med konton. De körs i nummerordning och en gång va
 
 ## Ny migrering
 
-1. Skapa nästa fil, till exempel `0003_public_key.sql`.
+1. Skapa nästa fil, till exempel `0006_public_key.sql`.
 2. Kör `pnpm test`, som kör alla migreringar mot en databas med innehåll.
 3. Prova lokalt med `pnpm dev`, och pusha.
 

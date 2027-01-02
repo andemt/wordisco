@@ -1,3 +1,4 @@
+import { shareFrom } from "../public/site.js";
 import { languages } from "./languages.ts";
 import { AVATARS, cleanName, COLORS, pickAvatar, type MatchResult } from "./room-state.ts";
 
@@ -24,6 +25,10 @@ export interface Account {
   name: string;
   avatar: string;
   color: string;
+  /** Bilden som admin har satt på kontot. Spelaren kan välja den bland figurerna. */
+  photo: string | null;
+  /** Sist i länkar man delar. Slumpad, så den får andra se. */
+  shareCode: string | null;
   /** Nyckeln är "daily:sv", "random:en" eller "disco" */
   stats: Record<string, Stats>;
 }
@@ -32,7 +37,7 @@ type Fields = Record<string, unknown>;
 type Failure = { error: string; left?: number };
 type SignedIn = { token: string; account: Account };
 
-const DAY = 86_400_000;
+export const DAY = 86_400_000;
 export const SESSION_DAYS = 365;
 /**
  * Var femte fel i rad låser kontot: först en kvart, sedan dubbelt så länge varje gång, högst ett dygn.
@@ -45,10 +50,10 @@ const ITERATIONS = 20_000;
 
 const hex = (bytes: ArrayBuffer | Uint8Array) =>
   Array.from(new Uint8Array(bytes), (n) => n.toString(16).padStart(2, "0")).join("");
-const randomHex = (length: number) => hex(crypto.getRandomValues(new Uint8Array(length)));
+export const randomHex = (length: number) => hex(crypto.getRandomValues(new Uint8Array(length)));
 const text = (value: string) => new TextEncoder().encode(value);
 
-async function hashPin(pin: string, salt: string): Promise<string> {
+export async function hashPin(pin: string, salt: string): Promise<string> {
   const key = await crypto.subtle.importKey("raw", text(pin), "PBKDF2", false, ["deriveBits"]);
   return hex(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: text(salt), iterations: ITERATIONS }, key, 256));
 }
@@ -59,15 +64,37 @@ const cleanUsername = (value: unknown) => {
   const username = typeof value === "string" ? value.trim().toLowerCase() : "";
   return /^[a-z0-9]{3,16}$/.test(username) ? username : null;
 };
-const isPin = (value: unknown): value is string => typeof value === "string" && /^\d{4}$/.test(value);
+export const isPin = (value: unknown): value is string => typeof value === "string" && /^\d{4}$/.test(value);
 /** Vanliga koder som inte följer något av mönstren i isWeak */
 const COMMON_PINS = ["1004", "2000", "2001", "2002", "2580", "0852", "2468", "1357", "1990", "1998", "1999", "1984"];
 /** Det första någon provar: 0000, 1234, 9876, 7890, 1212, 1122 och COMMON_PINS */
-const isWeak = (pin: string) =>
+export const isWeak = (pin: string) =>
   [0, 1, 9].some((step) => [...pin].every((n, i) => !i || +n === (+pin[i - 1] + step) % 10)) ||
   /^(\d\d)\1$|^(\d)\2(\d)\3$/.test(pin) || COMMON_PINS.includes(pin);
 /** Användarnamnet är halva inloggningen, så det får inte visas för andra som namn */
-const reveals = (name: string, username: string) => name.toLowerCase().replace(/\s/g, "") === username;
+export const reveals = (name: string, username: string) => name.toLowerCase().replace(/\s/g, "") === username;
+
+/** En delad länk. `code` är "-" om den som delade var utloggad. */
+export interface Share { code: string; kind: "room" | "game" }
+/** Det webbläsaren skickar när man skapar konto, eller null om det inte stämmer */
+export function readShare(raw: unknown): Share | null {
+  const { code, kind } = (raw ?? {}) as Fields;
+  return typeof code === "string" && shareFrom(`s=${code}`) === code && (kind === "room" || kind === "game") ? { code, kind } : null;
+}
+
+/** Kontots egen bild, som den heter bland figurerna. I en fråga som läser från accounts. */
+const PHOTO = "(SELECT 'photo-' || photos.id FROM photos WHERE photos.account_id = accounts.id) AS photo";
+
+/** Tar bort kontot och allt som hör till det. Används också av adminsidan. */
+export const removal = (db: Database, id: number): Statement[] => [
+  db.prepare("DELETE FROM stats WHERE account_id = ?").bind(id),
+  db.prepare("DELETE FROM daily WHERE account_id = ?").bind(id),
+  db.prepare("DELETE FROM sessions WHERE account_id = ?").bind(id),
+  db.prepare("DELETE FROM shares WHERE account_id = ?").bind(id),
+  db.prepare("DELETE FROM photos WHERE account_id = ?").bind(id),
+  db.prepare("UPDATE accounts SET referred_by = NULL, referred_via = NULL WHERE referred_by = ?").bind(id),
+  db.prepare("DELETE FROM accounts WHERE id = ?").bind(id),
+];
 
 export class AccountStore {
   private db: Database;
@@ -96,7 +123,28 @@ export class AccountStore {
       username, name, pickAvatar(body.avatar, true) ?? AVATARS[0], COLORS.find((c) => c === body.color) ?? COLORS[0],
       salt, await hashPin(body.pin, salt), now).first();
     if (!created) return { error: "username_taken" };
-    return this.signIn(created.id, now, this.importStats(created.id, body.stats));
+    return this.signIn(created.id, now, [...this.importStats(created.id, body.stats), ...this.refer(created.id, body.share)]);
+  }
+
+  /** Kom man genom någons delade länk sparas vem det var. Det syns bara på adminsidan. */
+  private refer(id: number, raw: unknown): Statement[] {
+    const share = readShare(raw);
+    if (!share || share.code === "-") return [];
+    return [this.sql(
+      "UPDATE accounts SET (referred_by, referred_via) = (SELECT id, ?3 FROM accounts WHERE share_code = ?2 AND id <> ?1) WHERE id = ?1",
+      id, share.code, share.kind)];
+  }
+
+  /** Någon öppnade en delad länk. Räknas för den som delade, men inte när man öppnar sin egen. `token` är besökarens inloggning. */
+  async countShare({ code, kind }: Share, token: string | null, now = Date.now()) {
+    await this.db.batch([this.sql(
+      `INSERT INTO shares (account_id, kind, guests, members, last_at)
+       SELECT owner, ?2, visitor IS NULL, visitor IS NOT NULL, ?4 FROM (
+         SELECT id AS owner, (SELECT account_id FROM sessions WHERE token_hash = ?3 AND expires_at > ?4) AS visitor
+         FROM accounts WHERE share_code = ?1) WHERE visitor IS NOT owner
+       ON CONFLICT (account_id, kind) DO UPDATE SET
+         guests = guests + excluded.guests, members = members + excluded.members, last_at = excluded.last_at`,
+      code, kind, token && await hashToken(token), now)]);
   }
 
   async logIn(body: Fields, now = Date.now()): Promise<SignedIn | Failure> {
@@ -160,12 +208,7 @@ export class AccountStore {
   async remove(token: string, body: Fields, now = Date.now()): Promise<Failure | null> {
     const checked = await this.confirm(token, body.pin, now);
     if ("error" in checked) return checked;
-    await this.db.batch([
-      this.sql("DELETE FROM stats WHERE account_id = ?", checked.id),
-      this.sql("DELETE FROM daily WHERE account_id = ?", checked.id),
-      this.sql("DELETE FROM sessions WHERE account_id = ?", checked.id),
-      this.sql("DELETE FROM accounts WHERE id = ?", checked.id),
-    ]);
+    await this.db.batch(removal(this.db, checked.id));
     return null;
   }
 
@@ -179,6 +222,12 @@ export class AccountStore {
     return session?.account_id ?? null;
   }
 
+  /** Det ett rum behöver veta om den som ansluter */
+  async player(token: string, now = Date.now()): Promise<{ id: number; photo: string | null } | null> {
+    return this.sql(`SELECT id, ${PHOTO} FROM accounts WHERE id = (SELECT account_id FROM sessions WHERE token_hash = ? AND expires_at > ?)`,
+      await hashToken(token), now).first();
+  }
+
   async get(token: string, now = Date.now()): Promise<Account | null> {
     const id = await this.accountId(token, now);
     return id === null ? null : this.view(id);
@@ -186,14 +235,14 @@ export class AccountStore {
 
   async update(token: string, body: Fields, now = Date.now()): Promise<Account | Failure> {
     const old = await this.sql(
-      `SELECT id, username, avatar, color FROM accounts
+      `SELECT id, username, avatar, color, ${PHOTO} FROM accounts
        WHERE id = (SELECT account_id FROM sessions WHERE token_hash = ? AND expires_at > ?)`, await hashToken(token), now).first();
     if (!old) return { error: "logged_out" };
     const name = cleanName(body.name);
     if (!name) return { error: "bad_name" };
     if (reveals(name, old.username)) return { error: "same_name" };
     return this.view(old.id, [this.sql("UPDATE accounts SET name = ?, avatar = ?, color = ? WHERE id = ?",
-      name, pickAvatar(body.avatar, true) ?? old.avatar, COLORS.find((c) => c === body.color) ?? old.color, old.id)]);
+      name, pickAvatar(body.avatar, true, old.photo) ?? old.avatar, COLORS.find((c) => c === body.color) ?? old.color, old.id)]);
   }
 
   /** Ett färdigt spel för en. Ger null om inloggningen inte gäller. */
@@ -309,12 +358,14 @@ export class AccountStore {
   private async view(id: number, first: Statement[] = []): Promise<Account> {
     const answers = await this.db.batch([
       ...first,
-      this.sql("SELECT username, name, avatar, color FROM accounts WHERE id = ?", id),
+      // Skulle koden vara upptagen händer inget, och då försöker vi igen nästa gång
+      this.sql("UPDATE OR IGNORE accounts SET share_code = ? WHERE id = ? AND share_code IS NULL", randomHex(3), id),
+      this.sql(`SELECT username, name, avatar, color, share_code, ${PHOTO} FROM accounts WHERE id = ?`, id),
       this.sql("SELECT mode, lang, played, won, streak FROM stats WHERE account_id = ?", id),
     ]);
     const [account, rows] = answers.slice(-2).map((answer) => answer.results);
     const stats = Object.fromEntries(rows.map(({ mode, lang, played, won, streak }) => [lang ? `${mode}:${lang}` : mode, { played, won, streak }]));
-    const { username, name, avatar, color } = account[0];
-    return { username, name, avatar, color, stats };
+    const { username, name, avatar, color, photo, share_code: shareCode } = account[0];
+    return { username, name, avatar, color, photo, shareCode, stats };
   }
 }

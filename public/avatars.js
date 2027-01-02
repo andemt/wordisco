@@ -231,10 +231,12 @@ const backs = { speed110: raised(`<circle cx="32" cy="32" r="30" fill="#b9c4da"/
 
 const stops = (...list) => list.map(([offset, color, opacity = 1]) => `<stop offset="${offset}" stop-color="${color}" stop-opacity="${opacity}"/>`).join("");
 const VIEW = 'viewBox="-7 -7 78 78"';
+/** Med taggarna inräknade. Ritningen är 96 / 78 så stor som figurens ruta, se .avatar.member i style.css. */
+const SPIKY_VIEW = 'viewBox="-16 -16 96 96"';
 let ids = 0;                   // toningarna behöver ett eget id i varje figur
 
 /** Färgen som en blank kula. `figure` ger också toningarna som figuren använder, och skuggan den kastar på kulan. */
-function ball(color, id, { radius = 39, figure = false } = {}) {
+function ball(color, id, { radius = 39, figure = false, bare = false } = {}) {
   const [light, base, deep] = colors[color] ?? colors.sky;
   return `<defs>
     <radialGradient id="ball-${id}" cx=".36" cy=".28" r=".82">${stops([0, light], [.4, base], [.62, base], [1, deep])}</radialGradient>
@@ -242,21 +244,23 @@ function ball(color, id, { radius = 39, figure = false } = {}) {
     ${figure ? `<radialGradient id="shade-${id}" cx=".34" cy=".22" r=".9">${stops([0, "#fff", .42], [.4, "#fff", 0], [.55, INK, 0], [1, INK, .34])}</radialGradient>
     <linearGradient id="rim-${id}" x2="1" y2="1">${stops([0, "#fff", .85], [.5, "#fff", 0])}</linearGradient>
     <radialGradient id="cast-${id}">${stops([0, INK, .5], [.7, INK, .3], [1, INK, 0])}</radialGradient>` : ""}
-  </defs><circle cx="32" cy="32" r="${radius}" fill="url(#ball-${id})"/>
+  </defs>${bare ? "" : `<circle cx="32" cy="32" r="${radius}" fill="url(#ball-${id})"/>
   <ellipse cx="16" cy="9" rx="15" ry="8" transform="rotate(-38 16 9)" fill="url(#gloss-${id})"/>
-  ${figure ? `<ellipse cx="35" cy="38" rx="33" ry="30" fill="url(#cast-${id})"/>` : ""}`;
+  ${figure ? `<ellipse cx="35" cy="38" rx="33" ry="30" fill="url(#cast-${id})"/>` : ""}`}`;
 }
 
 /**
  * En figur på sin färg. Storleken sätts i CSS med --size. `member` = spelaren är inloggad, och får taggar och glöd.
+ * `bare` = bara figuren, utan färgen bakom. En bild är fortfarande rund.
  * `spin` = figuren snurrar. Då ligger flera bilder bakom varandra, så att den får en tjocklek, se .spinning i style.css.
  */
-export function avatar({ avatar: name, color, member = false, spin = false }) {
+export function avatar({ avatar: name, color, member = false, spin = false, bare = false }) {
+  if (bare) member = false;   // taggarna hör till färgen
   const node = document.createElement("span");
   node.className = ["avatar", member && "member", spin && "spinning"].filter(Boolean).join(" ");
   const [, back, deep] = colors[color] ?? colors.sky;
   if (member) node.style.setProperty("--glow", back);
-  else if (!isPhoto(name)) node.style.background = back;   // skulle synas som en tunn kant runt en bild
+  else if (!isPhoto(name) && !bare) node.style.background = back;   // skulle synas som en tunn kant runt en bild
   node.style.setProperty("--rim", mix(deep, INK, .2));   // ringen på profilknappen, se style.css
   node.setAttribute("aria-hidden", "true");
   const id = ++ids;
@@ -267,10 +271,10 @@ export function avatar({ avatar: name, color, member = false, spin = false }) {
   const figure = (markup) => `<g stroke="${INK}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${markup.replace(/url\(#(shade|rim)\)/g, `url(#$1-${id})`).replaceAll("@deep", deep)}</g>`;
   const front = photo || figure(solid[drawn]);
   const layer = (z) => `<svg ${VIEW} class="${Math.abs(z) < 3 ? "edge" : ""}" style="--z: ${z}px">${photo && Math.abs(z) < 3 ? `<circle cx="32" cy="32" r="${radius}" fill="${back}"/>` : z === -3 && backs[drawn] ? figure(backs[drawn]) : front}</svg>`;
-  node.innerHTML = `<svg ${VIEW}>${member ? `<polygon points="${star}" fill="${back}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>` : ""}${ball(color, id, { radius: photo ? radius - 2 : radius, figure: true })}${spin ? "" : front}</svg>`
+  node.innerHTML = `<svg ${member ? SPIKY_VIEW : VIEW}>${member ? `<polygon points="${star}" fill="${back}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>` : ""}${ball(color, id, { radius: photo ? radius - 2 : radius, figure: true, bare })}${spin ? "" : front}</svg>`
     + (spin ? `<span class="turntable">${[-3, -2, -1, 0, 1, 2, 3].map(layer).join("")}</span>` : "");
   // Bilden kan vara borttagen, till exempel mitt i en match. Då visas en figur i stället.
-  node.querySelector("image")?.addEventListener("error", () => node.replaceChildren(...avatar({ avatar: "ghost", color, member, spin }).childNodes));
+  node.querySelector("image")?.addEventListener("error", () => node.replaceChildren(...avatar({ avatar: "ghost", color, member, spin, bare }).childNodes));
   return node;
 }
 

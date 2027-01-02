@@ -1,6 +1,6 @@
 // Delar som alla spellägen använder: brädet, tangentbordet, meddelanden och delning.
 
-import { t } from "/i18n.js";
+import { setLabel, t } from "/i18n.js";
 
 export const $ = (id) => document.getElementById(id);
 export const el = (tag, props = {}, ...children) => {
@@ -28,11 +28,73 @@ export function adminFace(face) {
   return el("span", { className: "admin-face" }, face, mark);
 }
 
+/** Slutar texten med "…" tänds prickarna en i taget, om och om igen, se .dots i style.css. Ritas bara om när texten ändras, så att de inte börjar om. */
+export function setWaiting(node, text) {
+  if (node.dataset.text === text) return;
+  node.dataset.text = text;
+  const dots = el("span", { className: "dots" }, ...[1, 2, 3].map(() => el("i", { textContent: "." })));
+  dots.setAttribute("aria-hidden", "true");
+  node.replaceChildren(...(text.endsWith("…") ? [text.slice(0, -1), dots] : [text]));
+}
+
+/**
+ * Den runda plattan där admin har Starta eller nästa runda: admins figur `face` och ordet Väntar.
+ * Hela texten läses upp, och visas i bubblan efter plattan när man trycker. Utan `text` göms den. Används också på designsidan.
+ */
+export function drawWaiter(plate, face, text) {
+  const tip = plate.nextElementSibling;
+  plate.hidden = !text;
+  if (!text) return void (tip.hidden = true);
+  setLabel(plate, text);
+  tip.textContent = text;
+  setWaiting(plate.querySelector(".word"), t("room.waiting"));
+  plate.querySelector(".face").replaceChildren(adminFace(face));
+}
+
+/** Ett namn i spelarlistan, i poänglistan, på prispallen eller under en motståndares bräde. Får det inte plats glider det fram och tillbaka, se .glide i style.css. */
+export function glidingName(name) {
+  const text = el("span", { textContent: name });
+  // Listan ritas om vid varje ändring. Klockan avgör var namnet är, så att det inte börjar om då. Ett varv, fram och tillbaka, är 5 s.
+  text.style.animationDelay = `-${performance.now() % 5000}ms`;
+  const fit = el("b", { className: "glide-fit" }, el("span", { className: "glide" }, text));
+  fit.dataset.text = name;
+  return fit;
+}
+/** Namnen som får plats i `list` står still */
+export function stillNames(list) {
+  const names = [...list.querySelectorAll(".glide")];
+  const fits = names.map((name) => name.firstChild.offsetWidth <= name.clientWidth - 2 * parseFloat(getComputedStyle(name).paddingLeft) + 1);   // 1 px för avrundning
+  names.forEach((name, i) => name.classList.toggle("fits", fits[i]));
+}
+
+/** "Anna vann!" som delar, med namnet för sig, så att det aldrig delas mitt i. Ett utropstecken intill namnet följer med det. */
+export function wonBy(name) {
+  const [before, after] = t("room.wonBy").split("{name}");
+  const lead = before.match(/\S*$/)[0], tail = after.match(/^\S*/)[0];
+  return [before.slice(0, before.length - lead.length), el("span", { className: "winner-name" }, el("span", { textContent: lead + name + tail })), after.slice(tail.length)];
+}
+const SMALLEST = .6;   // så mycket av rubrikens storlek har namnet minst kvar
+/** Ryms inte vinnarens namn på en egen rad i rubriken krymper det. Räcker inte det glider det, se .glide i style.css. */
+export function fitWinner(title) {
+  const name = title.querySelector(".winner-name");
+  if (!name) return;
+  name.classList.remove("glide");
+  name.style.fontSize = name.style.width = "";
+  const { paddingLeft, paddingRight } = getComputedStyle(title);
+  const room = title.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight);
+  if (room <= 0 || name.offsetWidth <= room) return;   // 0: rubriken visas inte
+  const size = Math.floor(room / name.offsetWidth * 100) / 100;
+  name.style.fontSize = `${Math.max(size, SMALLEST)}em`;
+  if (size >= SMALLEST) return;
+  name.style.width = `${room}px`;
+  name.classList.add("glide");
+}
+
 /** En pallplats: figuren `face` på en högtalarlåda med placeringen (1–3) i baselementet. Används också på designsidan. */
 export function podiumStep(face, name, score, place) {
   const step = el("div", { className: `step ${["top", "silver", "bronze"][place - 1]}` },
     face,
-    el("b", { textContent: name }),
+    glidingName(name),
     el("span", { textContent: t("room.points", { n: score }) }),
     el("div", { className: "block" }, el("div", { className: "woofer", textContent: place })));
   if (place === 1) step.insertAdjacentHTML("afterbegin", '<svg width="26" height="26" aria-hidden="true"><use href="#i-crown"/></svg>');

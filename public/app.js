@@ -531,7 +531,7 @@ visualViewport?.addEventListener("resize", () => {
 const footers = [...document.querySelectorAll(".step-buttons, .drawer-footer, #keyboard")]
   .filter((footer) => !footer.parentElement.closest(".drawer-footer, dialog:not(.drawer)"));
 // På liggande mobil finns ingen sidfot. Där tonar innehållet i stället ut uppe och nere när det finns mer åt det hållet,
-// se .edges i style.css. Lobbyn, inställningarna och resultatet scrollar med sidan, de andra scrollar själva.
+// se .edges i style.css. Försprånget och resultatet scrollar med sidan, de andra scrollar själva.
 const pages = ["profile-drawer", "join-drawer", "name-form", "lobby", "standings"].map((id) => {
   const edges = Object.assign(document.createElement("div"), { className: "edges" });
   edges.setAttribute("aria-hidden", "true");

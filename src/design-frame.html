@@ -176,16 +176,18 @@ const views = {
     });
     $("start-match").disabled = state === "few";
     $("lobby-wait").hidden = true;
+    const guest = state === "guest";   // alla utom admin
+    if (guest) $("start-box").hidden = $("edit-settings").hidden = true;
+    ui.drawWaiter($("lobby-waiter"), avatar({ avatar: "dog", color: "sky", bare: true }), guest && t("room.waitStart", { name: "Anna" }));
     $("invite").hidden = draft;
     $("room-code").replaceChildren(...[..."K7PX"].map((char) => el("span", { textContent: char })));
     $("copy-text").textContent = t("room.copyLink");
     // Som placeInvite och placeShare i room.js
     if (!draft && (wide || (sideways && step === "lobby"))) $("lobby-info").prepend($("invite"));
-    if (sideways && step === "lobby") $("edit-settings").before($("share-room"));
     if (wide && step === "lobby") $("lobby-info").prepend($("share-body"));
   },
 
-  /** state: "next", "last", "disabled" eller "finished" */
+  /** state: "next", "last", "disabled", "finished" eller "guest" */
   standings(state) {
     room("standings");
     const finished = state === "finished", last = state === "last", button = $("continue");
@@ -195,6 +197,9 @@ const views = {
     button.classList.toggle("sofa-button", finished);
     button.classList.toggle("flag-button", !finished);
     button.disabled = state === "disabled";
+    const guest = state === "guest";
+    if (guest) $("standings-abort").hidden = button.hidden = true;
+    ui.drawWaiter($("standings-waiter"), avatar({ avatar: "dog", color: "sky", bare: true }), guest && t("room.waitNext", { name: "Anna" }));
   },
 
   /** Den som tittar på en runda */
@@ -275,12 +280,12 @@ const views = {
     const players = [["Alma", 1480], ["Bo", 1215], ["Cleo", 940]].slice(0, count);
     const avatars = avatarsFor(false);
     const [first, second, third] = players.map(([name, score], i) => {
-      const step = ui.podiumStep(avatar({ avatar: avatars[i], color: COLORS[i] }), name, score, i + 1);
+      const step = ui.podiumStep(avatar({ avatar: avatars[i], color: COLORS[i], member: i !== 1 }), name, score, i + 1);
       step.style.setProperty("--wait", "0ms");
       return step;
     });
     $("podium").style.setProperty("--winner", "0ms");
-    $("podium-title").textContent = t("room.wonBy", { name: players[0][0] });
+    $("podium-title").replaceChildren(...ui.wonBy(players[0][0]));
     $("podium-steps").replaceChildren(...(second ? [second, first, third ?? el("div", { className: "step" })] : [first]));
     open("podium");
   },

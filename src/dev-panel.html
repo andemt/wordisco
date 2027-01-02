@@ -61,7 +61,7 @@ root.innerHTML = `
   li button { min-height: 32px; padding: 0 8px; font-size: 13px; }
   .avatar { display: block; width: 30px; height: 30px; border-radius: 50%; overflow: hidden; }
   .avatar.member { border-radius: 0; overflow: visible; filter: drop-shadow(0 0 4px var(--glow)); }
-  .avatar.member svg { overflow: visible; }
+  .avatar.member > svg { display: block; width: calc(100% * 96 / 78); height: calc(100% * 96 / 78); margin: calc(-100% * 9 / 78); }
   /* Stående mobil: smalare, så att spelet syns bredvid */
   @media (max-width: 599px) and (orientation: portrait) {
     #panel { width: min(240px, 65vw); padding-inline: 12px; }

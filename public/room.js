@@ -11,7 +11,7 @@ import { langName, setLabel, t } from "/i18n.js";
 import { askUnsaved, isGuest, isUsername, keepForSignup, lookPicker, myLook, myName, saveProfile, setDemo, shareCode } from "/profile.js";
 import { goAccount } from "/route.js";
 import { codeFrom, isName, LANGS, withLang } from "/site.js";
-import { adminFace, answerTiles, $, api, calm, colorKeys, copy, demoStore, drawBoard, drawKeyboard, drawRow, el, flag, openDrawer, party, podiumStep, revealRow, setActiveRow, shakeRow, store, toast, typeLetter, wait } from "/ui.js";
+import { adminFace, answerTiles, $, api, calm, colorKeys, copy, demoStore, drawBoard, drawKeyboard, drawRow, drawWaiter, el, fitWinner, flag, glidingName, openDrawer, party, podiumStep, revealRow, setActiveRow, setWaiting, shakeRow, stillNames, store, toast, typeLetter, wait, wonBy } from "/ui.js";
 import { renderSVG } from "/vendor/uqr.js";
 
 const NO_ROOM = 4004;
@@ -46,6 +46,8 @@ const mine = (state) => state.players.find((p) => p.id === state.me.id);
 const isLate = (state) => state.phase === "playing" && !mine(state).inRound && !state.me.watches;
 /** Ser allas bräden i stället för ett eget: en värd som tittar, eller den som kom in sent */
 const spectates = (state) => state.me.watches || isLate(state);
+/** Admins figur, i plattan där man väntar på hen */
+const adminLook = (state) => avatar({ ...state.players.find((p) => p.id === state.admin), bare: true });
 const adminName = (state) => state.players.find((p) => p.id === state.admin)?.name ?? "";
 
 // Hemligt id som gör att servern känner igen spelaren efter ett avbrott
@@ -95,7 +97,7 @@ export function enterDemo(lang, home) {
   memory = demoStore;
   setDemo(true);
   document.body.classList.add("demo");
-  $("share-room").hidden = true;   // ingen kan gå med
+  $("share-room").hidden = $("room-code").disabled = true;   // ingen kan gå med
   enter("DEMO", lang, home);
 }
 export const inDemo = () => demo;
@@ -105,7 +107,7 @@ function exitDemo() {
   memory = store;
   setDemo(false);
   document.body.classList.remove("demo");
-  $("share-room").hidden = false;
+  $("share-room").hidden = $("room-code").disabled = false;
 }
 
 // ---------- Utkast ----------
@@ -561,6 +563,7 @@ async function draw() {
 function buildLobby() {
   if (code) {
     drawCode($("room-code"), code);
+    if (!demo) setLabel($("room-code"), `${t("room.title", { code })}. ${t("room.share")}`);   // koden är också knappen som bjuder in
   }
 
   const setting = (name, label, options) => {
@@ -887,21 +890,15 @@ function keptFlag(place, lang) {
 }
 
 /**
- * Rumskoden och dela-knappen ligger i toppen. På liggande mobil finns de bara i lobbyn: knappen i högerfältet, överst av knapparna
- * längst ner, och koden ovanför inställningarna. I inställningarna och försprånget gömmer style.css båda.
- * På bred dator ligger båda överst i lobbyns högra kolumn.
+ * Rumskoden ligger i toppen, och ett tryck på den bjuder in. På liggande mobil finns den bara i lobbyn, ovanför inställningarna.
+ * I inställningarna och försprånget gömmer style.css den där. På bred dator ligger den överst i lobbyns högra kolumn.
  */
 function placeInvite() {
   const low = sideways.matches && !!code;   // innan rummet är skapat finns inget att dela
   const wide = roomy.matches && !!code;
-  const [invite, share] = [$("invite"), $("share-room")];
   const info = wide || (low && !$("lobby-step").hidden) ? $("lobby-info") : null;
   const parent = info ?? document.querySelector("#game > header");
-  if (invite.parentElement !== parent) info ? parent.prepend(invite) : parent.append(invite);
-  const below = low && info && $("edit-settings");
-  if (below ? share.nextElementSibling === below : share.parentElement === invite) return;   // annars tappar den fokus
-  if (below) below.before(share);
-  else invite.append(share);
+  if ($("invite").parentElement !== parent) info ? parent.prepend($("invite")) : parent.append($("invite"));
 }
 
 /** Admin ställer in rummet och eventuellt försprång, sedan väntar alla i lobbyn. Andra ser bara lobbyn. */
@@ -949,7 +946,9 @@ function drawLobby(before, state) {
     const pick = row.querySelector(".pick");
     if (pick) {
       const lang = values[name];
-      pick.replaceChildren(keptFlag(name, lang), langLabel(lang));
+      // På mobil står rubriken inuti knappen: hela på stående och den korta på liggande, se .pick-label i style.css
+      const label = name === "myLang" ? [el("span", { className: "pick-label long", textContent: t("room.yourLang") }), el("span", { className: "pick-label", textContent: t("room.yourLangShort") })] : [];
+      pick.replaceChildren(...label, keptFlag(name, lang), langLabel(lang));
       pick.setAttribute("aria-label", `${row.firstChild.textContent}: ${langName(lang)}`);
       return;
     }
@@ -980,7 +979,7 @@ function drawLobby(before, state) {
     const helped = settings.headStart && !choosing && p.helped;
     const notes = [!p.online && t("room.offline")].filter(Boolean);
     const face = p.id === state.admin ? adminFace(avatar(p)) : avatar(p);
-    const content = [face, el("b", { textContent: p.name }), el("small", { textContent: notes.join(", ") })];
+    const content = [face, glidingName(p.name), el("small", { textContent: notes.join(", ") })];
     if (settings.langMode === "free") content.splice(1, 0, Object.assign(keptFlag(p.id, p.lang), { title: langName(p.lang) }));
     if (p.bot) content.push(botMark());
     if (p.id === state.me.id) content.push(editMark());
@@ -1004,6 +1003,7 @@ function drawLobby(before, state) {
   $("add-bot").firstElementChild.textContent = `+ ${t("room.addBot")}`;
   $("players").style.setProperty("--count", $("players").children.length);
   $("players").scrollTop = scrolled;
+  stillNames($("players"));
   fadePlayers();
   if (focused) $("players").querySelector(`.help-toggle[data-id="${focused}"]`)?.focus();
   // Knappen man tryckte på kan vara borta. Då får den andra sorten fokus.
@@ -1035,7 +1035,10 @@ function drawLobby(before, state) {
   hintSoon(isAdmin && tooFew && !settingUp && !givingHeadStart);
   $("start-hint").textContent = !here ? t("room.alone") : here < 2 ? t("room.needTwo") : t("room.needHuman");
   $("lobby-wait").hidden = isAdmin;
-  setWaiting($("lobby-wait"), sitsOut(state) ? lateText(state) : t("room.waitStart", { name: settings.hostPlays ? adminName(state) : t("room.host") }));
+  const waitText = sitsOut(state) ? lateText(state) : t("room.waitStart", { name: settings.hostPlays ? adminName(state) : t("room.host") });
+  setWaiting($("lobby-wait"), waitText);
+  // Den som kom in mitt i en runda väntar inte på admin, så där står texten kvar
+  drawWaiter($("lobby-waiter"), adminLook(state), !isAdmin && !sitsOut(state) && waitText);
   placeWait();
   tightenChoices();
   fitPlayers();   // sist, för det som ligger under listan påverkar hur hög den får vara
@@ -1061,7 +1064,20 @@ function tightenChoices() {
 addEventListener("resize", tightenChoices);
 document.fonts?.ready.then(tightenChoices);   // typsnittet kan komma efter att raderna har mätts
 
-/** "Väntar på..." ligger i sidfoten, där admin har Starta. På liggande mobil finns ingen sidfot, så där ligger den under inställningarna. */
+// Plattan där man väntar på admin: bubblan med hela texten visas i 4 sekunder, eller tills man trycker igen eller någon annanstans
+let tipTimer;
+document.addEventListener("click", (e) => {
+  const plate = e.target.closest?.(".wait-plate");
+  const show = plate?.nextElementSibling.hidden;
+  clearTimeout(tipTimer);
+  const hide = () => document.querySelectorAll(".wait-tip").forEach((tip) => { tip.hidden = true; });
+  hide();
+  if (!show) return;
+  plate.nextElementSibling.hidden = false;
+  tipTimer = setTimeout(hide, 4000);
+});
+
+/** "Väntar på..." läses bara upp, för den runda plattan visar det. Den som kom in mitt i en runda ser texten i stället, i sidfoten eller, på liggande mobil, under inställningarna. */
 function placeWait() {
   const parent = sideways.matches ? $("lobby-info") : $("start-box").parentElement;
   if ($("lobby-wait").parentElement !== parent) parent.append($("lobby-wait"));
@@ -1117,7 +1133,7 @@ function fitPlayers() {
   placeHelpTip();
 }
 addEventListener("resize", fitPlayers);
-// Sammanfattningen i lobbyn scrollar för sig på stående mobil, och alternativen i inställningarna på all mobil
+// Sammanfattningen i lobbyn och alternativen i inställningarna scrollar för sig på mobil
 for (const list of [$("summary"), $("settings")]) {
   list.addEventListener("scroll", () => fadeList(list), { passive: true });
   new ResizeObserver(() => fadeList(list)).observe(list);
@@ -1143,7 +1159,10 @@ function fadePlayers() {
   placeHelpTip();
 }
 $("players").addEventListener("scroll", fadePlayers, { passive: true });
-new ResizeObserver(fadePlayers).observe($("players"));
+new ResizeObserver(() => { stillNames($("players")); fadePlayers(); }).observe($("players"));
+for (const title of [$("podium-title"), $("standings-title")]) new ResizeObserver(() => fitWinner(title)).observe(title);
+document.fonts?.ready.then(() => [$("podium-title"), $("standings-title")].forEach(fitWinner));   // typsnittet kan komma efter att namnet har mätts
+for (const list of [$("rivals"), $("scores"), $("podium-steps")]) new ResizeObserver(() => stillNames(list)).observe(list);
 
 $("lobby").addEventListener("click", (e) => {
   const button = e.target.closest(".choices button");
@@ -1164,7 +1183,7 @@ $("head-start-tip").querySelector("button").addEventListener("click", () => {
 $("head-start-settings").addEventListener("click", () => goTo("settings"));
 $("edit-settings").addEventListener("click", () => goTo("settings"));
 $("start-match").addEventListener("click", () => send({ type: "start" }));
-$("share-room").addEventListener("click", () =>
+for (const id of ["room-code", "share-room"]) $(id).addEventListener("click", () =>
   openShare({ title: t("room.share"), ...roomShare() }));
 let copyTimer;
 for (const id of ["copy-link", "share-copy"]) $(id).addEventListener("click", async () => {
@@ -1350,7 +1369,6 @@ const sideways = matchMedia("(max-height: 500px) and (orientation: landscape)");
 /** Dator, samma villkor som i style.css */
 const desktop = matchMedia("(min-width: 600px) and (min-height: 501px)");
 desktop.addEventListener("change", foldLangs);
-sideways.addEventListener("change", () => shown && !$("standings").hidden && placeStandingsButtons(shown));
 /** Bred dator, samma villkor som i style.css */
 const roomy = matchMedia("(min-width: 960px) and (min-height: 501px)");
 /** Så många motståndare syns på mobil medan man spelar. I liggande läge står två på var sida om brädet. */
@@ -1361,10 +1379,11 @@ function drawRivals(state) {
   let rivals = state.players.filter((p) => p.inRound && p.id !== state.me.id);
   if (phone.matches) rivals = rivals.sort(byCloseness).slice(0, phoneRivals());
   $("rivals").replaceChildren(...rivals.map((p) => {
-    const box = el("figure", { className: `rival ${p.won ? "solved" : ""} ${p.online ? "" : "away"}` }, mini(p), el("figcaption", {}, avatar(p), el("span", { textContent: p.name })));
+    const box = el("figure", { className: `rival ${p.won ? "solved" : ""} ${p.online ? "" : "away"}` }, mini(p), el("figcaption", {}, avatar(p), glidingName(p.name)));
     box.setAttribute("aria-label", `${p.name}, ${p.marks.length}/${p.maxGuesses}`);
     return box;
   }));
+  stillNames($("rivals"));
 }
 for (const query of [phone, sideways]) query.addEventListener("change", () => shown && drawRivals(shown));
 sideways.addEventListener("change", placeInvite);
@@ -1441,24 +1460,14 @@ const total = (p) => p.score;
 /** Poängen före den här rundan */
 const previous = (p) => p.score - p.points;
 
-/** Slutar texten med "…" tänds prickarna en i taget, om och om igen, se .dots i style.css. Ritas bara om när texten ändras, så att de inte börjar om. */
-function setWaiting(node, text) {
-  if (node.dataset.text === text) return;
-  node.dataset.text = text;
-  const dots = el("span", { className: "dots" }, ...[1, 2, 3].map(() => el("i", { textContent: "." })));
-  dots.setAttribute("aria-hidden", "true");
-  node.replaceChildren(...(text.endsWith("…") ? [text.slice(0, -1), dots] : [text]));
-}
-
 /**
  * Efter matchen har alla Till lobbyn i sidfoten, och man lämnar rummet därifrån. Mellan rundorna har admin soffan och nästa runda där,
- * och de andra ser vem man väntar på. På liggande mobil finns ingen sidfot, så där står väntetexten i innehållet.
+ * och de andra ser vem man väntar på. Det är en rund platta, se drawWaiter i ui.js.
  */
 function placeStandingsButtons(state) {
   const finished = state.phase === "finished";
   const isAdmin = state.admin === state.me.id;
   $("standings-abort").hidden = !isAdmin || finished;
-  $("standings-footer").hidden = !isAdmin && !finished && sideways.matches;
 }
 
 /** `count` räknar upp poängen från förra rundan och låter raderna byta plats */
@@ -1486,7 +1495,9 @@ function drawStandings(state, count = false) {
   $("continue").disabled = onlyBots;
   $("standings-wait").hidden = finished || (isAdmin && !onlyBots);
   $("standings-wait").classList.toggle("in-footer", !isAdmin);   // i sidfoten på dator och stående mobil, där admin har sin runda knapp
-  setWaiting($("standings-wait"), onlyBots ? t("room.needHuman") : state.settings.hostPlays ? t("room.waitNext", { name: adminName(state) }) : t("room.waitHost"));
+  const waitText = onlyBots ? t("room.needHuman") : state.settings.hostPlays ? t("room.waitNext", { name: adminName(state) }) : t("room.waitHost");
+  setWaiting($("standings-wait"), waitText);
+  drawWaiter($("standings-waiter"), adminLook(state), !isAdmin && !finished && waitText);
 
   if (count) scrolledScores = false;   // en ny runda är slut
   if (count) void present(state);
@@ -1500,13 +1511,13 @@ function drawRoundTitle(state) {
   $("standings-title").classList.add("round");
 }
 
-/** Rubriken efter matchen, på resultatet och prispallen */
+/** Rubriken efter matchen, på resultatet och prispallen, som delar att lägga i den */
 function winnerTitle(state) {
   const ranked = ranking(state, total);
   const winners = ranked.filter(({ score, place }) => place === 1 && score > 0);
-  return ranked.length <= 1 ? t("room.over")
-    : winners.length !== 1 ? t("room.draw")
-    : winners[0].p.id === state.me.id ? t("room.youWon") : t("room.wonBy", { name: winners[0].p.name });
+  return ranked.length <= 1 ? [t("room.over")]
+    : winners.length !== 1 ? [t("room.draw")]
+    : winners[0].p.id === state.me.id ? [t("room.youWon")] : wonBy(winners[0].p.name);
 }
 
 /** Det krävs två spelare, och att någon fick poäng */
@@ -1525,9 +1536,10 @@ function drawScores(state) {
   else {
     $("standings-title").classList.remove("round");
     // Rubriken visar prispallen igen
-    $("standings-title").replaceChildren(hasPodium(state)
-      ? el("button", { type: "button", textContent: winnerTitle(state), onclick: () => { presenting = showPodium(shown); } })
-      : winnerTitle(state));
+    $("standings-title").replaceChildren(...(hasPodium(state)
+      ? [el("button", { type: "button", onclick: () => { presenting = showPodium(shown); } }, ...winnerTitle(state))]
+      : winnerTitle(state)));
+    fitWinner($("standings-title"));
   }
   fillScores(state, ranking(state, total));
 }
@@ -1538,6 +1550,7 @@ function fillScores(state, ranked) {
   $("scores").replaceChildren(...ranked.map((entry) => scoreRow(state, entry)));
   $("standings").style.setProperty("--count", ranked.length);   // luften ovanför rubriken beror på hur många de är
   $("scores").scrollTop = scrolled;
+  stillNames($("scores"));
   fitScores();
 }
 
@@ -1548,7 +1561,7 @@ function scoreRow(state, entry) {
     el("i", { className: "place" }),
     avatar(p),
     mini(p),
-    el("div", { className: "who" }, el("b", { textContent: p.name }), ...(free ? [flagOnly(p.lang)] : [])),
+    el("div", { className: "who" }, glidingName(p.name), ...(free ? [flagOnly(p.lang)] : [])),
     el("span", { textContent: `+${p.points}` }),
     el("strong", { textContent: entry.score }));
   const how = p.won ? t("room.solvedIn", { n: p.marks.length }) : t("room.notSolved");
@@ -1602,7 +1615,7 @@ function showPodium(state) {
   // En i taget, sämst först, och en längre paus före ettan. Rubriken kommer samtidigt som ettan.
   const waits = [[400], [2000, 400], [3200, 1600, 400]][best.length - 1];
   $("podium").style.setProperty("--winner", `${waits[0]}ms`);
-  $("podium-title").replaceChildren(el("span", { textContent: winnerTitle(state) }));
+  $("podium-title").replaceChildren(el("span", {}, ...winnerTitle(state)));
   const steps = best.map(({ p, score, place }, i) => {
     const step = podiumStep(avatar(p), p.name, score, place);
     step.style.setProperty("--wait", `${waits[i]}ms`);

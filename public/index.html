@@ -367,7 +367,7 @@
       </button>
       <div id="invite" hidden>
         <span data-i18n="room.code"></span>
-        <p id="room-code"></p>
+        <button type="button" id="room-code" aria-haspopup="dialog"></button> <!-- öppnar dialogen där man bjuder in. På surfplatta finns också knappen bredvid. -->
         <button type="button" id="share-room" class="secondary icon" aria-haspopup="dialog" data-i18n-aria="room.share">
           <svg width="26" height="29" aria-hidden="true"><use href="#i-share-color"/></svg>
         </button>
@@ -493,6 +493,9 @@
               <canvas class="cloth" width="300" height="312" aria-hidden="true"></canvas>
             </button>
           </div>
+          <!-- För alla utom admin. Admins figur och hela texten sätts av drawWaiter i ui.js. -->
+          <button type="button" id="lobby-waiter" class="wait-plate round" hidden><canvas class="cloth" width="300" height="312" aria-hidden="true"></canvas><i class="face"></i><span class="word"></span></button>
+          <p class="bubble wait-tip" role="status" hidden></p>
         </div>
       </div>
     </section>
@@ -508,6 +511,9 @@
         <button type="button" id="standings-abort" class="secondary icon tray" data-i18n-aria="room.toLobby">
           <svg class="sofa" width="28" height="23" aria-hidden="true"><use href="#i-sofa-color"/></svg>
         </button>
+        <!-- För alla utom admin. Admins figur och hela texten sätts av drawWaiter i ui.js. -->
+        <button type="button" id="standings-waiter" class="wait-plate round" hidden><canvas class="cloth" width="300" height="312" aria-hidden="true"></canvas><i class="face"></i><span class="word"></span></button>
+        <p class="bubble wait-tip" role="status" hidden></p>
         <!-- Målflaggan till nästa runda, som Starta, och lamporna och pilarna till lobbyn. Klassen byts i room.js. -->
         <button type="button" id="continue" class="primary flag-button round label-middle">
           <span class="full"></span>
